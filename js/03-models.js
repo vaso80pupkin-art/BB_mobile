@@ -704,10 +704,85 @@ function setGoblinAnimation(enemy, force=false){
   const next=enemy.modelMixer.clipAction(clip);
   const previous=enemy.modelCurrentAction;
   next.reset();next.enabled=true;
-  next.timeScale=Math.max(0.1,clip.duration/Math.max(duration,0.25));
+  const holdStanding=key==='stand'&&enemy.goblinHasStoodOnce;
+  if(holdStanding){next.time=clip.duration;next.paused=true;next.timeScale=1;}
+  else{next.paused=false;next.timeScale=Math.max(0.1,clip.duration/Math.max(duration,0.25));}
   next.setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;next.play();
   if(previous&&previous!==next)previous.crossFadeTo(next,key.indexOf('attack:')===0?0.1:0.16,false);
   enemy.modelCurrentAction=next;enemy.modelActionName=clip.name;enemy.goblinActionKey=key;
+}
+
+function collectGoblinMotionBones(visual){
+  const bones={spine:[]};
+  visual.traverse(node=>{
+    if(!node.isBone)return;
+    const name=(node.name||'').toLowerCase().replace(/^mixamorig/,'').replace(/[^a-z0-9]/g,'');
+    if(name==='leftupleg'||name==='leftthigh')bones.leftThigh=node;
+    else if(name==='rightupleg'||name==='rightthigh')bones.rightThigh=node;
+    else if(name==='leftleg'||name==='leftshin')bones.leftShin=node;
+    else if(name==='rightleg'||name==='rightshin')bones.rightShin=node;
+    else if(name==='leftarm')bones.leftArm=node;
+    else if(name==='rightarm')bones.rightArm=node;
+    else if(name==='spine'||name==='spine1'||name==='spine2')bones.spine.push(node);
+    else if(name==='head')bones.head=node;
+  });
+  return bones;
+}
+
+function clearGoblinProceduralMotion(enemy){
+  const pose=enemy.goblinProceduralMotion;
+  if(!pose)return;
+  pose.boneOffsets.forEach(({bone,x,y,z})=>{
+    bone.rotation.x-=x;bone.rotation.y-=y;bone.rotation.z-=z;
+  });
+  if(enemy.modelRoot){
+    enemy.modelRoot.position.y-=pose.rootY;
+    enemy.modelRoot.rotation.z-=pose.rootRoll;
+  }
+  enemy.goblinProceduralMotion=null;
+}
+
+function applyGoblinProceduralMotion(enemy,time){
+  const root=enemy.modelRoot;
+  if(!root)return;
+  const action=enemy.modelCurrentAction;
+  const actionKey=enemy.goblinActionKey||'';
+  if(enemy.state==='attack'||enemy.state==='dead'||enemy.stunned>0||actionKey==='recover'||actionKey.indexOf('attack:')===0||(actionKey==='stand'&&action&&action.isRunning()))return;
+
+  const bones=enemy.goblinMotionBones||{};
+  const phaseOffset=enemy.animPhase||0;
+  const moving=enemy.state==='chase'||enemy.state==='returning';
+  const running=moving&&(enemy.speed||0)>0.16;
+  const phase=time*(running?11.5:8.2)+phaseOffset;
+  const stride=Math.sin(phase);
+  const amplitude=moving?(running?0.5:0.34):0;
+  const breath=Math.sin(time*1.65+phaseOffset);
+  const offsets=[];
+  const addRotation=(bone,x=0,y=0,z=0)=>{
+    if(!bone)return;
+    bone.rotation.x+=x;bone.rotation.y+=y;bone.rotation.z+=z;
+    offsets.push({bone,x,y,z});
+  };
+
+  if(moving){
+    addRotation(bones.leftThigh,stride*amplitude);
+    addRotation(bones.rightThigh,-stride*amplitude);
+    addRotation(bones.leftShin,Math.max(0,-stride)*amplitude*0.72);
+    addRotation(bones.rightShin,Math.max(0,stride)*amplitude*0.72);
+    addRotation(bones.leftArm,stride*amplitude*0.52);
+    addRotation(bones.rightArm,-stride*amplitude*0.52);
+  }
+  (bones.spine||[]).forEach((bone,index)=>{
+    const layer=1/(index+1);
+    addRotation(bone,breath*0.018*layer,0,Math.sin(time*0.8+phaseOffset)*0.008*layer);
+  });
+  addRotation(bones.head,breath*0.008,Math.sin(time*0.55+phaseOffset)*0.012,0);
+
+  const rootY=moving?Math.abs(Math.sin(phase*2))*0.035:breath*0.012;
+  const rootRoll=moving?stride*(running?0.026:0.018):Math.sin(time*0.8+phaseOffset)*0.008;
+  root.position.y+=rootY;
+  root.rotation.z+=rootRoll;
+  enemy.goblinProceduralMotion={boneOffsets:offsets,rootY,rootRoll};
 }
 
 function setEnemyModelLayers(enemy,keepProceduralLimbs){
@@ -950,6 +1025,11 @@ function attachConfiguredEnemyModel(enemy,key){
   enemy.modelMixer=clips.length?new THREE.AnimationMixer(visual):null;
   enemy.modelCurrentAction=null;
   enemy.modelActionName='';
+  if(key==='goblin'){
+    enemy.goblinMotionBones=collectGoblinMotionBones(visual);
+    enemy.goblinHasStoodOnce=false;
+    enemy.goblinProceduralMotion=null;
+  }
   if(enemy.modelMixer){
     if(key==='goblin')setGoblinAnimation(enemy,true);
     else setSpiderAnimation(enemy,true);
@@ -1030,7 +1110,10 @@ function updateEnemyVisual(enemy, dt, time){
     animateProceduralSkeleton(enemy.proceduralRig,pose,time+(enemy.animPhase||0),enemy.stateTime,Math.floor((enemy.lastAttackStartTime||0)*2)%2,rollProgress);
   }
   if(enemy.modelMixer){
-    if(enemy.type==='goblin')setGoblinAnimation(enemy);
+    if(enemy.type==='goblin'){
+      clearGoblinProceduralMotion(enemy);
+      setGoblinAnimation(enemy);
+    }
     else setSpiderAnimation(enemy);
     let mixerDt=dt;
     if(enemy.type==='spider'&&hunter){
@@ -1045,6 +1128,11 @@ function updateEnemyVisual(enemy, dt, time){
     }
     enemy.modelMixer.timeScale = enemy.type==='goblin'?1:(enemy.stunned > 0 ? 0.15 : 1);
     enemy.modelMixer.update(mixerDt);
+    if(enemy.type==='goblin'){
+      const action=enemy.modelCurrentAction;
+      if(action&&/standing up/i.test(action.getClip().name)&&action.time>=action.getClip().duration-0.04)enemy.goblinHasStoodOnce=true;
+      applyGoblinProceduralMotion(enemy,time);
+    }
     return;
   }
   if(!enemy.modelRoot) return;
