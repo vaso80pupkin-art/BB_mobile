@@ -492,7 +492,9 @@ function setupDesktopControls(beginAttack,endAttack){
     }else if(gameMode===GameMode.PLAYING&&e.code==='KeyQ'){
       e.preventDefault();initAudio();useVial();
     }else if(gameMode===GameMode.PLAYING&&e.code==='KeyF'){
-      e.preventDefault();initAudio();performTransformOrLock();
+      e.preventDefault();initAudio();performTransform();
+    }else if(gameMode===GameMode.PLAYING&&e.code==='KeyG'){
+      e.preventDefault();initAudio();toggleLockOn();
     }else if(gameMode===GameMode.PLAYING&&['Digit1','Digit2','Digit3'].includes(e.code)){
       e.preventDefault();initAudio();useToolItem(({Digit1:'molotov',Digit2:'knife',Digit3:'firepaper'})[e.code]);
     }
@@ -653,7 +655,8 @@ function setupButtons(){
     el.addEventListener('mousedown',(e)=>{e.preventDefault();if(gameMode===GameMode.PLAYING&&!stairFallAnimation)fn();});
   };
   bind('btnGun',performGunshot);
-  bind('btnTransform',performTransformOrLock);
+  bind('btnTransform',performTransform);
+  bind('btnLockOn',toggleLockOn);
   bind('btnVial',useVial);
   bind('worldInteractPrompt',activateNearbyWorldObject);
 
@@ -1043,6 +1046,25 @@ function cancelMoveStickForAction(){
   player.sprintTime=0;
 }
 
+const TRICK_WEAPON_PROFILES = [
+  {
+    damage:1.0, range:1.0, resetAfter:1.15,
+    moves:[
+      {name:'Рубящий удар', damage:0.96, range:0.92, angle:1.0, duration:0.78, activeStart:0.27, activeEnd:0.47, lunge:0.18},
+      {name:'Обратный взмах', damage:1.04, range:1.0, angle:1.22, duration:0.82, activeStart:0.28, activeEnd:0.50, lunge:0.24},
+      {name:'Тяжёлый завершающий удар', damage:1.22, range:1.08, angle:1.34, duration:0.94, activeStart:0.31, activeEnd:0.54, lunge:0.34}
+    ]
+  },
+  {
+    damage:0.95, range:1.1, resetAfter:1.25,
+    moves:[
+      {name:'Укол пилы-копья', damage:1.0, range:1.04, angle:0.72, duration:0.91, activeStart:0.32, activeEnd:0.52, lunge:0.46},
+      {name:'Размашистый взмах', damage:1.08, range:0.98, angle:1.42, duration:0.86, activeStart:0.28, activeEnd:0.51, lunge:0.27},
+      {name:'Длинный завершающий укол', damage:1.24, range:1.12, angle:0.66, duration:1.0, activeStart:0.34, activeEnd:0.58, lunge:0.54}
+    ]
+  }
+];
+let weaponComboIndex=0, weaponComboLastTime=-Infinity;
 function performAttack(chargeDur=0){
   if(stairFallAnimation || player.isAttacking || player.stamina < 18) return;
   if(player.weaponDurability <= 0){ notify('ОРУЖИЕ СЛОМАНО — ПОЧИНИТЕ В МАСТЕРСКОЙ'); return; }
@@ -1058,6 +1080,15 @@ function performAttack(chargeDur=0){
   else if(running && player.sprintTime > 0.5){ attackType = 'sprint'; dmgMult = 1.6; range = 6.8; }
   else if(isHeavy){ attackType = 'heavy'; dmgMult = 2.8; range = 7.0; angle = Math.PI * 0.62; }
   if(player.transformAttackBuffer > 0){ attackType = 'transform'; dmgMult *= 1.4; range += 0.5; player.transformAttackBuffer = 0; }
+  const weaponProfile=TRICK_WEAPON_PROFILES[player.weaponMode]||TRICK_WEAPON_PROFILES[0];
+  if(gameTime-weaponComboLastTime>weaponProfile.resetAfter) weaponComboIndex=0;
+  const comboIndex=weaponComboIndex%weaponProfile.moves.length;
+  const comboMove=weaponProfile.moves[comboIndex];
+  weaponComboIndex=(comboIndex+1)%weaponProfile.moves.length;
+  weaponComboLastTime=gameTime;
+  dmgMult*=weaponProfile.damage*comboMove.damage;
+  range*=weaponProfile.range*comboMove.range;
+  angle=Math.min(Math.PI*0.95,angle*comboMove.angle);
   const hasMoveHeading=moveData.active&&Math.hypot(moveData.x,moveData.y)>0.16;
   if(!hasMoveHeading && player.lockedTarget && enemies.includes(player.lockedTarget)){
     const t = player.lockedTarget.mesh.position;
@@ -1071,20 +1102,22 @@ function performAttack(chargeDur=0){
   player.isAttacking = true; player.attackTime = 0;
   player.stamina -= cost;
   player.weaponDurability = Math.max(0, player.weaponDurability - (isHeavy ? 2 : 1));
-  const isSpear = player.weaponMode === 1;
   const skillBonus = 1 + player.stats.skl*0.03;
   const strBonus = 1 + player.stats.str*0.03;
   let gemBonus = 1.0;
   player.bloodGems.forEach(gem => { if(gem && gem.id === 'damage') gemBonus += 0.2; });
   player.currentAttack = {
     isHeavy, running, attackType, isCharged,
-    attackRange: range * (isSpear?1.1:1),
+    weaponMode:player.weaponMode, comboIndex, comboName:comboMove.name,
+    duration:comboMove.duration, activeStart:comboMove.activeStart, activeEnd:comboMove.activeEnd,
+    lungeStart:0.25, lungeEnd:0.55,
+    attackRange: range,
     attackAngle: angle,
-    dmgMult: dmgMult * (isSpear?0.95:1) * gemBonus * (player.beastMode ? 1.5 : 1) * (player.firePaperTimer > 0 ? 1.3 : 1),
+    dmgMult: dmgMult * gemBonus * (player.beastMode ? 1.5 : 1) * (player.firePaperTimer > 0 ? 1.3 : 1),
     dmgBonus: player.stats.str*strBonus*0.5 + player.stats.skl*skillBonus*0.5,
     facingAngle:player.attackFacing, attackHand:player.attackHand,
-    lungeDistance:attackType==='sprint'?0.78:(isHeavy||isCharged?0.46:0.34),
-    lungeRemaining:attackType==='sprint'?0.78:(isHeavy||isCharged?0.46:0.34),
+    lungeDistance:attackType==='sprint'?0.78:comboMove.lunge,
+    lungeRemaining:attackType==='sprint'?0.78:comboMove.lunge,
     hitEnemies: new Set(), hitEnv: new Set()
   };
   if(attackType === 'charged') sfx('heavy');
@@ -1327,18 +1360,12 @@ function performGunshot(){
     }
   });
 }
-function performTransformOrLock(){
-  if(player.lockedTarget||getNearestLockOnTarget()){
-    if(player.isAttacking||player.isDodging)return;
-    toggleLockOn();
-    return;
-  }
-  performTransform();
-}
 function performTransform(){
   if(player.isAttacking){ player.transformAttackBuffer = 1.0; return; }
   if(player.isDodging) return;
   player.weaponMode = 1-player.weaponMode;
+  weaponComboIndex=0;
+  weaponComboLastTime=-Infinity;
   sfx('transform');
   const blade = hunterParts.weaponBlade;
   if(!blade) return;
@@ -1377,12 +1404,12 @@ function getNearestLockOnTarget(){
   return nearest;
 }
 function updateLockOnButton(){
-  const button=$('btnTransform');
+  const button=$('btnLockOn');
   if(!button) return;
   if(gameMode!==GameMode.PLAYING||!hunter){
-    button.classList.remove('target-available','locked');
+    button.classList.remove('is-visible','target-available','locked');
     button.setAttribute('aria-pressed','false');
-    button.setAttribute('aria-label','Смена формы оружия');
+    button.setAttribute('aria-label','Захват цели');
     return;
   }
   const target=player.lockedTarget;
@@ -1392,10 +1419,11 @@ function updateLockOnButton(){
   if(target&&!targetInRange) player.lockedTarget=null;
   const hasTarget=!!getNearestLockOnTarget();
   const locked=!!player.lockedTarget;
+  button.classList.toggle('is-visible',hasTarget||locked);
   button.classList.toggle('target-available',hasTarget);
   button.classList.toggle('locked',locked);
   button.setAttribute('aria-pressed',locked?'true':'false');
-  button.setAttribute('aria-label',hasTarget?'Захват цели':'Смена формы оружия');
+  button.setAttribute('aria-label',locked?'Снять захват цели':'Захват цели');
 }
 function toggleLockOn(){
   if(player.lockedTarget){

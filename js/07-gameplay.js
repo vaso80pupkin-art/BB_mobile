@@ -566,8 +566,10 @@ function loop(){
     player.bloodGems.forEach(gem => { if(gem && gem.id === 'speed') attackSpeedMult = 1.3; });
     const adjustedT = t * attackSpeedMult;
     const attack=player.currentAttack;
-    if(attack && adjustedT>=0.25 && adjustedT<0.55 && attack.lungeRemaining>0){
-      const step=Math.min(attack.lungeRemaining,attack.lungeDistance*dt*attackSpeedMult/0.30);
+    const attackTimelineT=attack?adjustedT*0.85/attack.duration:adjustedT;
+    if(attack && attackTimelineT>=attack.lungeStart && attackTimelineT<attack.lungeEnd && attack.lungeRemaining>0){
+      const timelineStep=dt*attackSpeedMult*0.85/attack.duration;
+      const step=Math.min(attack.lungeRemaining,attack.lungeDistance*timelineStep/(attack.lungeEnd-attack.lungeStart));
       const oldX=hunter.position.x,oldZ=hunter.position.z;
       const nx=oldX+Math.sin(attack.facingAngle)*step;
       const nz=oldZ+Math.cos(attack.facingAngle)*step;
@@ -577,21 +579,21 @@ function loop(){
       attack.lungeRemaining=Math.max(0,attack.lungeRemaining-moved);
       if(moved>0){ updateHunterFloor(oldZ); updateStageLocationLabel(false); }
     }
-    if(adjustedT < 0.25){
-      const p = adjustedT/0.25;
+    if(attack && attackTimelineT>=attack.activeStart && attackTimelineT<=attack.activeEnd) resolveAttackHits();
+    if(attackTimelineT < 0.25){
+      const p = attackTimelineT/0.25;
       hunterParts.torso.rotation.y = lerp(0,0.10,p);
-      poseHunterModel('attack',rawTime,t);
+      poseHunterModel('attack',rawTime,attackTimelineT);
       if(hunterVisual){ hunterVisual.rotation.x=lerp(hunterVisual.rotation.x,0.08,0.2); hunterVisual.rotation.z=lerp(hunterVisual.rotation.z,-0.045,0.18); }
-    } else if(adjustedT < 0.55){
-      const p = (adjustedT-0.25)/0.3;
+    } else if(attackTimelineT < 0.55){
+      const p = (attackTimelineT-0.25)/0.3;
       hunterParts.torso.rotation.y = lerp(0.10,-0.10,p);
-      poseHunterModel('attack',rawTime,t);
+      poseHunterModel('attack',rawTime,attackTimelineT);
       if(hunterVisual){ hunterVisual.rotation.x=lerp(hunterVisual.rotation.x,-0.11,0.25); hunterVisual.rotation.z=lerp(hunterVisual.rotation.z,(p-0.5)*0.08,0.22); }
-      if(p>0.1 && p<0.85) resolveAttackHits();
-    } else if(adjustedT < 0.85){
-      const p = (adjustedT-0.55)/0.3;
+    } else if(attackTimelineT < 0.85){
+      const p = (attackTimelineT-0.55)/0.3;
       hunterParts.torso.rotation.y = lerp(-0.10,0,p);
-      poseHunterModel('attack',rawTime,t);
+      poseHunterModel('attack',rawTime,attackTimelineT);
       if(hunterVisual){ hunterVisual.rotation.x=lerp(hunterVisual.rotation.x,0.025,0.16); hunterVisual.rotation.z=lerp(hunterVisual.rotation.z,0,0.16); }
     } else {
       player.isAttacking = false;
@@ -601,7 +603,7 @@ function loop(){
       hunterParts.torso.rotation.y = 0;
       if(player.attackBuffer){ player.attackBuffer = false; performAttack(0); }
     }
-    if(player.currentAttack) poseFallbackHunterAttack(t);
+    if(player.currentAttack) poseFallbackHunterAttack(attackTimelineT);
   } else {
     player.walkTime += dt*0.9;
     const b = Math.sin(player.walkTime)*0.04;
@@ -731,6 +733,8 @@ function loop(){
 }
 
 function startGame(loadSave){
+  weaponComboIndex=0;
+  weaponComboLastTime=-Infinity;
   try {
     if(!loadSave){
       SaveSystem.clear();
