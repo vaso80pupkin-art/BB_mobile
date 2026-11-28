@@ -88,6 +88,7 @@ function updateEnemies(dt,time){
   enemies.slice().forEach(e=>{
     e.stateTime += dt;
     updateEnemyVisual(e, dt, time);
+    updateEnemyAttackTelegraph(e);
     if(e.burning > 0){
       e.burning -= dt;
       e.hp -= dt * 10;
@@ -96,6 +97,7 @@ function updateEnemies(dt,time){
     }
     if(e.stunned>0){
       e.stunned -= dt;
+      updateEnemyAttackTelegraph(e);
       e.mesh.position.y = e.floorY + (e.type==='spider' ? 0 : Math.sin(time*15)*0.15);
       animateEnemyLimbs(e, dt, time);
       return;
@@ -145,7 +147,7 @@ function updateEnemies(dt,time){
           else if(e.type==='boss') e.mesh.position.y = e.floorY + Math.sin(time*2.8)*0.3;
           else e.mesh.position.y = e.floorY + Math.sin(time*5)*0.2;
         }
-        if(d < e.attackRange && combatTime - e.lastAttack > e.cooldown){
+        if(Math.abs(vertical)<FLOOR_HEIGHT*0.4&&Math.hypot(dx,dz)<e.attackRange && combatTime - e.lastAttack > e.cooldown){
           e.state = 'attack'; e.stateTime = 0; e.lastAttack = combatTime;
           e.lastAttackStartTime = combatTime;
           sfx('enemyAttack');
@@ -153,13 +155,9 @@ function updateEnemies(dt,time){
         if(d > e.detectionRange*1.5){ e.state = 'returning'; e.stateTime = 0; }
         break;
       case 'attack':
-        if(e.stateTime < e.attackWindup){
-          if(e.mesh.children[0] && e.mesh.children[0].material)
-            e.mesh.children[0].material.emissive = new THREE.Color(0x660000);
-          if(e.type==='boss' && e.material) e.material.emissive.setHex(0x440000);
-        } else if(e.stateTime < e.attackWindup + 0.15 && !e._dealt){
+        if(e.stateTime >= e.attackWindup && e.stateTime < e.attackWindup + 0.15 && !e._dealt){
           e._dealt = true;
-          if(d < e.attackRange+0.5 && !player.invincible && !player.isDodging){
+          if(!player.invincible && !player.isDodging && enemyAttackHitsHunter(e,dx,dz,vertical)){
             const dmg = e.damage*(e.phase2?1.4:1);
             player.hp = Math.max(0,player.hp-dmg);
             addRally(dmg * 0.4);
@@ -176,10 +174,6 @@ function updateEnemies(dt,time){
             if(player.hp<=0 && !player.isDead) die();
           }
         } else if(e.stateTime > e.attackWindup + 0.15){
-          if(e.mesh.children[0] && e.mesh.children[0].material)
-            e.mesh.children[0].material.emissive = new THREE.Color(0x000000);
-          if(e.type==='boss' && e.material)
-            e.material.emissive.setHex(e.phase2?0x220000:0x000000);
           if(e.stateTime > e.attackWindup + 0.5){
             e._dealt = false;
             e.state = 'chase'; e.stateTime = 0;
@@ -202,6 +196,7 @@ function updateEnemies(dt,time){
         if(canDetect){ e.state = 'alert'; e.stateTime = 0; }
         break;
     }
+    updateEnemyAttackTelegraph(e);
     animateEnemyLimbs(e, dt, time);
     if(e.hpBar){
       const pct = Math.max(0,e.hp/e.maxHp);
@@ -238,6 +233,58 @@ let wallCollisionGrid=new Map();
 const wallCollisionCandidates=new Set();
 const WALL_GRID_SIZE=18;
 function wallGridKey(x,z){return Math.floor(x/WALL_GRID_SIZE)+','+Math.floor(z/WALL_GRID_SIZE);}
+function updateEnemyAttackTelegraph(enemy){
+  const warning=enemy.attackTelegraph;
+  if(!warning)return;
+  const active=enemy.state==='attack'&&enemy.stunned<=0&&enemy.stateTime<enemy.attackWindup;
+  warning.position.y=enemy.floorY-enemy.mesh.position.y+0.045;
+  warning.visible=active;
+  warning.material.opacity=active?0.2+Math.sin(Math.max(0,enemy.stateTime/enemy.attackWindup)*Math.PI)*0.14:0;
+}
+function segmentIntersectsWall(start,end,wall){
+  let minT=0,maxT=1;
+  const axes=[['x','minX','maxX'],['z','minZ','maxZ']];
+  for(const [axis,minKey,maxKey] of axes){
+    const origin=start[axis],delta=end[axis]-origin,min=wall[minKey],max=wall[maxKey];
+    if(Math.abs(delta)<1e-8){if(origin<min||origin>max)return false;continue;}
+    let t0=(min-origin)/delta,t1=(max-origin)/delta;
+    if(t0>t1){const swap=t0;t0=t1;t1=swap;}
+    minT=Math.max(minT,t0);maxT=Math.min(maxT,t1);
+    if(minT>maxT)return false;
+  }
+  return maxT>0.02&&minT<0.98;
+}
+function hasEnemyAttackLineOfSight(enemy){
+  const start={x:enemy.mesh.position.x,y:enemy.floorY+1.1,z:enemy.mesh.position.z};
+  const end={x:hunter.position.x,y:hunter.position.y+1.1,z:hunter.position.z};
+  const candidates=wallCollisionCandidates;
+  candidates.clear();
+  if(wallCollisionGrid.size){
+    const minX=Math.floor(Math.min(start.x,end.x)/WALL_GRID_SIZE),maxX=Math.floor(Math.max(start.x,end.x)/WALL_GRID_SIZE);
+    const minZ=Math.floor(Math.min(start.z,end.z)/WALL_GRID_SIZE),maxZ=Math.floor(Math.max(start.z,end.z)/WALL_GRID_SIZE);
+    for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){
+      const bucket=wallCollisionGrid.get(wallGridKey(x*WALL_GRID_SIZE+WALL_GRID_SIZE/2,z*WALL_GRID_SIZE+WALL_GRID_SIZE/2));
+      if(bucket)bucket.forEach(wall=>candidates.add(wall));
+    }
+  }else wallColliders.forEach(wall=>candidates.add(wall));
+  for(const wall of candidates){
+    if(wall.minY!==undefined&&(Math.max(start.y,end.y)<wall.minY||Math.min(start.y,end.y)>wall.maxY))continue;
+    if(segmentIntersectsWall(start,end,wall)){candidates.clear();return false;}
+  }
+  candidates.clear();
+  return true;
+}
+function enemyAttackHitsHunter(enemy,dx,dz,vertical){
+  if(Math.abs(vertical)>=FLOOR_HEIGHT*0.4)return false;
+  const distance=Math.hypot(dx,dz),range=enemy.attackRange+0.5;
+  if(distance>range)return false;
+  if(distance>1e-6){
+    const facingX=Math.sin(enemy.mesh.rotation.y),facingZ=Math.cos(enemy.mesh.rotation.y);
+    const facingDot=(dx*facingX+dz*facingZ)/distance;
+    if(facingDot<Math.cos(enemy.attackHalfAngle||Math.PI/3))return false;
+  }
+  return hasEnemyAttackLineOfSight(enemy);
+}
 function rebuildWallCollisionGrid(){
   const grid=new Map();
   for(const wall of wallColliders){

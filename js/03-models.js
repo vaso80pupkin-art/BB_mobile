@@ -617,13 +617,13 @@ function setEnemyModelLayers(enemy,keepProceduralLimbs){
   const limbs=new Set(keepProceduralLimbs?(enemy.legs||[]).map(part=>part.hip):[]);
   enemy.mesh.children.forEach(child=>{
     const isHud=child===enemy.hpBar.bg || child===enemy.hpBar.fill;
-    child.visible=isHud || limbs.has(child);
+    child.visible=isHud || limbs.has(child) || (child===enemy.attackTelegraph && child.visible);
   });
 }
 
 function disposeSpiderPlaceholderVisuals(enemy,keepRoot){
   if(!enemy || !enemy.mesh) return;
-  const keep=new Set([enemy.hpBar&&enemy.hpBar.bg,enemy.hpBar&&enemy.hpBar.fill,keepRoot]);
+  const keep=new Set([enemy.hpBar&&enemy.hpBar.bg,enemy.hpBar&&enemy.hpBar.fill,enemy.attackTelegraph,keepRoot]);
   enemy.mesh.children.slice().forEach(child=>{
     if(keep.has(child)) return;
     child.traverse(node=>{

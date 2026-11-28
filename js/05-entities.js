@@ -1,3 +1,20 @@
+function createEnemyAttackTelegraph(enemy){
+  const halfAngle=Math.PI/3,segments=24,radius=enemy.attackRange+0.5;
+  const positions=[0,0,0],indices=[];
+  for(let i=0;i<=segments;i++){
+    const angle=-halfAngle+(halfAngle*2*i)/segments;
+    positions.push(Math.sin(angle)*radius,0,Math.cos(angle)*radius);
+  }
+  for(let i=0;i<segments;i++)indices.push(0,i+1,i+2);
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  const material=new THREE.MeshBasicMaterial({color:0xff2416,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+  const warning=new THREE.Mesh(geometry,material);
+  warning.name='enemy-attack-telegraph';warning.position.y=0.045;warning.renderOrder=2;warning.frustumCulled=false;warning.visible=false;
+  enemy.mesh.add(warning);enemy.attackTelegraph=warning;enemy.attackHalfAngle=halfAngle;
+}
+
 function spawnEnemy(type,x,z,floorY=0,rotationY=0){
   if(!scene) return;
   const g = new THREE.Group();
@@ -156,11 +173,13 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0){
     mesh:g,type,hp,maxHp,speed,attackRange,cooldown,lastAttack:0,detected:false,
     detectionRange,radius,echoes,hpBar,state:'idle',stateTime:0,stunned:0,damage,
     homeX:x,homeY:floorY,homeZ:z,floorY,spawnRotationY:rotationY, attackWindup:0.4, lastAttackStartTime:0, canParry: true, burning:0,
+    attackHalfAngle:Math.PI/3,attackTelegraph:null,
     legs: legs,
     animPhase: Math.random() * Math.PI * 2
   };
   if(type==='beast') enemy.visualModelKey='paladin';
   if(type==='hunter') enemy.visualModelKey='skullHunter';
+  createEnemyAttackTelegraph(enemy);
   enemies.push(enemy);
   if(type === 'spider') attachSpiderModel(enemy);
   else if(type === 'hunter') requestEnemyVisualModel('skullHunter');
@@ -223,7 +242,7 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
     detectionRange:18,radius:4,echoes:Math.floor(800*(1+player.ngPlus*0.7)),hpBar,
     state:'idle',stateTime:0,stunned:0,damage:Math.floor(45*ngMult),
     phase2:false,material:mat,homeX:x,homeY:floorY,homeZ:z,floorY,
-    attackWindup:0.55, lastAttackStartTime:0, canParry: false,
+    attackWindup:0.55, lastAttackStartTime:0, canParry: false,attackHalfAngle:Math.PI/3,attackTelegraph:null,
     phase: 1, phase2Unlocked: false, burning:0,spawnRotationY:rotationY,
     legs: legs,
     animPhase: Math.random() * Math.PI * 2
@@ -232,6 +251,7 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
     : name==='BLOOD-STARVED BEAST' ? 'paladin'
     : name==='SHADOW OF YHARNAM' ? 'skullHunter'
     : name==='MOON PRESENCE' ? 'moonPresence' : '';
+  createEnemyAttackTelegraph(bossEnemy);
   enemies.push(bossEnemy);
   if(bossEnemy.visualModelKey==='skullHunter') requestEnemyVisualModel('skullHunter');
   else if(bossEnemy.visualModelKey) requestEnemyVisualModel(bossEnemy.visualModelKey);
