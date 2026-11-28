@@ -399,8 +399,7 @@ function loop(){
     if(player.comboTimer <= 0){ player.comboCount = 0; updateCombo(); }
   }
   if(moveData.active){
-    const mag = Math.sqrt(moveData.x**2 + moveData.y**2);
-    if(mag > 0.75) player.sprintTime += dt; else player.sprintTime = 0;
+    if(moveData.sprinting) player.sprintTime += dt; else player.sprintTime = 0;
   } else player.sprintTime = 0;
 
   if(gameMode === GameMode.DREAM){
@@ -459,8 +458,7 @@ function loop(){
     updateStairFallAnimation(dt);
   } else if(moveData.active && !player.isAttacking && !player.isDodging){
     const previousZ=hunter.position.z;
-    const mag = Math.sqrt(moveData.x**2 + moveData.y**2);
-    const sprintMult = mag>0.75?1.7:1.0;
+    const sprintMult = moveData.sprinting?1.7:1.0;
     let speed = 0.14*sprintMult;
     let speedGemBonus = 1.0;
     player.bloodGems.forEach(gem => { if(gem && gem.id === 'speed') speedGemBonus = 1.3; });
@@ -711,7 +709,7 @@ function startGame(loadSave){
     }
     if(!sceneInitialized){ initScene(); }
     if(!hunter){ createHunter(); }
-    setupStick($('leftStick'),$('leftKnob'),moveData,65,true);
+    setupStick($('leftStick'),$('leftKnob'),touchMoveData,65,true);
     $('mainMenu').classList.remove('active');
     $('gameHUD').style.display = 'block';
     $('controls').style.display = 'flex';

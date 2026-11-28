@@ -8,6 +8,9 @@ let sfxVolume = 0.7;
 let musicVolume = 0.35;
 let camSensitivity = 1.0;
 let invertY = true;
+// Mouse look uses the existing camera-sensitivity setting as a multiplier.
+const MOUSE_LOOK_SENSITIVITY = 0.0025;
+const MOUSE_LOOK_VERTICAL_SENSITIVITY = 0.008;
 let skyBrightness = 2.0;
 let gameBrightness = 2.0;
 const GRAPHICS_QUALITY_KEY = 'bloodborne_graphics_quality_v1';
@@ -183,7 +186,10 @@ let menuOrbitTime = 0;
 let nearbyLantern = null;
 let nearbyDoll = false;
 let stageChoiceOpen = false;
-let moveData = {x:0,y:0,active:false,origin:{x:0,y:0}};
+let moveData = {x:0,y:0,active:false,sprinting:false,origin:{x:0,y:0}};
+let touchMoveData = {x:0,y:0,active:false,origin:{x:0,y:0}};
+const keyboardInput = {keys:new Set()};
+let desktopInputAvailable = false;
 
 const lightingRefs = {};
 const $ = id => document.getElementById(id);
