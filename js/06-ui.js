@@ -453,7 +453,7 @@ function setupDesktopControls(beginAttack,endAttack){
   document.addEventListener('webkitpointerlockerror',pointerLockFailed);
   document.addEventListener('mousemove',e=>{
     if(!desktopInputAvailable||!isLocked()||gameMode!==GameMode.PLAYING)return;
-    cameraAngle-=(e.movementX||0)*MOUSE_LOOK_SENSITIVITY*camSensitivity;
+    cameraAngle-=(e.movementX||0)*MOUSE_LOOK_SENSITIVITY*camSensitivity*horizontalCamSensitivity;
     const movementY=e.movementY||0;
     const yDir=invertY?movementY:-movementY;
     cameraHeight=Math.max(0.75,Math.min(16,cameraHeight+yDir*MOUSE_LOOK_VERTICAL_SENSITIVITY*camSensitivity*verticalCamSensitivity));
@@ -558,7 +558,7 @@ function setupCameraSwipe(){
     const dx = cx - lastX;
     const dy = cy - lastY;
     if(Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
-    cameraAngle -= dx * 0.005 * camSensitivity;
+    cameraAngle -= dx * 0.005 * camSensitivity * horizontalCamSensitivity;
     const yDir = invertY ? dy : -dy;
     cameraHeight = Math.max(0.75, Math.min(16, cameraHeight + yDir * 0.015 * camSensitivity * verticalCamSensitivity));
     lastX = cx;
@@ -866,6 +866,10 @@ function renderSettingsTab(tab){
         <input type="range" id="camSlider" min="50" max="200" value="${Math.round(camSensitivity*100)}">
       </div>
       <div class="settings-row">
+        <div class="sr-label"><b>↔ ГОРИЗОНТАЛЬНАЯ ЧУВСТВИТЕЛЬНОСТЬ</b><span class="val" id="horizontalCamVal">${Math.round(horizontalCamSensitivity*100)}%</span></div>
+        <input type="range" id="horizontalCamSlider" min="25" max="200" value="${Math.round(horizontalCamSensitivity*100)}">
+      </div>
+      <div class="settings-row">
         <div class="sr-label"><b>↕ ВЕРТИКАЛЬНАЯ ЧУВСТВИТЕЛЬНОСТЬ</b><span class="val" id="verticalCamVal">${Math.round(verticalCamSensitivity*100)}%</span></div>
         <input type="range" id="verticalCamSlider" min="25" max="200" value="${Math.round(verticalCamSensitivity*100)}">
       </div>
@@ -891,6 +895,10 @@ function renderSettingsTab(tab){
     $('camSlider').addEventListener('input', e => {
       camSensitivity = e.target.value / 100;
       $('camVal').textContent = e.target.value + '%';
+    });
+    $('horizontalCamSlider').addEventListener('input', e => {
+      horizontalCamSensitivity = e.target.value / 100;
+      $('horizontalCamVal').textContent = e.target.value + '%';
     });
     $('verticalCamSlider').addEventListener('input', e => {
       verticalCamSensitivity = e.target.value / 100;
