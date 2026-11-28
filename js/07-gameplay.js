@@ -84,6 +84,7 @@ function animateEnemyLimbs(e, dt, time){
 }
 
 function updateEnemies(dt,time){
+  const combatTime = gameTime;
   enemies.slice().forEach(e=>{
     e.stateTime += dt;
     updateEnemyVisual(e, dt, time);
@@ -144,9 +145,9 @@ function updateEnemies(dt,time){
           else if(e.type==='boss') e.mesh.position.y = e.floorY + Math.sin(time*2.8)*0.3;
           else e.mesh.position.y = e.floorY + Math.sin(time*5)*0.2;
         }
-        if(d < e.attackRange && time - e.lastAttack > e.cooldown){
-          e.state = 'attack'; e.stateTime = 0; e.lastAttack = time;
-          e.lastAttackStartTime = time;
+        if(d < e.attackRange && combatTime - e.lastAttack > e.cooldown){
+          e.state = 'attack'; e.stateTime = 0; e.lastAttack = combatTime;
+          e.lastAttackStartTime = combatTime;
           sfx('enemyAttack');
         }
         if(d > e.detectionRange*1.5){ e.state = 'returning'; e.stateTime = 0; }
