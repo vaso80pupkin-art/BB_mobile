@@ -22,7 +22,26 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0){
   let detectionRange=10,echoes=15,radius=0.7,damage=15;
   let legs = null;
 
-  if(type==='spider'){
+  if(type==='goblin'){
+    const skin = new THREE.MeshStandardMaterial({color:0x536447,roughness:0.92});
+    const cloth = new THREE.MeshStandardMaterial({color:0x342b25,roughness:0.98});
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.43,1.0,8),cloth);
+    body.position.y=1.0;body.castShadow=true;g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42,10,8),skin);
+    head.position.set(0,1.78,0.08);head.castShadow=true;g.add(head);
+    const earGeo = new THREE.ConeGeometry(0.14,0.48,5);
+    for(const side of [-1,1]){
+      const ear = new THREE.Mesh(earGeo,skin);ear.position.set(side*0.38,2.02,0.02);ear.rotation.z=-side*0.28;g.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055,6,6),new THREE.MeshBasicMaterial({color:0xe04c25}));
+      eye.position.set(side*0.15,1.83,0.43);g.add(eye);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.13,0.62,6),cloth);
+      leg.position.set(side*0.17,0.31,0);leg.castShadow=true;g.add(leg);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095,0.08,0.65,6),skin);
+      arm.position.set(side*0.39,1.0,0.02);arm.rotation.z=side*0.18;arm.castShadow=true;g.add(arm);
+    }
+    hp=maxHp=70;speed=0.095;attackRange=2.6;cooldown=1.75;
+    detectionRange=12;echoes=25;radius=0.85;damage=18;
+  } else if(type==='spider'){
     const mat = new THREE.MeshStandardMaterial({color:0x3a2e22, roughness:0.95});
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.75,14,14),mat);
     body.position.y = 0.75; body.castShadow = true; g.add(body);
@@ -165,7 +184,7 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0){
   damage = Math.floor(damage * ngMult);
   echoes = Math.floor(echoes * (1 + player.ngPlus * 0.7));
 
-  const hpBar = addHPBar(g,type==='beast'?2.4:(type==='spider'?2.25:1.5));
+  const hpBar = addHPBar(g,type==='beast'?2.4:(type==='spider'?2.25:(type==='goblin'?2.2:1.5)));
   g.position.set(x,floorY,z);
   g.rotation.y=rotationY;
   scene.add(g);
@@ -177,6 +196,7 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0){
     legs: legs,
     animPhase: Math.random() * Math.PI * 2
   };
+  if(type==='goblin') enemy.visualModelKey='goblin';
   if(type==='beast') enemy.visualModelKey='paladin';
   if(type==='hunter') enemy.visualModelKey='skullHunter';
   createEnemyAttackTelegraph(enemy);
@@ -184,6 +204,7 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0){
   if(type === 'spider') attachSpiderModel(enemy);
   else if(type === 'hunter') requestEnemyVisualModel('skullHunter');
   else if(type === 'beast') requestEnemyVisualModel('paladin');
+  else if(type === 'goblin') requestEnemyVisualModel('goblin');
 }
 function spawnBoss(name,x,z,floorY=0,rotationY=0){
   if(!scene) return;
@@ -659,6 +680,19 @@ function loadLocation(idx){
         spawnChest(chestPoint.x,chestPoint.z,room.floorY);
       }
     }
+  }
+  const goblinRoomIndex=[2,4,7,3][idx]??2;
+  const goblinRoom=floorRooms[0][goblinRoomIndex];
+  if(goblinRoom){
+    const roomMaxX=goblinRoom.roomX+ROOM_WORLD_SIZE,roomMaxZ=goblinRoom.roomZ+ROOM_WORLD_SIZE;
+    const roomEnemies=enemies.filter(enemy=>Math.abs(enemy.floorY-goblinRoom.floorY)<0.1&&
+      enemy.mesh.position.x>=goblinRoom.roomX&&enemy.mesh.position.x<roomMaxX&&
+      enemy.mesh.position.z>=goblinRoom.roomZ&&enemy.mesh.position.z<roomMaxZ);
+    const goblinPoint=roomSpawnPoint(goblinRoom,(idx+1)*104729+65537,{
+      type:'goblin',radius:1.05,bodyHeight:3,
+      avoidPoints:roomEnemies.map(enemy=>({x:enemy.mesh.position.x,z:enemy.mesh.position.z,radius:enemy.radius}))
+    });
+    spawnEnemy('goblin',goblinPoint.x,goblinPoint.z,goblinRoom.floorY,roomSpawnRotation(goblinRoom,goblinPoint));
   }
   const centralStair=stairSpecs[0];
   if(centralStair)spawnLantern(centralStair.x,centralStair.z+centralStair.run+2,false,FLOOR_LEVELS[1]);
