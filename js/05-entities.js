@@ -40,7 +40,7 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
       arm.position.set(side*0.39,1.0,0.02);arm.rotation.z=side*0.18;arm.castShadow=true;g.add(arm);
     }
     hp=maxHp=70;speed=0.095;attackRange=2.6;cooldown=1.75;
-    detectionRange=12;echoes=25;radius=0.85;damage=18;
+    detectionRange=12;echoes=25;radius=2.125;damage=18;
   } else if(type==='spider'){
     const mat = new THREE.MeshStandardMaterial({color:0x3a2e22, roughness:0.95});
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.75,14,14),mat);
@@ -686,15 +686,17 @@ function loadLocation(idx){
       }
     }
   }
-  const goblinRoomIndex=[2,4,7,3][idx]??2;
-  const goblinRoom=floorRooms[0][goblinRoomIndex];
-  if(goblinRoom){
+  const goblinRoomIndicesByLocation=[[2,6,8],[4,6,8],[7,2,8],[3,2,8]];
+  const goblinSpawnRadius=3.0,goblinBodyHeight=7.5;
+  for(const [slot,goblinRoomIndex] of (goblinRoomIndicesByLocation[idx]||[2,6,8]).entries()){
+    const goblinRoom=floorRooms[0][goblinRoomIndex];
+    if(!goblinRoom) continue;
     const roomMaxX=goblinRoom.roomX+ROOM_WORLD_SIZE,roomMaxZ=goblinRoom.roomZ+ROOM_WORLD_SIZE;
     const roomEnemies=enemies.filter(enemy=>Math.abs(enemy.floorY-goblinRoom.floorY)<0.1&&
       enemy.mesh.position.x>=goblinRoom.roomX&&enemy.mesh.position.x<roomMaxX&&
       enemy.mesh.position.z>=goblinRoom.roomZ&&enemy.mesh.position.z<roomMaxZ);
-    const goblinPoint=roomSpawnPoint(goblinRoom,(idx+1)*104729+65537,{
-      type:'goblin',radius:1.05,bodyHeight:3,
+    const goblinPoint=roomSpawnPoint(goblinRoom,(idx+1)*104729+65537+(slot+1)*8191,{
+      type:'goblin',radius:goblinSpawnRadius,bodyHeight:goblinBodyHeight,
       avoidPoints:roomEnemies.map(enemy=>({x:enemy.mesh.position.x,z:enemy.mesh.position.z,radius:enemy.radius}))
     });
     spawnEnemy('goblin',goblinPoint.x,goblinPoint.z,goblinRoom.floorY,roomSpawnRotation(goblinRoom,goblinPoint));

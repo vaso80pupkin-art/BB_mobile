@@ -908,7 +908,7 @@ function processEnemyModelAttachment(){
 function clearEnemyModelAttachQueue(){enemyModelAttachQueue.length=0;}
 
 const ENEMY_MODEL_ASSETS = {
-  goblin: {path:'./MOB/goblin_enemy.glb',height:2.8,footprint:2.4},
+  goblin: {path:'./MOB/goblin_enemy.glb',height:7.0,footprint:6.0},
   paladin: {path:'./MOB/optimized/beast_low.glb',height:4.4,footprint:5.4},
   moonPresence: {path:'./MOB/optimized/moon_presence_low.glb',height:8.5,footprint:11.5,fallback:'paladin'}
 };
