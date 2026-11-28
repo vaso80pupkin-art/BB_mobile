@@ -456,7 +456,7 @@ function setupDesktopControls(beginAttack,endAttack){
     cameraAngle-=(e.movementX||0)*MOUSE_LOOK_SENSITIVITY*camSensitivity;
     const movementY=e.movementY||0;
     const yDir=invertY?movementY:-movementY;
-    cameraHeight=Math.max(0.75,Math.min(16,cameraHeight+yDir*MOUSE_LOOK_VERTICAL_SENSITIVITY*camSensitivity));
+    cameraHeight=Math.max(0.75,Math.min(16,cameraHeight+yDir*MOUSE_LOOK_VERTICAL_SENSITIVITY*camSensitivity*verticalCamSensitivity));
   });
   document.addEventListener('mousedown',e=>{
     if(!desktopInputAvailable||gameMode!==GameMode.PLAYING||stairFallAnimation)return;
@@ -560,7 +560,7 @@ function setupCameraSwipe(){
     if(Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
     cameraAngle -= dx * 0.005 * camSensitivity;
     const yDir = invertY ? dy : -dy;
-    cameraHeight = Math.max(0.75, Math.min(16, cameraHeight + yDir * 0.015 * camSensitivity));
+    cameraHeight = Math.max(0.75, Math.min(16, cameraHeight + yDir * 0.015 * camSensitivity * verticalCamSensitivity));
     lastX = cx;
     lastY = cy;
   };
@@ -866,6 +866,10 @@ function renderSettingsTab(tab){
         <input type="range" id="camSlider" min="50" max="200" value="${Math.round(camSensitivity*100)}">
       </div>
       <div class="settings-row">
+        <div class="sr-label"><b>↕ ВЕРТИКАЛЬНАЯ ЧУВСТВИТЕЛЬНОСТЬ</b><span class="val" id="verticalCamVal">${Math.round(verticalCamSensitivity*100)}%</span></div>
+        <input type="range" id="verticalCamSlider" min="25" max="200" value="${Math.round(verticalCamSensitivity*100)}">
+      </div>
+      <div class="settings-row">
         <div class="sr-label"><b>⬇ ИНВЕРСИЯ Y</b><input type="checkbox" id="invertCheck" style="transform:scale(1.4)" ${invertY?'checked':''}></div>
       </div>
     `;
@@ -887,6 +891,10 @@ function renderSettingsTab(tab){
     $('camSlider').addEventListener('input', e => {
       camSensitivity = e.target.value / 100;
       $('camVal').textContent = e.target.value + '%';
+    });
+    $('verticalCamSlider').addEventListener('input', e => {
+      verticalCamSensitivity = e.target.value / 100;
+      $('verticalCamVal').textContent = e.target.value + '%';
     });
     $('invertCheck').addEventListener('change', e => { invertY = e.target.checked; });
   } else if(tab === 'about'){

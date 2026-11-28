@@ -7,6 +7,7 @@ let gameMode = GameMode.MENU;
 let sfxVolume = 0.7;
 let musicVolume = 0.35;
 let camSensitivity = 1.0;
+let verticalCamSensitivity = 1.0;
 let invertY = true;
 // Mouse look uses the existing camera-sensitivity setting as a multiplier.
 const MOUSE_LOOK_SENSITIVITY = 0.0025;
@@ -430,7 +431,7 @@ const SaveSystem = {
           tools: {...player.tools}, unlockedLocations: player.unlockedLocations,
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
-        settings: { version: 3, sfxVolume, musicVolume, camSensitivity, invertY, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
+        settings: { version: 4, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, invertY, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
         currentLocation, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
@@ -454,6 +455,7 @@ const SaveSystem = {
         sfxVolume = savedSettings.sfxVolume ?? sfxVolume;
         musicVolume = savedSettings.musicVolume ?? musicVolume;
         camSensitivity = savedSettings.camSensitivity ?? camSensitivity;
+        verticalCamSensitivity = Math.max(0.25,Math.min(2,savedSettings.verticalCamSensitivity ?? verticalCamSensitivity));
         invertY = savedSettings.invertY ?? invertY;
         skyBrightness = savedSettings.skyBrightness ?? skyBrightness;
         gameBrightness = savedSettings.gameBrightness ?? gameBrightness;
