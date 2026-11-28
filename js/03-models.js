@@ -656,6 +656,7 @@ function attachSpiderModelNow(enemy){
   const clips = bundle.animations || [];
   const visual = fitVisualModel(bundle.scene, 4.35, 8.4, true);
   if(!visual) return;
+  const modelContainer = visual;
   // GLB использует штатную систему координат Y-up; не наклоняем и не разворачиваем модель.
   setEnemyModelLayers(enemy,false);
   enemy.mesh.add(modelContainer);
