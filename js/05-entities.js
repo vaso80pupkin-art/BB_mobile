@@ -15,7 +15,7 @@ function createEnemyAttackTelegraph(enemy){
   enemy.mesh.add(warning);enemy.attackTelegraph=warning;enemy.attackHalfAngle=halfAngle;
 }
 
-function spawnEnemy(type,x,z,floorY=0,rotationY=0){
+function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
   if(!scene) return;
   const g = new THREE.Group();
   let hp=50,maxHp=50,speed=0.07,attackRange=2.4,cooldown=1.6;
@@ -194,17 +194,21 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0){
     homeX:x,homeY:floorY,homeZ:z,floorY,spawnRotationY:rotationY, attackWindup:0.4, lastAttackStartTime:0, canParry: true, burning:0,
     attackHalfAngle:Math.PI/3,attackTelegraph:null,
     legs: legs,
-    animPhase: Math.random() * Math.PI * 2
+    animPhase: Math.random() * Math.PI * 2,
+    useDarkSpiderModel: type==='spider' && modelVariant==='dark'
   };
   if(type==='goblin') enemy.visualModelKey='goblin';
   if(type==='beast') enemy.visualModelKey='paladin';
   if(type==='hunter') enemy.visualModelKey='skullHunter';
   createEnemyAttackTelegraph(enemy);
   enemies.push(enemy);
-  if(type === 'spider') attachSpiderModel(enemy);
-  else if(type === 'hunter') requestEnemyVisualModel('skullHunter');
+  if(type === 'spider'){
+    if(enemy.useDarkSpiderModel) attachDarkSpiderModel(enemy);
+    else attachSpiderModel(enemy);
+  } else if(type === 'hunter') requestEnemyVisualModel('skullHunter');
   else if(type === 'beast') requestEnemyVisualModel('paladin');
   else if(type === 'goblin') requestEnemyVisualModel('goblin');
+  return enemy;
 }
 function spawnBoss(name,x,z,floorY=0,rotationY=0){
   if(!scene) return;
@@ -663,13 +667,14 @@ function loadLocation(idx){
       if(isStart) continue;
       if(!isBoss){
         const palette=enemyPalettes[idx]||enemyPalettes[0];
-        const type=palette[(index+floor*2)%palette.length];
+        const useDarkSpider=idx===3 && floor===1 && index===ROOMS_PER_FLOOR-2;
+        const type=useDarkSpider?'spider':palette[(index+floor*2)%palette.length];
         const point=roomSpawnPoint(room,(idx+1)*100003+(floor+1)*19997+(index+1)*7919,{type});
         // На первом этапе пауки изначально обращены к точке появления охотника.
         const spawnRotation = idx===0 && type==='spider'
           ? Math.atan2(spawnX-point.x,spawnZ-point.z)
           : roomSpawnRotation(room,point);
-        spawnEnemy(type,point.x,point.z,room.floorY,spawnRotation);
+        spawnEnemy(type,point.x,point.z,room.floorY,spawnRotation,useDarkSpider?'dark':'default');
         if(index%2===1){
           const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
           spawnChest(chestPoint.x,chestPoint.z,room.floorY);

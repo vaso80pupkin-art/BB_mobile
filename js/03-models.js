@@ -1,3 +1,6 @@
+let darkSpiderModelBundle = null;
+let darkSpiderModelLoadStarted = false;
+
 function fitVisualModel(source, targetHeight, maxFootprint, cloneSkinned=false, cloneMaterials=false, skinnedBounds=false){
   if(!source) return null;
   const clone = cloneSkinned && THREE.SkeletonUtils && THREE.SkeletonUtils.clone
@@ -526,6 +529,54 @@ function createProceduralSkeleton(visual,archetype){
   return rigs.length?{archetype,meshes:rigs}:null;
 }
 
+function createProceduralSpiderRigFromSkinnedModel(visual){
+  if(!visual) return null;
+  const sources=[];
+  visual.traverse(node=>{
+    if(node.isSkinnedMesh && node.geometry && node.geometry.attributes.position) sources.push(node);
+  });
+  const rigs=[];
+  sources.forEach(source=>{
+    const parent=source.parent;
+    if(!parent) return;
+    const geometry=source.geometry.clone();
+    const cached=proceduralSkinGeometry(geometry,'spider');
+    const skinMaterial=Array.isArray(source.material)
+      ? source.material.map(material=>{const clone=material.clone();clone.skinning=true;return clone;})
+      : source.material.clone();
+    if(!Array.isArray(skinMaterial)) skinMaterial.skinning=true;
+    const skin=new THREE.SkinnedMesh(cached.geometry,skinMaterial);
+    skin.name=source.name;
+    skin.position.copy(source.position);
+    skin.quaternion.copy(source.quaternion);
+    skin.scale.copy(source.scale);
+    skin.castShadow=source.castShadow;
+    skin.receiveShadow=source.receiveShadow;
+    skin.renderOrder=source.renderOrder;
+    skin.frustumCulled=false;
+    const {defs}=cached.blueprint,bones=[],byName=new Map();
+    defs.forEach((def,index)=>{
+      const bone=new THREE.Bone();
+      bone.name=def.name;
+      if(def.parentIndex>=0){
+        bones[def.parentIndex].add(bone);
+        bone.position.copy(def.point).sub(defs[def.parentIndex].point);
+      }else bone.position.copy(def.point);
+      bones.push(bone);
+      byName.set(def.name,bone);
+    });
+    parent.add(skin);
+    parent.remove(source);
+    skin.add(bones[0]);
+    skin.updateMatrixWorld(true);
+    const skeleton=new THREE.Skeleton(bones);
+    skeleton.calculateInverses();
+    skin.bind(skeleton,skin.matrixWorld);
+    rigs.push({root:bones[0],bones,byName,skeleton,archetype:'spider',baseRootPosition:bones[0].position.clone(),phase:Math.random()*Math.PI*2});
+  });
+  return rigs.length?{archetype:'spider',meshes:rigs}:null;
+}
+
 function animateProceduralSkeleton(modelRig,pose,time,attackTime=0,attackHand=0,rollProgress=0){
   if(!modelRig) return;
   const clamp01=v=>Math.max(0,Math.min(1,v));
@@ -734,6 +785,53 @@ function attachSpiderModelNow(enemy){
   setSpiderAnimation(enemy, true);
 }
 
+function attachDarkSpiderModel(enemy){
+  if(!enemy || enemy.type!=='spider' || !enemy.useDarkSpiderModel) return;
+  if(!darkSpiderModelBundle){
+    loadDarkSpiderModel();
+    return;
+  }
+  queueEnemyModelAttachment(enemy,'darkSpider');
+}
+
+function attachDarkSpiderModelNow(enemy){
+  if(!enemy || enemy.type!=='spider' || !enemy.useDarkSpiderModel || !darkSpiderModelBundle) return;
+  const bundle=darkSpiderModelBundle;
+  if(enemy.modelRoot && enemy.modelBundle===bundle) return;
+  const previousContainer=enemy.modelContainer||enemy.modelRoot;
+  if(previousContainer){
+    if(enemy.modelMixer) enemy.modelMixer.stopAllAction();
+    enemy.mesh.remove(previousContainer);
+  }
+  const visual=fitVisualModel(bundle.scene,4.35/2.5,8.4/2.5,true);
+  if(!visual) return;
+  setEnemyModelLayers(enemy,false);
+  enemy.mesh.add(visual);
+  visual.traverse(node=>{
+    if(node.isMesh){node.castShadow=false;node.receiveShadow=false;}
+  });
+  disposeSpiderPlaceholderVisuals(enemy,visual);
+  enemy.proceduralRig=createProceduralSpiderRigFromSkinnedModel(visual);
+  if(!enemy.proceduralRig) enemy.proceduralRig=createProceduralSkeleton(visual,'spider');
+  enemy.modelRoot=visual;
+  enemy.modelContainer=visual;
+  enemy.modelBaseY=visual.position.y;
+  enemy.modelBaseZ=visual.position.z;
+  enemy.modelBaseRotationX=visual.rotation.x;
+  enemy.modelBaseScaleY=visual.scale.y;
+  enemy.modelVisualHeight=visual.userData.visualHeight || (4.35/2.5);
+  enemy.visualModelKey='darkSpider';
+  enemy.hpBar.bg.position.y=enemy.modelVisualHeight+0.6;
+  enemy.hpBar.fill.position.y=enemy.modelVisualHeight+0.6;
+  enemy.modelBundle=bundle;
+  // Собственные клипы тёмной модели не подменяют анимацию игрового паука.
+  // Используется существующий процедурный восьмилапый цикл проекта.
+  enemy.modelClips=[];
+  enemy.modelMixer=null;
+  enemy.modelCurrentAction=null;
+  enemy.modelActionName='';
+}
+
 function attachHunterEnemyModel(enemy){
   if(!enemy || enemy.modelRoot) return;
   const bundle = hunterEnemyBundle || extraModelBundles.skullHunter;
@@ -771,6 +869,9 @@ function queueEnemyModelAttachment(enemy,key){
   if(key==='spider'){
     const bundle=spiderModelBundle||spiderFallbackBundle;
     if(!bundle||(enemy.modelRoot&&enemy.modelBundle===bundle)) return;
+  } else if(key==='darkSpider'){
+    const bundle=darkSpiderModelBundle;
+    if(!bundle||(enemy.modelRoot&&enemy.modelBundle===bundle)) return;
   } else if(enemy.modelRoot) return;
   enemyModelAttachQueue.push({enemy,key});
   scheduleEnemyModelAttachment();
@@ -786,9 +887,13 @@ function processEnemyModelAttachment(){
     if(key==='spider'){
       const bundle=spiderModelBundle||spiderFallbackBundle;
       if(!bundle||(enemy.modelRoot&&enemy.modelBundle===bundle)) continue;
+    } else if(key==='darkSpider'){
+      const bundle=darkSpiderModelBundle;
+      if(!bundle||(enemy.modelRoot&&enemy.modelBundle===bundle)) continue;
     } else if(enemy.modelRoot) continue;
     try{
       if(key==='spider') attachSpiderModelNow(enemy);
+      else if(key==='darkSpider') attachDarkSpiderModelNow(enemy);
       else if(key==='skullHunter') attachHunterEnemyModel(enemy);
       else attachConfiguredEnemyModel(enemy,key);
     }
@@ -986,13 +1091,30 @@ function loadVisualAssets(){
   });
   modelLoader.load('./MOB/spider.glb', gltf=>{
     spiderModelBundle = gltf;
-    enemies.filter(enemy=>enemy.type === 'spider').forEach(attachSpiderModel);
+    enemies.filter(enemy=>enemy.type === 'spider' && !enemy.useDarkSpiderModel).forEach(attachSpiderModel);
   }, undefined, error=>{
     console.warn('[BB] Не удалось загрузить анимированную модель паука.', error);
     loadSpiderFallbackModel();
   });
+  loadDarkSpiderModel();
   const queuedKeys=new Set(enemies.map(enemy=>enemy.visualModelKey).filter(key=>key&&key!=='spider'));
   queuedKeys.forEach(requestEnemyVisualModel);
+}
+
+function loadDarkSpiderModel(){
+  if(darkSpiderModelLoadStarted || darkSpiderModelBundle || !modelLoader) return;
+  darkSpiderModelLoadStarted=true;
+  modelLoader.load('./MOB/spider/spider.glb',gltf=>{
+    darkSpiderModelBundle=gltf;
+    enemies.filter(enemy=>enemy.type==='spider' && enemy.useDarkSpiderModel).forEach(attachDarkSpiderModel);
+  },undefined,error=>{
+    darkSpiderModelLoadStarted=false;
+    console.warn('[BB] Не удалось загрузить тёмную модель паука.',error);
+    enemies.filter(enemy=>enemy.type==='spider' && enemy.useDarkSpiderModel).forEach(enemy=>{
+      enemy.useDarkSpiderModel=false;
+      attachSpiderModel(enemy);
+    });
+  });
 }
 
 function loadSpiderFallbackModel(){
@@ -1000,7 +1122,7 @@ function loadSpiderFallbackModel(){
   spiderFallbackLoadStarted = true;
   modelLoader.load('./MOB/spider/Spider_Model.glb', gltf=>{
     spiderFallbackBundle = gltf;
-    enemies.filter(enemy=>enemy.type === 'spider').forEach(attachSpiderModel);
+    enemies.filter(enemy=>enemy.type === 'spider' && !enemy.useDarkSpiderModel).forEach(attachSpiderModel);
   }, undefined, error=>{
     console.warn('[BB] Не удалось загрузить запасную модель паука.', error);
   });
