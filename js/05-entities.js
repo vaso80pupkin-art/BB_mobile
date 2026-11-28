@@ -624,16 +624,13 @@ function loadLocation(idx){
         const palette=enemyPalettes[idx]||enemyPalettes[0];
         const type=palette[(index+floor*2)%palette.length];
         const point=roomSpawnPoint(room,(idx+1)*100003+(floor+1)*19997+(index+1)*7919,{type});
-        const shouldSpawnEnemy = idx !== 0 || (floor === 0 && index === 1);
-        if(shouldSpawnEnemy){
-          // Единственный обычный враг первого этапа смотрит от входа в сторону охотника.
-          const spawnRotation = idx===0 && type==='spider'
-            ? Math.atan2(spawnX-point.x,spawnZ-point.z)
-            : roomSpawnRotation(room,point);
-          spawnEnemy(type,point.x,point.z,room.floorY,spawnRotation);
-        }
+        // На первом этапе пауки изначально обращены к точке появления охотника.
+        const spawnRotation = idx===0 && type==='spider'
+          ? Math.atan2(spawnX-point.x,spawnZ-point.z)
+          : roomSpawnRotation(room,point);
+        spawnEnemy(type,point.x,point.z,room.floorY,spawnRotation);
         if(index%2===1){
-          const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{avoidPoints:shouldSpawnEnemy?[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]:[]});
+          const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
           spawnChest(chestPoint.x,chestPoint.z,room.floorY);
         }
         if((floor===0&&index===4)||(floor===1&&index===4)) spawnLantern(point.x,point.z,false,room.floorY);

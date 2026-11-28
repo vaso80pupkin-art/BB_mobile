@@ -656,25 +656,7 @@ function attachSpiderModelNow(enemy){
   const clips = bundle.animations || [];
   const visual = fitVisualModel(bundle.scene, 4.35, 8.4, true);
   if(!visual) return;
-  let modelContainer=visual;
-  if(bundle === spiderModelBundle){
-    visual.rotation.x = Math.PI/2;
-    visual.updateMatrixWorld(true);
-    const orientedBounds = new THREE.Box3().setFromObject(visual);
-    const orientedCenter = orientedBounds.getCenter(new THREE.Vector3());
-    const orientedSize = orientedBounds.getSize(new THREE.Vector3());
-    visual.position.x -= orientedCenter.x;
-    visual.position.y -= orientedBounds.min.y;
-    visual.position.z -= orientedCenter.z;
-    visual.userData.visualHeight = orientedSize.y;
-    visual.updateMatrixWorld(true);
-
-    // Компенсируем боковую локальную ось GLB: перед паука совмещается с +Z игрового мира.
-    modelContainer=new THREE.Group();
-    modelContainer.name='spider-model-facing-correction';
-    modelContainer.rotation.y=-Math.PI/2;
-    modelContainer.add(visual);
-  }
+  // GLB использует штатную систему координат Y-up; не наклоняем и не разворачиваем модель.
   setEnemyModelLayers(enemy,false);
   enemy.mesh.add(modelContainer);
   visual.traverse(node=>{
