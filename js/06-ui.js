@@ -456,7 +456,7 @@ function setupDesktopControls(beginAttack,endAttack){
     cameraAngle-=(e.movementX||0)*MOUSE_LOOK_SENSITIVITY*camSensitivity;
     const movementY=e.movementY||0;
     const yDir=invertY?movementY:-movementY;
-    cameraHeight=Math.max(4,Math.min(16,cameraHeight+yDir*MOUSE_LOOK_VERTICAL_SENSITIVITY*camSensitivity));
+    cameraHeight=Math.max(0.75,Math.min(16,cameraHeight+yDir*MOUSE_LOOK_VERTICAL_SENSITIVITY*camSensitivity));
   });
   document.addEventListener('mousedown',e=>{
     if(!desktopInputAvailable||gameMode!==GameMode.PLAYING||stairFallAnimation)return;
@@ -560,7 +560,7 @@ function setupCameraSwipe(){
     if(Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
     cameraAngle -= dx * 0.005 * camSensitivity;
     const yDir = invertY ? dy : -dy;
-    cameraHeight = Math.max(4, Math.min(16, cameraHeight + yDir * 0.015 * camSensitivity));
+    cameraHeight = Math.max(0.75, Math.min(16, cameraHeight + yDir * 0.015 * camSensitivity));
     lastX = cx;
     lastY = cy;
   };
