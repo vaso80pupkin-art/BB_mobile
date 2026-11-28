@@ -1,3 +1,12 @@
+function getRendererViewportSize(){
+  const container=document.getElementById('canvas-container');
+  const bounds=container?container.getBoundingClientRect():null;
+  return {
+    width:Math.max(1,Math.round((bounds&&bounds.width)||window.innerWidth||1)),
+    height:Math.max(1,Math.round((bounds&&bounds.height)||window.innerHeight||1))
+  };
+}
+
 function initScene(){
   if(sceneInitialized) return;
   sceneInitialized = true;
@@ -8,7 +17,8 @@ function initScene(){
   scene.background = new THREE.Color(BASE_SKY_LANDSCAPE);
   scene.fog = new THREE.FogExp2(BASE_SKY_LANDSCAPE, 0.028);
 
-  camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.1, 1000);
+  const viewport=getRendererViewportSize();
+  camera = new THREE.PerspectiveCamera(62, viewport.width/viewport.height, 0.1, 1000);
   camera.position.set(0, 4, 8);
 
   renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
@@ -61,6 +71,8 @@ function initScene(){
 
   applyGraphicsQuality(graphicsQuality,{persist:false,saveGame:false});
   addEventListener('resize', handleRendererResize);
+  addEventListener('orientationchange', handleRendererResize);
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',handleRendererResize);
 
   createRain();
   minimapCtx = $('minimapCanvas').getContext('2d');
@@ -139,8 +151,9 @@ function buildGraphicsPipeline(){
       throw new Error('Не загружены необходимые postprocessing addons Three.js r128.');
     }
     const composer=new THREE.EffectComposer(renderer);
+    const viewport=getRendererViewportSize();
     if(profile.useSSAO&&THREE.SSAOPass&&THREE.SSAOShader&&THREE.SimplexNoise){
-      const ssao=new THREE.SSAOPass(scene,camera,innerWidth,innerHeight);
+      const ssao=new THREE.SSAOPass(scene,camera,viewport.width,viewport.height);
       ssao.kernelRadius=profile.ssaoKernelRadius;
       ssao.minDistance=0.003;
       ssao.maxDistance=0.13;
@@ -150,7 +163,7 @@ function buildGraphicsPipeline(){
       composer.addPass(new THREE.RenderPass(scene,camera));
     }
     if(profile.useBloom&&THREE.UnrealBloomPass&&THREE.LuminosityHighPassShader){
-      const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),profile.bloomStrength,0.55,0.72);
+      const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(viewport.width,viewport.height),profile.bloomStrength,0.55,0.72);
       composer.addPass(bloom);graphicsBloomPass=bloom;
     }
     composer.addPass(new THREE.ShaderPass(cinematicGradeShader));
@@ -167,10 +180,11 @@ function buildGraphicsPipeline(){
 
 function handleRendererResize(){
   if(!renderer||!camera)return;
-  camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();
+  const viewport=getRendererViewportSize();
+  camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();
   const ratio=getGraphicsPixelRatio();
-  renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
-  if(graphicsComposer){graphicsComposer.setPixelRatio(ratio);graphicsComposer.setSize(innerWidth,innerHeight);}
+  renderer.setPixelRatio(ratio);renderer.setSize(viewport.width,viewport.height,false);
+  if(graphicsComposer){graphicsComposer.setPixelRatio(ratio);graphicsComposer.setSize(viewport.width,viewport.height);}
   updateFXAAResolution();
 }
 
@@ -179,8 +193,9 @@ function applyGraphicsQuality(quality,options={}){
   graphicsQuality=next;
   if(options.persist!==false){try{localStorage.setItem(GRAPHICS_QUALITY_KEY,next);}catch(e){}}
   if(renderer){
-    const profile=getGraphicsProfile(),ratio=getGraphicsPixelRatio(profile);
-    renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
+    const profile=getGraphicsProfile(),ratio=getGraphicsPixelRatio(profile),viewport=getRendererViewportSize();
+    camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();
+    renderer.setPixelRatio(ratio);renderer.setSize(viewport.width,viewport.height,false);
     renderer.shadowMap.enabled=profile.shadowsEnabled;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     if(lightingRefs.moon){
       const shadow=lightingRefs.moon.shadow;

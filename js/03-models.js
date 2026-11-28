@@ -648,13 +648,15 @@ function attachSpiderModelNow(enemy){
   if(!enemy || enemy.type !== 'spider') return;
   const bundle = spiderModelBundle || spiderFallbackBundle;
   if(!bundle || (enemy.modelRoot && enemy.modelBundle === bundle)) return;
-  if(enemy.modelRoot){
+  const previousContainer = enemy.modelContainer || enemy.modelRoot;
+  if(previousContainer){
     if(enemy.modelMixer) enemy.modelMixer.stopAllAction();
-    enemy.mesh.remove(enemy.modelRoot);
+    enemy.mesh.remove(previousContainer);
   }
   const clips = bundle.animations || [];
   const visual = fitVisualModel(bundle.scene, 4.35, 8.4, true);
   if(!visual) return;
+  let modelContainer=visual;
   if(bundle === spiderModelBundle){
     visual.rotation.x = Math.PI/2;
     visual.updateMatrixWorld(true);
@@ -666,16 +668,23 @@ function attachSpiderModelNow(enemy){
     visual.position.z -= orientedCenter.z;
     visual.userData.visualHeight = orientedSize.y;
     visual.updateMatrixWorld(true);
+
+    // Компенсируем боковую локальную ось GLB: перед паука совмещается с +Z игрового мира.
+    modelContainer=new THREE.Group();
+    modelContainer.name='spider-model-facing-correction';
+    modelContainer.rotation.y=-Math.PI/2;
+    modelContainer.add(visual);
   }
   setEnemyModelLayers(enemy,false);
-  enemy.mesh.add(visual);
+  enemy.mesh.add(modelContainer);
   visual.traverse(node=>{
     if(node.isMesh){ node.castShadow=false; node.receiveShadow=false; }
   });
-  if(clips.length) disposeSpiderPlaceholderVisuals(enemy,visual);
+  if(clips.length) disposeSpiderPlaceholderVisuals(enemy,modelContainer);
   enemy.proceduralRig=clips.length?null:createProceduralSkeleton(visual,'spider');
   if(!clips.length && !enemy.proceduralRig) setEnemyModelLayers(enemy,true);
   enemy.modelRoot = visual;
+  enemy.modelContainer = modelContainer;
   enemy.modelBaseY = visual.position.y;
   enemy.modelBaseZ = visual.position.z;
   enemy.modelBaseRotationX = visual.rotation.x;
