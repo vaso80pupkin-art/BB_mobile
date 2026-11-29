@@ -419,6 +419,7 @@ const SaveSystem = {
   KEY: 'bloodborne_complete_v1',
   hasSave(){ try{ return !!localStorage.getItem(this.KEY); }catch(e){ return false; } },
   save(){
+    if(window.devSandboxActive) return;
     try {
       const data = {
         player: {

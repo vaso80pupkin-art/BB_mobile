@@ -268,6 +268,7 @@ function spawnParryIndicator(enemy){
 
 function updateMinimap(){
   if(!minimapCtx || !hunter) return;
+  if(window.devSandboxActive&&typeof drawDevSandboxMinimap==='function'&&drawDevSandboxMinimap(minimapCtx,minimapCtx.canvas))return;
   const mapWidth=minimapCtx.canvas.width,mapHeight=minimapCtx.canvas.height;
   minimapCtx.fillStyle = 'rgba(0,0,0,0.35)';
   minimapCtx.fillRect(0,0,mapWidth,mapHeight);

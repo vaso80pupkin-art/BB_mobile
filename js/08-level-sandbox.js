@@ -1,0 +1,587 @@
+/* ========================================================================
+   DEV MAP SANDBOX — отдельный адаптер MAP.html -> игровая сцена.
+   Не изменяет сюжетный формат/прогресс; требуется ?dev=1 или F8.
+   ======================================================================== */
+(function(){
+  const EDITOR_KEY='bb-map-editor-v1';
+  const ROOM_SIZE=18, ROOM_STEP=26, WALL_HEIGHT=6.8, WALL_THICKNESS=0.72, DOOR_WIDTH=5.4;
+  const LEVEL_Y=[0,17,34,51,68];
+  const VALID_KINDS=new Set(['room','start','lantern','lift','rope','boss','secret','secret-dead','dead','shortcut']);
+  const FLOOR_INDEX={base:0,f1:1,f2:2,f3:3,f4:4};
+  const GROUPS=[
+    {location:0,name:'Локация 1',floorIds:['base','f1']},
+    {location:1,name:'Локация 2',floorIds:['f2'],wingIds:['wing2']},
+    {location:2,name:'Локация 3',floorIds:['f3'],wingIds:['wing3']},
+    {location:3,name:'Локация 4',floorIds:['f4'],wingIds:['wing4a','wing4b']}
+  ];
+  let toolsEnabled=new URLSearchParams(window.location.search).get('dev')==='1';
+  let editorData=null,gameData=null,sourceLabel='',statusMessage='Карта не загружена.',applyInProgress=false;
+  let mapRuntime=null,snapshot=null,unlockedFloor=1,lastSpawnCheck=0;
+  let devMaterials=new Map(),devSharedBoxGeometry=null,devSharedFloorGeometry=null;
+  window.devSandboxActive=false;
+  window.devSandboxToolsEnabled=toolsEnabled;
+
+  function cloneJSON(value){return JSON.parse(JSON.stringify(value));}
+  function plainObject(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+  function validateEditorMap(input){
+    if(!plainObject(input)||input.version!==1||!Array.isArray(input.floors)||!Array.isArray(input.wings))throw new Error('Ожидается JSON редактора MAP версии 1 с массивами floors и wings.');
+    if(input.floors.length>12||input.wings.length>12)throw new Error('Слишком много этажей или внешних крыльев.');
+    const ids=new Set();let total=0;
+    const groups=[...input.floors,...input.wings];
+    groups.forEach(group=>{
+      if(!plainObject(group)||typeof group.id!=='string'||!group.id||!Array.isArray(group.rooms)||!Array.isArray(group.edges))throw new Error('У этажа/крыла отсутствуют id, rooms или edges.');
+      if(group.rooms.length>80)throw new Error('В одной области больше 80 комнат.');
+      const local=new Set();
+      group.rooms.forEach(room=>{
+        total++;
+        if(!plainObject(room)||typeof room.id!=='string'||!room.id||typeof room.name!=='string')throw new Error('Некорректное описание комнаты.');
+        if(ids.has(room.id)||local.has(room.id))throw new Error('Повторяется ID комнаты: '+room.id);
+        if(!Number.isFinite(room.c)||!Number.isFinite(room.r)||Math.abs(room.c)>20||Math.abs(room.r)>20)throw new Error('Координаты c/r должны быть числами в диапазоне −20…20.');
+        if(!VALID_KINDS.has(room.kind||'room'))throw new Error('Неизвестный тип комнаты: '+String(room.kind));
+        if(String(room.name).length>80||String(room.enemies||'').length>240||String(room.items||'').length>240)throw new Error('Слишком длинное текстовое поле комнаты.');
+        ids.add(room.id);local.add(room.id);
+      });
+      if(group.edges.length>400)throw new Error('Слишком много связей в области.');
+      group.edges.forEach(edge=>{if(!Array.isArray(edge)||edge.length!==2||!local.has(edge[0])||!local.has(edge[1])||edge[0]===edge[1])throw new Error('Связь ссылается на отсутствующую комнату.');});
+      if(group.shortcuts!==undefined){
+        if(!Array.isArray(group.shortcuts))throw new Error('Поле shortcuts должно быть массивом.');
+        group.shortcuts.forEach(edge=>{if(!Array.isArray(edge)||edge.length!==2||!local.has(edge[0])||!local.has(edge[1]))throw new Error('Шорткат ссылается на отсутствующую комнату.');});
+      }
+    });
+    if(total<1||total>320)throw new Error('Количество комнат должно быть от 1 до 320.');
+    return true;
+  }
+  function edgeKey(a,b){return a+'\u0000'+b;}
+  function parseHexColor(value,fallback){
+    if(typeof value!=='string'||!/^#[0-9a-f]{6}$/i.test(value))return fallback;
+    return parseInt(value.slice(1),16);
+  }
+  function toGameJSON(source){
+    validateEditorMap(source);
+    const floors=new Map(source.floors.map(f=>[f.id,f]));
+    const wings=new Map(source.wings.map(w=>[w.id,w]));
+    const groups=[];
+    source.floors.forEach(f=>{
+      const floorIndex=FLOOR_INDEX[f.id];
+      if(floorIndex===undefined)return;
+      groups.push({id:f.id,title:f.title||f.id,stage:f.stage||floorIndex,stageIndex:floorIndex,location:floorIndex<2?0:floorIndex-1,baseX:floorIndex*24,baseZ:0,color:parseHexColor(f.color,0x39434a),rooms:f.rooms,edges:f.edges,shortcuts:[]});
+    });
+    source.wings.forEach(w=>{
+      const stage=Number(w.stage),floorIndex=Math.max(1,Math.min(4,Number.isFinite(stage)?stage:1));
+      const isEast=w.shape!=='west';
+      groups.push({id:w.id,title:w.title||w.id,stage:w.stage||floorIndex,stageIndex:floorIndex,location:floorIndex-1,
+        baseX:(floorIndex===4?floorIndex*24:floorIndex*24)+(isEast?74:-74),baseZ:0,
+        mirror:w.shape==='west',color:parseHexColor(w.color,0x554866),rooms:w.rooms,edges:w.edges,shortcuts:w.shortcuts||[]});
+    });
+    const rooms=[];const byId=new Map();
+    groups.forEach(group=>group.rooms.forEach(room=>{
+      const mirroredC=group.mirror?2-room.c:room.c;
+      let x,z;
+      if(group.id.startsWith('wing')){
+        const east=group.baseX>(group.stageIndex*24);
+        const local=east?58+room.c*ROOM_STEP:-58-(2-room.c)*ROOM_STEP;
+        x=group.stageIndex*24+local;z=(room.r-1)*ROOM_STEP;
+      }else{x=group.baseX+(mirroredC-1)*ROOM_STEP;z=(room.r-1)*ROOM_STEP;}
+      const node={id:room.id,name:room.name,kind:room.kind||'room',enemies:room.enemies||'',items:room.items||'',
+        x,z,y:LEVEL_Y[group.stageIndex],floorIndex:group.stageIndex,location:group.location,areaId:group.id,color:group.color,
+        sourceRoom:room,connections:[],isShortcut:(room.kind||'')==='shortcut'};
+      rooms.push(node);byId.set(node.id,node);
+    }));
+    if(!rooms.length)throw new Error('В JSON нет комнат на поддерживаемых этажах base/f1–f4 и wing2/wing3/wing4a/wing4b.');
+    const connections=[],shortcuts=[];
+    groups.forEach(group=>{
+      const shortcutSet=new Set((group.shortcuts||[]).map(e=>edgeKey(e[0],e[1])));
+      (group.edges||[]).forEach(edge=>{
+        const a=byId.get(edge[0]),b=byId.get(edge[1]);if(!a||!b)return;
+        const isShortcut=shortcutSet.has(edgeKey(edge[0],edge[1]))||shortcutSet.has(edgeKey(edge[1],edge[0]));
+        const connection={from:a.id,to:b.id,type:isShortcut?'shortcut':'corridor',oneWay:isShortcut};
+        connections.push(connection);a.connections.push({target:b.id,type:connection.type,oneWay:isShortcut});
+        if(!isShortcut){b.connections.push({target:a.id,type:'corridor',oneWay:false});}
+        else shortcuts.push(connection);
+      });
+    });
+    // Внешние крылья присоединяются к ближайшей входной комнате соответствующего этажа.
+    source.wings.forEach(w=>{
+      const wingGroup=groups.find(g=>g.id===w.id),mainId=({wing2:'f2',wing3:'f3',wing4a:'f4',wing4b:'f4'})[w.id];
+      const main=floors.get(mainId),mainRooms=main&&main.rooms||[];
+      const entryWing=(w.rooms||[]).find(r=>/выход|порог|склон/i.test(r.name))||(w.rooms||[])[0];
+      const entryWingNode=entryWing&&byId.get(entryWing.id);
+      const entryMainNode=entryWingNode?mainRooms.map(r=>byId.get(r.id)).filter(Boolean).sort((a,b)=>
+        Math.hypot(a.x-entryWingNode.x,a.z-entryWingNode.z)-Math.hypot(b.x-entryWingNode.x,b.z-entryWingNode.z))[0]:null;
+      if(entryWingNode&&entryMainNode&&wingGroup){
+        const edge={from:entryMainNode.id,to:entryWingNode.id,type:'corridor',oneWay:false};connections.push(edge);
+        const a=byId.get(edge.from),b=byId.get(edge.to);if(a&&b){a.connections.push({target:b.id,type:'corridor',oneWay:false});b.connections.push({target:a.id,type:'corridor',oneWay:false});}
+      }
+    });
+    // Лифт и верёвочная лестница соединяют соответствующие соседние этажи обеими сторонами.
+    for(let i=0;i<4;i++){
+      const lowId=['base','f1','f2','f3'][i],highId=['f1','f2','f3','f4'][i+0];
+      ['lift','rope'].forEach(kind=>{
+        const low=(floors.get(lowId)?.rooms||[]).find(r=>r.kind===kind);
+        const high=(floors.get(highId)?.rooms||[]).find(r=>r.kind===kind);
+        if(low&&high&&byId.has(low.id)&&byId.has(high.id)){
+          const edge={from:low.id,to:high.id,type:kind,oneWay:false};connections.push(edge);
+          byId.get(low.id).connections.push({target:high.id,type:kind,oneWay:false});byId.get(high.id).connections.push({target:low.id,type:kind,oneWay:false});
+        }
+      });
+    }
+    // Финальная арена — отдельное расширение за пределами 4-го этажа.
+    // Выбираем свободное направление, чтобы редакторские комнаты не перекрывались.
+    const fourthBoss=rooms.find(room=>room.floorIndex===4&&room.kind==='boss'&&room.areaId==='f4');
+    if(fourthBoss&&!rooms.some(room=>room.areaId==='final'&&room.kind==='boss')){
+      const clearance=ROOM_SIZE/2+DOOR_WIDTH/2;
+      const directions=[{x:0,z:1},{x:1,z:0},{x:-1,z:0},{x:0,z:-1}];
+      const routeIsClear=(from,to,ignored)=>{
+        const horizontal=Math.abs(to.x-from.x)>0.1;
+        return !rooms.some(room=>room.floorIndex===4&&!ignored.has(room.id)&&(
+          horizontal
+            ?Math.abs(room.z-from.z)<clearance&&Math.max(Math.min(from.x,to.x),room.x-clearance)<Math.min(Math.max(from.x,to.x),room.x+clearance)
+            :Math.abs(room.x-from.x)<clearance&&Math.max(Math.min(from.z,to.z),room.z-clearance)<Math.min(Math.max(from.z,to.z),room.z+clearance)
+        ));
+      };
+      let placement=null;
+      for(const direction of directions){
+        for(let step=2;step<=8&&!placement;step++){
+          const entry={x:fourthBoss.x+direction.x*ROOM_STEP*step,z:fourthBoss.z+direction.z*ROOM_STEP*step};
+          const boss={x:entry.x+direction.x*ROOM_STEP,z:entry.z+direction.z*ROOM_STEP};
+          const occupied=rooms.some(room=>room.floorIndex===4&&([entry,boss].some(point=>Math.hypot(room.x-point.x,room.z-point.z)<ROOM_SIZE-0.5)));
+          if(!occupied&&routeIsClear(fourthBoss,entry,new Set([fourthBoss.id]))&&routeIsClear(entry,boss,new Set()))placement={entry,boss};
+        }
+        if(placement)break;
+      }
+      if(!placement)throw new Error('Не удалось выделить свободную расширенную арену после 4-го этажа. Освободите место рядом с боссом этажа 4.');
+      const syntheticId=base=>{let id=base,suffix=1;while(byId.has(id))id=base+'-'+suffix++;return id;};
+      const finalEntry={id:syntheticId('dev-final-entry'),name:'Порог финальной арены',kind:'room',enemies:'—',items:'—',x:placement.entry.x,z:placement.entry.z,y:fourthBoss.y,floorIndex:4,location:fourthBoss.location,areaId:'final',color:0x66514a,connections:[],isSynthetic:true};
+      const finalBoss={id:syntheticId('dev-final-boss'),name:'Финальный босс · Лунное Присутствие',kind:'boss',enemies:'ФИНАЛЬНЫЙ БОСС',items:'Победа запускает новую охоту в песочнице',x:placement.boss.x,z:placement.boss.z,y:fourthBoss.y,floorIndex:4,location:fourthBoss.location,areaId:'final',color:0x8b5146,connections:[],isSynthetic:true};
+      rooms.push(finalEntry,finalBoss);byId.set(finalEntry.id,finalEntry);byId.set(finalBoss.id,finalBoss);
+      const arenaLink={from:fourthBoss.id,to:finalEntry.id,type:'corridor',oneWay:false};
+      const bossLink={from:finalEntry.id,to:finalBoss.id,type:'corridor',oneWay:false};
+      [arenaLink,bossLink].forEach(edge=>{connections.push(edge);const a=byId.get(edge.from),b=byId.get(edge.to);a.connections.push({target:b.id,type:'corridor',oneWay:false});b.connections.push({target:a.id,type:'corridor',oneWay:false});});
+    }
+    const locations=GROUPS.map(g=>({id:g.location,name:g.name,floors:g.floorIds.slice(),wings:(g.wingIds||[]).slice()}));
+    return {version:1,source:'MAP.html',locations,rooms,connections,shortcuts,levelY:LEVEL_Y.slice()};
+  }
+  async function loadEditorMap(){
+    let stored=null,storageError='';
+    try{stored=localStorage.getItem(EDITOR_KEY);}catch(error){storageError=error.message;}
+    if(stored){
+      try{const parsed=JSON.parse(stored);validateEditorMap(parsed);editorData=parsed;sourceLabel='localStorage · '+EDITOR_KEY;gameData=toGameJSON(editorData);statusMessage='Загружено из редактора в этом браузере. Нажмите «Применить». ';return;}
+      catch(error){storageError=error.message;}
+    }
+    try{
+      const response=await fetch('./level.json',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
+      const parsed=await response.json();validateEditorMap(parsed);editorData=parsed;sourceLabel='level.json';gameData=toGameJSON(editorData);
+      statusMessage=(storageError?'Сохранение localStorage повреждено; ':'')+'Загружена базовая карта level.json. Нажмите «Применить».';return;
+    }catch(error){throw new Error('Не удалось загрузить карту из localStorage или level.json. '+(storageError?'localStorage: '+storageError+'; ':'')+'level.json: '+error.message);}
+  }
+  function getMaterial(color,roughness=0.9){
+    const key=color+':'+roughness;if(!devMaterials.has(key))devMaterials.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness:0.035}));return devMaterials.get(key);
+  }
+  function makeDevBox(cx,cy,cz,w,h,d,color,kind='wall',collide=true){
+    if(!devSharedBoxGeometry)devSharedBoxGeometry=new THREE.BoxGeometry(1,1,1);
+    const mesh=new THREE.Mesh(devSharedBoxGeometry,getMaterial(color,kind==='gate'?0.58:0.92));
+    mesh.position.set(cx,cy,cz);mesh.scale.set(w,h,d);mesh.castShadow=graphicsQuality==='ultra';mesh.receiveShadow=true;mesh.userData.devSandbox=true;
+    scene.add(mesh);envObjects.push({mesh});
+    if(collide){const box={minX:cx-w/2,maxX:cx+w/2,minY:cy-h/2,maxY:cy+h/2,minZ:cz-d/2,maxZ:cz+d/2,cx,cy,cz,w,h,d,floorY:cy-h/2,devSandbox:true};wallColliders.push(box);return {mesh,box};}
+    return {mesh,box:null};
+  }
+  function addFloorSurface(cx,cz,w,d,y,color){
+    const geom=new THREE.PlaneGeometry(w,d),material=new THREE.MeshStandardMaterial({color,roughness:0.94,metalness:0.015});
+    const mesh=new THREE.Mesh(geom,material);mesh.rotation.x=-Math.PI/2;mesh.position.set(cx,y,cz);mesh.receiveShadow=true;mesh.userData.devSandbox=true;
+    scene.add(mesh);floorMeshes.push(mesh);
+    mapRuntime.floorSurfaces.push({minX:cx-w/2,maxX:cx+w/2,minZ:cz-d/2,maxZ:cz+d/2,y,roomId:null});
+  }
+  function wallPiece(axis,alongCenter,fixed,w,h,y,color,thickness=WALL_THICKNESS){
+    if(axis==='x')makeDevBox(alongCenter,y,fixed,w,h,thickness,color,'wall',true);
+    else makeDevBox(fixed,y,alongCenter,thickness,h,w,color,'wall',true);
+  }
+  function roomSideFor(dx,dz){if(Math.abs(dx)>=Math.abs(dz))return dx>=0?'east':'west';return dz>=0?'south':'north';}
+  function sideForVector(dx,dz){return roomSideFor(dx,dz);}
+  function addRoomWall(cx,cz,y,side,openings,color){
+    const horizontal=side==='north'||side==='south';
+    const fixed=horizontal?cz+(side==='north'?-ROOM_SIZE/2:ROOM_SIZE/2):cx+(side==='west'?-ROOM_SIZE/2:ROOM_SIZE/2);
+    const axis=horizontal?'x':'z',center=horizontal?cx:cz;
+    const sorted=(openings||[]).slice().sort((a,b)=>a-b),intervals=[];let cursor=center-ROOM_SIZE/2;
+    sorted.forEach(offset=>{const doorCenter=center+offset,lo=Math.max(cursor,doorCenter-DOOR_WIDTH/2),hi=Math.min(center+ROOM_SIZE/2,doorCenter+DOOR_WIDTH/2);if(lo>cursor+0.05)intervals.push([cursor,lo]);cursor=Math.max(cursor,hi);});
+    if(cursor<center+ROOM_SIZE/2-0.05)intervals.push([cursor,center+ROOM_SIZE/2]);
+    if(!sorted.length)intervals.push([center-ROOM_SIZE/2,center+ROOM_SIZE/2]);
+    intervals.forEach(([lo,hi])=>{const length=hi-lo;if(length>0.12)wallPiece(axis,(lo+hi)/2,fixed,length,WALL_HEIGHT,y+WALL_HEIGHT/2,color);});
+  }
+  function getCorridorPath(a,b){
+    const dx=b.x-a.x,dz=b.z-a.z;
+    const candidates=[{x:b.x,z:a.z},{x:a.x,z:b.z}].map(corner=>[{x:a.x,z:a.z},corner,{x:b.x,z:b.z}]
+      .filter((p,i,all)=>i===0||Math.hypot(p.x-all[i-1].x,p.z-all[i-1].z)>0.5));
+    const otherRooms=[...mapRuntime.nodes.values()].filter(room=>room.floorIndex===a.floorIndex&&room.id!==a.id&&room.id!==b.id);
+    const clear=points=>!otherRooms.some(room=>points.slice(1).some((p,i)=>{
+      const q=points[i],horizontal=Math.abs(p.x-q.x)>0.1;
+      const insideZ=horizontal?Math.abs(room.z-q.z)<ROOM_SIZE/2+DOOR_WIDTH/2:Math.max(Math.min(q.z,p.z),room.z-ROOM_SIZE/2-DOOR_WIDTH/2)<Math.min(Math.max(q.z,p.z),room.z+ROOM_SIZE/2+DOOR_WIDTH/2);
+      const insideX=horizontal?Math.max(Math.min(q.x,p.x),room.x-ROOM_SIZE/2-DOOR_WIDTH/2)<Math.min(Math.max(q.x,p.x),room.x+ROOM_SIZE/2+DOOR_WIDTH/2):Math.abs(room.x-q.x)<ROOM_SIZE/2+DOOR_WIDTH/2;
+      return insideX&&insideZ;
+    }));
+    const compact=candidates.find(clear);
+    if(!compact)throw new Error('Связь «'+a.name+' — '+b.name+'» пересекает чужие комнаты; передвиньте комнаты или добавьте проходы по соседним блокам.');
+    return compact;
+  }
+  function registerCorridorOpenings(a,b){
+    const compact=getCorridorPath(a,b);
+    const first=compact[1]||compact[0],last=compact[compact.length-2]||compact[0];
+    const firstSide=sideForVector(first.x-a.x,first.z-a.z),lastSide=sideForVector(last.x-b.x,last.z-b.z);
+    if(!mapRuntime.roomOpenings.has(a.id))mapRuntime.roomOpenings.set(a.id,new Set());
+    if(!mapRuntime.roomOpenings.has(b.id))mapRuntime.roomOpenings.set(b.id,new Set());
+    mapRuntime.roomOpenings.get(a.id).add(firstSide);mapRuntime.roomOpenings.get(b.id).add(lastSide);
+  }
+  function makeCorridor(a,b,color){
+    const compact=getCorridorPath(a,b);
+    compact.slice(1).forEach((p,i)=>{
+      const q=compact[i];const length=Math.hypot(p.x-q.x,p.z-q.z);if(length<0.5)return;
+      const midX=(q.x+p.x)/2,midZ=(q.z+p.z)/2;
+      const alongX=Math.abs(p.x-q.x)>0.1;
+      addFloorSurface(midX,midZ,alongX?length+ROOM_SIZE:DOOR_WIDTH,alongX?DOOR_WIDTH:length+ROOM_SIZE,a.y,color);
+      if(Math.abs(p.x-q.x)>0.1){
+        for(const side of [-1,1])wallPiece('x',midX,midZ+side*(DOOR_WIDTH/2+0.38),length,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
+      }else{
+        for(const side of [-1,1])wallPiece('z',midZ,midX+side*(DOOR_WIDTH/2+0.38),length,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
+      }
+    });
+  }
+  function detectDoorOffsets(a,b){
+    const sideA=sideForVector(b.x-a.x,b.z-a.z),sideB=sideForVector(a.x-b.x,a.z-b.z);
+    return {sideA,sideB,offsetA:0,offsetB:0};
+  }
+  function buildLevelFromJSON(data){
+    if(!data||!Array.isArray(data.rooms)||!Array.isArray(data.connections))throw new Error('toGameJSON вернул неверный формат.');
+    const previousFloor=Number.isInteger(currentFloorIndex)?currentFloorIndex:0;
+    if(window.devSandboxActive)exitSandbox(false);
+    clearWorld();
+    const source=data.sourceMap||editorData;
+    if(!source)throw new Error('Сначала загрузите карту редактора.');
+    snapshot=snapshot||captureCampaignState();
+    mapRuntime={nodes:new Map(),floorSurfaces:[],roomOpenings:new Map(),roomsByFloor:new Map(),gates:new Map(),finalAccessGate:null,shortcuts:[],pending:[],items:[],loaded:false,sourceLabel};
+    devMaterials=new Map();unlockedFloor=1;
+    const occupied=[];const seenIds=new Set();
+    data.rooms.forEach(node=>{
+      if(!node||typeof node.id!=='string'||seenIds.has(node.id)||![node.x,node.y,node.z,node.floorIndex].every(Number.isFinite)||node.floorIndex<0||node.floorIndex>4)throw new Error('Некорректная или повторная комната в игровом JSON.');
+      if(occupied.some(other=>other.floorIndex===node.floorIndex&&Math.hypot(other.x-node.x,other.z-node.z)<ROOM_SIZE-0.5))throw new Error('Комнаты перекрываются на этаже '+(node.floorIndex+1)+'. Разнесите блоки перед применением.');
+      seenIds.add(node.id);occupied.push(node);
+      const room={...node,spawned:false,itemSpawned:false,gate:null};mapRuntime.nodes.set(room.id,room);
+      if(!mapRuntime.roomsByFloor.has(room.floorIndex))mapRuntime.roomsByFloor.set(room.floorIndex,[]);
+      mapRuntime.roomsByFloor.get(room.floorIndex).push(room);
+    });
+    const usableConnections=data.connections.filter(c=>c.type==='corridor'&&!c.oneWay);
+    const corridorPairs=[];
+    usableConnections.forEach(connection=>{const a=mapRuntime.nodes.get(connection.from),b=mapRuntime.nodes.get(connection.to);if(a&&b&&a.floorIndex===b.floorIndex){registerCorridorOpenings(a,b);corridorPairs.push([a,b]);}});
+    const finalEntry=[...mapRuntime.nodes.values()].find(room=>room.areaId==='final'&&room.kind!=='boss');
+    const fourthBoss=[...mapRuntime.nodes.values()].find(room=>room.floorIndex===4&&room.kind==='boss'&&room.areaId==='f4');
+    // Этап 1: автономные этажные блоки с заранее рассчитанными проёмами.
+    mapRuntime.nodes.forEach(room=>{
+      addFloorSurface(room.x,room.z,ROOM_SIZE,ROOM_SIZE,room.y,room.color);
+      const openings=mapRuntime.roomOpenings.get(room.id)||new Set();
+      // Направление ворот босса 4-го этажа совпадает с подходом к финальной арене.
+      if(room.kind==='boss')openings.add(room.floorIndex===4&&room.areaId==='f4'&&finalEntry?sideForVector(finalEntry.x-room.x,finalEntry.z-room.z):'east');
+      [['north',[]],['south',[]],['east',[]],['west',[]]].forEach(([side])=>addRoomWall(room.x,room.z,room.y,side,openings.has(side)?[0]:[],room.color));
+    });
+    // Этап 2: проложить соединения после сборки самостоятельных этажных блоков.
+    corridorPairs.forEach(([a,b])=>makeCorridor(a,b,a.color));
+    if(finalEntry&&fourthBoss){
+      const fromSide=sideForVector(fourthBoss.x-finalEntry.x,fourthBoss.z-finalEntry.z);
+      const gateX=finalEntry.x+(fromSide==='east'?ROOM_SIZE/2:fromSide==='west'?-ROOM_SIZE/2:0);
+      const gateZ=finalEntry.z+(fromSide==='south'?ROOM_SIZE/2:fromSide==='north'?-ROOM_SIZE/2:0);
+      const gate=makeDevBox(gateX,finalEntry.y+WALL_HEIGHT/2,gateZ,fromSide==='east'||fromSide==='west'?0.9:DOOR_WIDTH,WALL_HEIGHT,fromSide==='east'||fromSide==='west'?DOOR_WIDTH:0.9,0x4a2425,'gate',true);
+      mapRuntime.finalAccessGate={...gate,opened:false,roomId:fourthBoss.id};
+    }
+    // Расширенные ветви и проход к следующей зоне: solid door box and same AABB collider.
+    mapRuntime.nodes.forEach(room=>{
+      if(room.kind!=='boss')return;
+      const exitSide=room.floorIndex===4&&room.areaId==='f4'&&finalEntry?sideForVector(finalEntry.x-room.x,finalEntry.z-room.z):'east';
+      const alongX=exitSide==='east'||exitSide==='west',normalX=exitSide==='east'?1:exitSide==='west'?-1:0,normalZ=exitSide==='south'?1:exitSide==='north'?-1:0;
+      const gateX=room.x+normalX*ROOM_SIZE/2,gateY=room.y+WALL_HEIGHT/2,gateZ=room.z+normalZ*ROOM_SIZE/2;
+      const gate=makeDevBox(gateX,gateY,gateZ,alongX?0.9:DOOR_WIDTH,WALL_HEIGHT,alongX?DOOR_WIDTH:0.9,0x4a2425,'gate',true);
+      const exitX=room.x+normalX*(ROOM_SIZE/2+DOOR_WIDTH/2+1),exitZ=room.z+normalZ*(ROOM_SIZE/2+DOOR_WIDTH/2+1);
+      room.gate={...gate,opened:false,doorX:gateX,doorZ:gateZ,exitX,exitZ,y:room.y,roomId:room.id};mapRuntime.gates.set(room.id,room.gate);
+      addFloorSurface(exitX,exitZ,DOOR_WIDTH+2,DOOR_WIDTH+2,room.y,room.color);
+    });
+    // Из каждой комнаты создаём записи для ленивого спавна по исходным enemies/items.
+    mapRuntime.nodes.forEach(room=>{
+      room.spawnMeta=parseEnemySpec(room);
+      room.itemMeta=parseItemSpec(room);
+      if(room.kind==='shortcut')mapRuntime.shortcuts.push(room);
+    });
+    // Каждому этажу — работающий фонарь/чекпоинт и интерактивные лифт/верёвка.
+    mapRuntime.roomsByFloor.forEach((rooms,floorIndex)=>{
+      const lanternRoom=rooms.find(r=>r.kind==='lantern')||rooms.find(r=>r.kind==='start')||rooms[0];
+      if(lanternRoom){
+        const l=spawnLantern(lanternRoom.x,lanternRoom.z,true,lanternRoom.y);
+        const point={x:lanternRoom.x,z:lanternRoom.z,y:lanternRoom.y,loc:0,floor:floorIndex,floorIndex,roomId:lanternRoom.id};
+        if(l)l.devRespawnPoint=point;
+        roomDecor(lanternRoom,'✦',0xffd17b);
+        if(floorIndex===0)mapRuntime.startPoint={...point};
+      }
+    });
+    addVerticalTravelLinks(mapRuntime.nodes);
+    addShortcutInteractables(data.shortcuts||[]);
+    addBossGateInteractions();
+    stageBounds=computeBounds(data.rooms);
+    scene.background=new THREE.Color(0x131719);scene.fog=new THREE.FogExp2(0x131719,0.0045);scene.fog.color.copy(scene.background);
+    if(lightingRefs.moonMesh)lightingRefs.moonMesh.visible=false;
+    if(lightingRefs.glow)lightingRefs.glow.visible=false;
+    if(window._rainMesh)window._rainMesh.visible=false;
+    currentLocation=0;currentFloorIndex=0;lastRoomNotice='';
+    const start=mapRuntime.nodes.get('base-0')||mapRuntime.nodes.get('base-1')||data.rooms[0];
+    const spawn=start?{x:start.x,y:start.y,z:start.z}:mapRuntime.startPoint;
+    hunter.position.set(spawn.x,spawn.y,spawn.z);hunter.rotation.set(0,Math.PI,0);
+    player.respawnPoint=mapRuntime.startPoint||{x:spawn.x,y:spawn.y,z:spawn.z,loc:0,floor:0,floorIndex:0};
+    camera.position.set(spawn.x,spawn.y+Math.max(6,cameraHeight),spawn.z+cameraDistance);camera.lookAt(spawn.x,spawn.y+2.4,spawn.z);
+    currentSkyColor=0x131719;currentFogDensity=0.0045;
+    rebuildWallCollisionGrid();
+    window.devSandboxActive=true;window.devSandboxToolsEnabled=toolsEnabled;
+    mapRuntime.loaded=true;lastSpawnCheck=0;gameMode=GameMode.PLAYING;player.isDead=false;
+    const stageTitle=mapRuntime.nodes.get(start&&start.id)?.name||'Тестовый уровень';
+    $('locName').textContent='DEV MAP · '+stageTitle;
+    if($('settingsMenu'))$('settingsMenu').classList.remove('active');
+    if(typeof updateHUD==='function')updateHUD();
+    notify('ТЕСТОВАЯ КАРТА ПРИМЕНЕНА · '+data.rooms.length+' КОМНАТ');
+    return true;
+  }
+  function roomDecor(room,label,color){
+    const badge=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.12,6,18),new THREE.MeshBasicMaterial({color}));badge.rotation.x=Math.PI/2;badge.position.set(room.x,room.y+0.22,room.z);badge.userData.devSandbox=true;scene.add(badge);envObjects.push({mesh:badge});
+  }
+  function addGuideRod(group,start,end,radius,color){
+    const a=new THREE.Vector3(start.x,start.y,start.z),b=new THREE.Vector3(end.x,end.y,end.z),delta=b.clone().sub(a),length=delta.length();
+    if(length<0.1)return;
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,7),new THREE.MeshStandardMaterial({color,metalness:0.58,roughness:0.48}));
+    mesh.position.copy(a.add(b).multiplyScalar(0.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=graphicsQuality==='ultra';mesh.receiveShadow=true;group.add(mesh);
+  }
+  function addVerticalTravelLinks(nodes){
+    const floorRooms=[0,1,2,3,4].map(i=>[...nodes.values()].filter(r=>r.floorIndex===i));
+    for(let floor=0;floor<4;floor++)['lift','rope'].forEach(kind=>{
+      const lower=floorRooms[floor].find(r=>r.kind===kind),upper=floorRooms[floor+1].find(r=>r.kind===kind);
+      if(!lower||!upper) return;
+      const structure=new THREE.Group();
+      const start={x:lower.x,y:lower.y+0.35,z:lower.z},end={x:upper.x,y:upper.y+0.35,z:upper.z};
+      if(kind==='lift'){
+        for(const sx of [-1,1])for(const sz of [-1,1]){
+          addGuideRod(structure,{x:start.x+sx*2,y:start.y,z:start.z+sz*2},{x:end.x+sx*2,y:end.y,z:end.z+sz*2},0.14,0x9aa5a9);
+        }
+        [start,end].forEach(p=>{
+          const platform=new THREE.Mesh(new THREE.BoxGeometry(4.8,0.32,4.8),new THREE.MeshStandardMaterial({color:0x555e61,metalness:0.72,roughness:0.52}));
+          platform.position.set(p.x,p.y+0.55,p.z);platform.castShadow=true;structure.add(platform);
+          for(const sx of [-1,1])for(const sz of [-1,1]){
+            const rail=new THREE.Mesh(new THREE.BoxGeometry(0.16,2.6,0.16),new THREE.MeshStandardMaterial({color:0xa8976b,metalness:0.68,roughness:0.48}));
+            rail.position.set(p.x+sx*2,p.y+1.85,p.z+sz*2);structure.add(rail);
+          }
+        });
+      } else {
+        for(const side of [-1,1])addGuideRod(structure,{x:start.x+side*1.45,y:start.y,z:start.z},{x:end.x+side*1.45,y:end.y,z:end.z},0.105,0x8f7043);
+        for(let step=1;step<12;step++){
+          const t=step/12,x=start.x+(end.x-start.x)*t,y=start.y+(end.y-start.y)*t,z=start.z+(end.z-start.z)*t;
+          addGuideRod(structure,{x:x-1.48,y,z},{x:x+1.48,y,z},0.11,0xc4a46d);
+        }
+      }
+      structure.userData.devSandbox=true;scene.add(structure);envObjects.push({mesh:structure});
+      [lower,upper].forEach((room,index)=>{
+        const target=index===0?upper:lower;
+        roomDecor(room,kind==='lift'?'L':'R',kind==='lift'?0xe7ece3:0xeacb86);
+        worldInteractables.push({type:'devTravel',devKind:kind,x:room.x,z:room.z,y:room.y,floorIndex:room.floorIndex,targetId:target.id,label:kind==='lift'?'ЛИФТ':'ВЕРЁВОЧНАЯ ЛЕСТНИЦА'});
+      });
+    });
+  }
+  function addShortcutInteractables(shortcuts){
+    shortcuts.forEach(connection=>{
+      const from=mapRuntime.nodes.get(connection.from),to=mapRuntime.nodes.get(connection.to);if(!from||!to)return;
+      const item={type:'devShortcut',x:from.x,z:from.z,y:from.y,fromId:from.id,toId:to.id,label:'ОДНОСТОРОННИЙ ШОРТКАТ'};
+      worldInteractables.push(item);mapRuntime.shortcuts.push(item);
+      makeDevBox(from.x+ROOM_SIZE/2-0.15,from.y+2.2,from.z,0.18,4.4,DOOR_WIDTH,0x6d9c65,'gate',false);
+    });
+  }
+  function addBossGateInteractions(){
+    mapRuntime.gates.forEach((gate,roomId)=>{
+      const room=mapRuntime.nodes.get(roomId);
+      const isFinalArena=room.areaId==='final';
+      const finalEntry=[...mapRuntime.nodes.values()].find(r=>r.areaId==='final'&&r.kind!=='boss');
+      const targetFloor=Math.min(4,room.floorIndex+1);
+      const target=isFinalArena?null:(room.floorIndex===4?finalEntry:((mapRuntime.roomsByFloor.get(targetFloor)||[]).find(r=>r.kind==='start')||(mapRuntime.roomsByFloor.get(targetFloor)||[]).find(r=>r.kind==='room')));
+      const final=isFinalArena;
+      const interactable={type:'devBossExit',x:gate.exitX,z:gate.exitZ,y:room.y,roomId,targetId:target&&target.id,final,label:final?'ВЫХОД ПОСЛЕ ФИНАЛЬНОГО БОССА':'БОССОВЫЕ ВОРОТА'};
+      gate.interactable=interactable;worldInteractables.push(interactable);
+    });
+  }
+  function computeBounds(rooms){
+    const xs=rooms.map(r=>r.x),zs=rooms.map(r=>r.z);return {minX:Math.min(...xs)-150,maxX:Math.max(...xs)+150,minZ:Math.min(...zs)-70,maxZ:Math.max(...zs)+70};
+  }
+  function parseEnemySpec(room){
+    if(room.kind==='boss')return {count:1,type:'boss'};
+    const text=String(room.enemies||'').trim();if(!text||/^[-—]|нет\b/i.test(text))return {count:0,type:'goblin'};
+    const number=Array.from(text.matchAll(/\d+/g)).map(m=>Number(m[0])).find(n=>n>0);
+    const count=Math.max(1,Math.min(3,number||1));
+    const lower=text.toLowerCase();
+    const type=/паук|кры|ворон|падальщик/.test(lower)?'spider':/гонч|звер|beast/.test(lower)?'beast':/охотник|страж|жрец|элит|прокаж/.test(lower)?'hunter':'goblin';
+    return {count,type};
+  }
+  function parseItemSpec(room){
+    const text=String(room.items||'').trim();if(!text||/^[-—]|нет\b/i.test(text))return null;
+    const lower=text.toLowerCase();const num=Array.from(text.matchAll(/\d+/g)).map(m=>Number(m[0])).find(n=>n>0)||1;
+    let type='vial';if(/пул|патрон/.test(lower))type='bullet';else if(/эхо|оскол|руна|камень|редк|оруж/.test(lower))type='shards';
+    return {type,amount:Math.max(1,Math.min(type==='shards'?3:10,num)),label:text};
+  }
+  function updateLevelSandbox(dt){
+    if(!window.devSandboxActive||!mapRuntime||!mapRuntime.loaded||!hunter)return;
+    lastSpawnCheck+=dt;if(lastSpawnCheck<0.3)return;lastSpawnCheck=0;
+    for(const room of mapRuntime.nodes.values()){
+      if(room.spawned)continue;
+      if(Math.abs(hunter.position.y-room.y)>14||Math.hypot(hunter.position.x-room.x,hunter.position.z-room.z)>47)continue;
+      room.spawned=true;
+      if(room.spawnMeta.type==='boss'){
+        const names=['CLERIC BEAST','BLOOD-STARVED BEAST','SHADOW OF YHARNAM','MOON PRESENCE'];
+        spawnBoss(names[Math.min(room.floorIndex,3)],room.x,room.z,room.y,Math.PI);
+        const boss=enemies.find(e=>e.type==='boss'&&Math.abs(e.homeX-room.x)<0.1&&Math.abs(e.homeZ-room.z)<0.1);if(boss)boss.devRoomId=room.id;
+        room.gate=mapRuntime.gates.get(room.id);
+        if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
+        continue;
+      }
+      const count=room.spawnMeta.count;
+      for(let i=0;i<count;i++){
+        const angle=(i/Math.max(1,count))*Math.PI*2,rad=count===1?4:4.6;
+        const enemy=spawnEnemy(room.spawnMeta.type,room.x+Math.cos(angle)*rad,room.z+Math.sin(angle)*rad,room.y,(i%2)*Math.PI);
+        if(enemy)enemy.devRoomId=room.id;
+      }
+      if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
+    }
+  }
+  function spawnDevPickup(room,item){
+    const color=item.type==='vial'?0xe45544:item.type==='bullet'?0xa9bdc9:0xd4ad4f;
+    const mesh=new THREE.Mesh(new THREE.OctahedronGeometry(0.75,0),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.35,metalness:0.38,roughness:0.38}));
+    mesh.position.set(room.x+4.5,room.y+1.1,room.z);mesh.castShadow=true;scene.add(mesh);envObjects.push({mesh});
+    worldInteractables.push({type:'devItem',x:mesh.position.x,z:mesh.position.z,y:room.y,mesh,item,roomId:room.id,label:item.label});
+    mapRuntime.items.push(mesh);
+  }
+  function onDevSandboxBossDefeated(enemy){
+    if(!window.devSandboxActive||!mapRuntime||!enemy||!enemy.devRoomId)return;
+    const gate=mapRuntime.gates.get(enemy.devRoomId);if(!gate||gate.opened)return;
+    gate.opened=true;
+    scene.remove(gate.mesh);wallColliders=wallColliders.filter(box=>box!==gate.box);rebuildWallCollisionGrid();
+    const interactable=gate.interactable;if(interactable)interactable.unlocked=true;
+    const room=mapRuntime.nodes.get(enemy.devRoomId);if(room)unlockedFloor=Math.max(unlockedFloor,Math.min(4,room.floorIndex+1));
+    if(room&&room.floorIndex===4&&room.areaId==='f4'&&mapRuntime.finalAccessGate&&!mapRuntime.finalAccessGate.opened){
+      mapRuntime.finalAccessGate.opened=true;scene.remove(mapRuntime.finalAccessGate.mesh);
+      wallColliders=wallColliders.filter(box=>box!==mapRuntime.finalAccessGate.box);rebuildWallCollisionGrid();
+    }
+    if(room&&room.areaId==='final'){
+      notify('ФИНАЛЬНЫЙ БОСС ПОБЕЖДЁН · НОВАЯ ОХОТА В ПЕСОЧНИЦЕ');
+      setTimeout(()=>{
+        if(!window.devSandboxActive||!snapshot||!gameData)return;
+        try{
+          Object.assign(player,cloneJSON(snapshot.player));player.isDead=false;player.isAttacking=false;player.isDodging=false;player.isCharging=false;
+          player.respawnPoint=null;buildLevelFromJSON(gameData);notify('NEW GAME · ТЕСТОВЫЙ МАРШРУТ НАЧАТ ЗАНОВО');
+        }catch(error){console.error('[BB dev map] Не удалось запустить новую песочничную охоту:',error);}
+      },3500);
+    } else notify('БОСС ПОБЕЖДЁН — ДВЕРЬ ОТКРЫТА');
+  }
+  function handleDevSandboxInteraction(item){
+    if(!window.devSandboxActive||!item)return false;
+    if(item.type==='devTravel'){
+      if(item.floorIndex>unlockedFloor){notify('ПОДЪЁМ ЗАПЕЧАТАН — ПОБЕДИТЕ БОССА ПРЕДЫДУЩЕГО ЭТАЖА');return true;}
+      const target=mapRuntime.nodes.get(item.targetId);if(!target)return true;
+      hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;player.respawnPoint={x:target.x,y:target.y,z:target.z,loc:0,floor:target.floorIndex,floorIndex:target.floorIndex,roomId:target.id};
+      updateDevSandboxLocationLabel(true);notify(item.label+': '+target.name);return true;
+    }
+    if(item.type==='devShortcut'){
+      const target=mapRuntime.nodes.get(item.toId);if(!target)return true;
+      hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;notify('ОДНОСТОРОННИЙ ШОРТКАТ → '+target.name);updateDevSandboxLocationLabel(true);return true;
+    }
+    if(item.type==='devBossExit'){
+      const gate=mapRuntime.gates.get(item.roomId);if(!gate||!gate.opened){notify('ДВЕРЬ ЗАПЕРТА — ПОБЕДИТЕ БОССА');return true;}
+      if(item.final){notify('ТЕСТОВЫЙ МАРШРУТ ЗАВЕРШЁН · СЮЖЕТНАЯ КАМПАНИЯ НЕ ИЗМЕНЕНА');return true;}
+      const target=mapRuntime.nodes.get(item.targetId);if(target){hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;player.respawnPoint={x:target.x,y:target.y,z:target.z,loc:0,floor:target.floorIndex,floorIndex:target.floorIndex,roomId:target.id};updateDevSandboxLocationLabel(true);notify('ПЕРЕХОД ОТКРЫТ: '+target.name);}return true;
+    }
+    if(item.type==='devItem'){
+      if(item.item.type==='vial')player.vials+=item.item.amount;
+      else if(item.item.type==='bullet')player.bullets=Math.min(player.maxBullets,player.bullets+item.item.amount);
+      else player.bloodShards+=item.item.amount;
+      scene.remove(item.mesh);disposeTransientEffectResources(item.mesh);
+      worldInteractables=worldInteractables.filter(other=>other!==item);notify('ПОДОБРАНО: '+item.item.label);updateHUD();return true;
+    }
+    return false;
+  }
+  function getDevSandboxFloorHeightAt(x,z,currentY,previousZ){
+    if(!window.devSandboxActive||!mapRuntime)return null;
+    let best=null,bestDelta=Infinity;
+    mapRuntime.floorSurfaces.forEach(surface=>{
+      if(x<surface.minX-0.1||x>surface.maxX+0.1||z<surface.minZ-0.1||z>surface.maxZ+0.1)return;
+      const delta=Math.abs(surface.y-currentY);if(surface.y<=currentY+0.65&&surface.y>=currentY-1.35&&delta<bestDelta){best=surface.y;bestDelta=delta;}
+    });
+    if(best!==null)return best;
+    return currentY;
+  }
+  function findDevFloorIndex(y){let best=0,delta=Infinity;LEVEL_Y.forEach((v,i)=>{const d=Math.abs(y-v);if(d<delta){delta=d;best=i;}});return best;}
+  function updateDevSandboxLocationLabel(show){
+    if(!window.devSandboxActive||!hunter||!mapRuntime)return;
+    const floor=findDevFloorIndex(hunter.position.y),room=[...mapRuntime.nodes.values()].filter(r=>r.floorIndex===floor).sort((a,b)=>Math.hypot(a.x-hunter.position.x,a.z-hunter.position.z)-Math.hypot(b.x-hunter.position.x,b.z-hunter.position.z))[0];
+    currentFloorIndex=floor;
+    const title=room?room.name:'Переход';$('locName').textContent='DEV MAP · '+(room?room.areaId.toUpperCase():'')+' · '+title;
+    if(show){$('locName').classList.remove('show');void $('locName').offsetWidth;$('locName').classList.add('show');}
+  }
+  function drawDevSandboxMinimap(ctx,canvas){
+    if(!mapRuntime||!hunter)return false;
+    const w=canvas.width,h=canvas.height,all=[...mapRuntime.nodes.values()],scale=Math.min((w-24)/Math.max(1,stageBounds.maxX-stageBounds.minX),(h-30)/Math.max(1,stageBounds.maxZ-stageBounds.minZ));
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,w,h);
+    const ox=w/2-hunter.position.x*scale,oz=h/2-hunter.position.z*scale;
+    const floor=findDevFloorIndex(hunter.position.y);
+    ctx.fillStyle='#939ca2';wallColliders.forEach(box=>{if(Math.abs(box.floorY-LEVEL_Y[floor])>5)return;ctx.fillRect(box.minX*scale+ox,box.minZ*scale+oz,Math.max(1,(box.maxX-box.minX)*scale),Math.max(1,(box.maxZ-box.minZ)*scale));});
+    all.filter(r=>r.floorIndex===floor).forEach(room=>{ctx.fillStyle=room.kind==='boss'?'#b65b51':'#657d86';ctx.fillRect(room.x*scale+ox-2.5,room.z*scale+oz-2.5,5,5);});
+    enemies.forEach(e=>{if(Math.abs(e.floorY-LEVEL_Y[floor])>2)return;ctx.fillStyle=e.type==='boss'?'#e44b3f':'#e58848';ctx.beginPath();ctx.arc(e.mesh.position.x*scale+ox,e.mesh.position.z*scale+oz,e.type==='boss'?4:2,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle='#38dd72';ctx.beginPath();ctx.arc(w/2,h/2,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d6c590';ctx.font='bold 10px Cinzel,serif';ctx.textAlign='center';ctx.fillText('ЭТАЖ '+(floor+1)+'/5',w/2,h-5);return true;
+  }
+  function captureCampaignState(){
+    const keys=['hp','maxHp','stamina','maxStamina','level','echoes','vials','bullets','maxBullets','insight','bloodShards','weaponLevel','weaponDurability','maxWeaponDurability','stats','weaponMode','bloodGems','availableGems','ngPlus','deaths','kills','bossesKilled','tools','unlockedLocations','seenBosses','bestKills','maxCombo'];
+    const data={};keys.forEach(k=>{try{data[k]=JSON.parse(JSON.stringify(player[k]));}catch(e){data[k]=player[k];}});
+    return {player:data,respawnPoint:player.respawnPoint?cloneJSON(player.respawnPoint):null,bloodStain:typeof bloodStain!=='undefined'&&bloodStain?cloneJSON(bloodStain):null,location:currentLocation,campaignProgress:cloneJSON(campaignProgress),achievements:cloneJSON(unlockedAchievements),bestiary:cloneJSON(discoveredBestiary),perfectDodgeCount,parryCount};
+  }
+  function exitSandbox(reloadCampaign=true){
+    if(!window.devSandboxActive&&!snapshot)return false;
+    window.devSandboxActive=false;
+    if($('settingsMenu'))$('settingsMenu').classList.remove('active');
+    if(reloadCampaign&&snapshot){
+      Object.assign(player,cloneJSON(snapshot.player));player.respawnPoint=snapshot.respawnPoint?cloneJSON(snapshot.respawnPoint):null;if(typeof bloodStain!=='undefined')bloodStain=snapshot.bloodStain?cloneJSON(snapshot.bloodStain):null;campaignProgress=cloneJSON(snapshot.campaignProgress);unlockedAchievements=cloneJSON(snapshot.achievements);discoveredBestiary=cloneJSON(snapshot.bestiary);perfectDodgeCount=snapshot.perfectDodgeCount;parryCount=snapshot.parryCount;
+      currentLocation=snapshot.location;const loc=currentLocation;snapshot=null;loadLocation(loc);gameMode=GameMode.PLAYING;updateHUD();startAmbient();notify('ВОЗВРАТ В СЮЖЕТНУЮ КАМПАНИЮ');
+    }
+    if(!reloadCampaign)snapshot=snapshot||captureCampaignState();
+    return true;
+  }
+  function renderSandboxSettings(){
+    const c=$('settingsContent');if(!c)return;
+    c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus"></p><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ ТЕСТОВЫЙ УРОВЕНЬ</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ</button></div><p class="dev-map-note">Приоритет загрузки: сохранение MAP.html в localStorage, затем level.json. Для выхода из тестовой карты нажмите F9. Сюжетные сохранения и прогресс во время теста не записываются.</p></section>';
+    const status=$('devMapStatus');if(status)status.textContent=statusMessage+(sourceLabel?' Источник: '+sourceLabel+'.':'');
+    $('devMapLoad').addEventListener('click',async()=>{try{statusMessage='Загружаю карту…';renderSandboxSettings();await loadEditorMap();renderSandboxSettings();}catch(e){statusMessage='Ошибка загрузки: '+e.message;renderSandboxSettings();}});
+    $('devMapApply').addEventListener('click',()=>{try{if(!gameData)throw new Error('Сначала нажмите «Загрузить тестовый уровень».');applyInProgress=true;buildLevelFromJSON(gameData);}catch(e){statusMessage='Ошибка сборки: '+e.message;console.error('[BB dev map]',e);renderSandboxSettings();}finally{applyInProgress=false;}});
+  }
+  function updateToolAvailability(){
+    window.devSandboxToolsEnabled=toolsEnabled;
+    let tab=$('devSandboxSettingsTab');
+    if(toolsEnabled&&!tab){tab=document.createElement('button');tab.id='devSandboxSettingsTab';tab.type='button';tab.className='settings-tab';tab.dataset.stab='devmap';tab.textContent='🧪 ТЕСТОВАЯ КАРТА';document.querySelector('.settings-tabs')?.appendChild(tab);tab.addEventListener('click',()=>{document.querySelectorAll('.settings-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderSettingsTab('devmap');});}
+    if(tab)tab.hidden=!toolsEnabled;
+  }
+  function initializeLevelSandboxUI(){
+    updateToolAvailability();
+    window.addEventListener('keydown',e=>{
+      if(e.code==='F8'&&!isTextEntryTarget(e.target)){e.preventDefault();toolsEnabled=!toolsEnabled;updateToolAvailability();if(typeof notify==='function')notify(toolsEnabled?'DEV-ИНСТРУМЕНТЫ ВКЛЮЧЕНЫ':'DEV-ИНСТРУМЕНТЫ СКРЫТЫ');}
+    });
+    window.addEventListener('storage',e=>{
+      if(e.key!==EDITOR_KEY||!e.newValue)return;
+      try{const parsed=JSON.parse(e.newValue);validateEditorMap(parsed);editorData=parsed;gameData=toGameJSON(parsed);sourceLabel='MAP.html · обновлено в другой вкладке';statusMessage='Редактор сохранил новую версию. Нажмите «Применить», чтобы обновить сцену.';if($('settingsContent')&&document.querySelector('.settings-tab.active')?.dataset.stab==='devmap')renderSandboxSettings();}
+      catch(err){statusMessage='Сохранение редактора отклонено: '+err.message;}
+    });
+    document.addEventListener('keydown',e=>{if(toolsEnabled&&e.code==='F9'&&!isTextEntryTarget(e.target)){e.preventDefault();if(window.devSandboxActive)exitSandbox(true);else{openSettingsMenu();updateToolAvailability();document.querySelector('#devSandboxSettingsTab')?.click();}}});
+  }
+  window.toGameJSON=toGameJSON;
+  window.buildLevelFromJSON=buildLevelFromJSON;
+  window.updateLevelSandbox=updateLevelSandbox;
+  window.onDevSandboxBossDefeated=onDevSandboxBossDefeated;
+  window.handleDevSandboxInteraction=handleDevSandboxInteraction;
+  window.getDevSandboxFloorHeightAt=getDevSandboxFloorHeightAt;
+  window.updateDevSandboxLocationLabel=updateDevSandboxLocationLabel;
+  window.drawDevSandboxMinimap=drawDevSandboxMinimap;
+  window.exitDevMapSandbox=()=>exitSandbox(true);
+  window.renderSandboxSettings=renderSandboxSettings;
+  window.initializeLevelSandboxUI=initializeLevelSandboxUI;
+  window.resetDevSandboxTracking=()=>{mapRuntime=null;devMaterials=new Map();devSharedBoxGeometry=null;devSharedFloorGeometry=null;window.devSandboxActive=false;};
+})();

@@ -899,6 +899,7 @@ function campaignExitPrompt(destination){
 }
 
 function updateStageMechanics(dt){
+  if(window.devSandboxActive)return;
   shortcutGates.forEach(gate=>{
     if(!gate.opening) return;
     gate.openElapsed+=dt;
@@ -946,6 +947,12 @@ function checkWorldInteractableProximity(){
     });
   }
   if(nearbyWorldInteractable){
+    if(window.devSandboxActive&&typeof handleDevSandboxInteraction==='function'){
+      const labels={devTravel:nearbyWorldInteractable.label,devShortcut:nearbyWorldInteractable.label,devBossExit:nearbyWorldInteractable.label,devItem:'ПОДОБРАТЬ: '+nearbyWorldInteractable.label};
+      prompt.textContent=labels[nearbyWorldInteractable.type]||'ИСПОЛЬЗОВАТЬ';
+      prompt.classList.add('show');
+      return;
+    }
     prompt.textContent=nearbyWorldInteractable.type==='gateLever'?'РЫЧАГ — ОТКРЫТЬ КОРОТКИЙ ПУТЬ':
       nearbyWorldInteractable.type==='secretWall'?'КАМНИ ПОКРЫТЫ ТРЕЩИНАМИ — ПРОБЕЙТЕ ИХ ОРУЖИЕМ':
       nearbyWorldInteractable.type==='campaignExit'?campaignExitPrompt(nearbyWorldInteractable.destination):
@@ -958,6 +965,9 @@ function checkWorldInteractableProximity(){
 function activateNearbyWorldObject(){
   const item=nearbyWorldInteractable;
   if(!item||gameMode!==GameMode.PLAYING) return;
+  if(window.devSandboxActive&&typeof handleDevSandboxInteraction==='function'){
+    if(handleDevSandboxInteraction(item))return;
+  }
   if(item.type==='secretWall'){notify('ЗАВАЛ НУЖНО РАЗРУШИТЬ УДАРОМ ОРУЖИЯ');return;}
   if(item.type==='gateLever'){
     const gate=item.gate;
@@ -995,6 +1005,10 @@ function activateNearbyWorldObject(){
 }
 
 function getFloorHeightAt(x,z,currentY=0,previousZ=z){
+  if(window.devSandboxActive&&typeof getDevSandboxFloorHeightAt==='function'){
+    const sandboxFloor=getDevSandboxFloorHeightAt(x,z,currentY,previousZ);
+    if(sandboxFloor!==null)return sandboxFloor;
+  }
   for(const elevator of stageElevators){
     if(Math.abs(x-elevator.x)<=2.35&&Math.abs(z-elevator.z)<=2.35&&Math.abs(currentY-(elevator.currentY+0.4))<2.8) return elevator.currentY+0.4;
   }
@@ -1030,6 +1044,11 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
 
 function updateHunterFloor(previousZ){
   if(!hunter) return;
+  if(window.devSandboxActive){
+    hunter.position.y=getFloorHeightAt(hunter.position.x,hunter.position.z,hunter.position.y,previousZ);
+    if(typeof updateDevSandboxLocationLabel==='function')updateDevSandboxLocationLabel(false);
+    return;
+  }
   if(currentLocation===1&&!stairFallAnimation&&typeof getCathedralFatalFallAt==='function'){
     const fall=getCathedralFatalFallAt(hunter.position.x,hunter.position.z,hunter.position.y);
     if(fall){
@@ -1104,6 +1123,10 @@ function updateStairFallAnimation(dt){
 
 function updateStageLocationLabel(show=false){
   if(!scene || gameMode!==GameMode.PLAYING || !hunter) return;
+  if(window.devSandboxActive&&typeof updateDevSandboxLocationLabel==='function'){
+    updateDevSandboxLocationLabel(show);
+    return;
+  }
   const room=roomAtWorldPosition(hunter.position.x,hunter.position.z),label=currentLocation+'-'+currentFloorIndex+'-'+room;
   if(label===lastRoomNotice) return;
   lastRoomNotice=label;
@@ -1747,6 +1770,7 @@ function clearWorld(){
   nearbyLantern = null; nearbyDoll = false; nearbyWorldInteractable=null;
   shortcutGates=[]; stageElevators=[]; worldInteractables=[]; chainTarget=null; breakableBarriers=[];
   if(typeof wallCollisionGrid!=='undefined')wallCollisionGrid.clear();
+  if(typeof window.resetDevSandboxTracking==='function')window.resetDevSandboxTracking();
 }
 
 function addHPBar(g,size){

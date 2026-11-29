@@ -1,6 +1,7 @@
 let cancelActiveAttackCharge = null;
 
 function loadDream(){
+  if(window.devSandboxActive){notify('ВЫХОД ИЗ ТЕСТОВОЙ КАРТЫ: НАЖМИТЕ F9');return;}
   releaseDesktopPointerLock();
   clearWorld();
   gameMode = GameMode.DREAM;
@@ -244,6 +245,7 @@ function selectGemSlot(slotIndex){
   SaveSystem.save();
 }
 function openTeleportMenu(){
+  if(window.devSandboxActive){notify('СЮЖЕТНЫЕ ПЕРЕХОДЫ ОТКЛЮЧЕНЫ В ТЕСТОВОЙ КАРТЕ');return;}
   releaseDesktopPointerLock();
   $('teleportMenu').classList.add('active');
   sfx('waystone');
@@ -282,7 +284,7 @@ function openLanternMenu(){
   updateLanternUI();
   sfx('lantern');
   if(nearbyLantern){
-    player.respawnPoint = {
+    player.respawnPoint = nearbyLantern.devRespawnPoint ? {...nearbyLantern.devRespawnPoint} : {
       x: nearbyLantern.mesh.position.x - 2.4,
       z: nearbyLantern.mesh.position.z - 1.0,
       y: nearbyLantern.mesh.position.y,
@@ -723,6 +725,7 @@ function setupButtons(){
 
   setupCameraSwipe();
   setupStagePlanAtlas();
+  if(typeof initializeLevelSandboxUI==='function') initializeLevelSandboxUI();
 }
 
 function togglePause(){
@@ -796,6 +799,10 @@ function closeSettingsMenu(){
 }
 function renderSettingsTab(tab){
   const c = $('settingsContent');
+  if(tab==='devmap'){
+    if(window.devSandboxToolsEnabled&&typeof renderSandboxSettings==='function') renderSandboxSettings();
+    return;
+  }
   if(tab === 'sound'){
     let trackBtns = '';
     MUSIC_TRACKS.forEach((t, i) => {
@@ -1243,10 +1250,14 @@ function killEnemy(enemy){
     sfx('insight');
     notify('+1 👁 ПРОНИЦАТЕЛЬНОСТЬ');
     unlockAchievement('first_boss');
-    if(currentLocation===0) campaignProgress.cityBoss=true;
-    else if(currentLocation===1) campaignProgress.buildingBoss=true;
-    else if(currentLocation===2) campaignProgress.mountainBoss=true;
-    player.unlockedLocations=Math.max(player.unlockedLocations,Math.min(4,currentLocation+2));
+    if(window.devSandboxActive){
+      if(typeof onDevSandboxBossDefeated==='function')onDevSandboxBossDefeated(enemy);
+    } else {
+      if(currentLocation===0) campaignProgress.cityBoss=true;
+      else if(currentLocation===1) campaignProgress.buildingBoss=true;
+      else if(currentLocation===2) campaignProgress.mountainBoss=true;
+      player.unlockedLocations=Math.max(player.unlockedLocations,Math.min(4,currentLocation+2));
+    }
     SaveSystem.save();
   }
   const shardChance = enemy.type === 'boss' ? 1.0 : 0.15;
@@ -1263,17 +1274,19 @@ function killEnemy(enemy){
   if(player.lockedTarget===enemy){ player.lockedTarget = null; }
   if(enemy.type==='boss'){
     $('bossWrap').classList.remove('show');
-    const defeatedLocation=currentLocation;
-    setTimeout(()=>{
-      if(currentLocation!==defeatedLocation) return;
-      if(currentLocation < LOCATIONS.length-1){
-        stageChoiceOpen=true;gameMode=GameMode.PAUSED;
-        notify(currentLocation===0?'ПУТЬ В ЗДАНИЕ ОТКРЫТ':'НОВАЯ ЛОКАЦИЯ ОТКРЫТА');
-        openTeleportMenu();
-      } else {
-        player.ngPlus++;unlockAchievement('ng_plus');notify('🌑 NG+'+player.ngPlus+' НАЧИНАЕТСЯ!');loadLocation(0);
-      }
-    },4000);
+    if(!window.devSandboxActive){
+      const defeatedLocation=currentLocation;
+      setTimeout(()=>{
+        if(currentLocation!==defeatedLocation) return;
+        if(currentLocation < LOCATIONS.length-1){
+          stageChoiceOpen=true;gameMode=GameMode.PAUSED;
+          notify(currentLocation===0?'ПУТЬ В ЗДАНИЕ ОТКРЫТ':'НОВАЯ ЛОКАЦИЯ ОТКРЫТА');
+          openTeleportMenu();
+        } else {
+          player.ngPlus++;unlockAchievement('ng_plus');notify('🌑 NG+'+player.ngPlus+' НАЧИНАЕТСЯ!');loadLocation(0);
+        }
+      },4000);
+    }
   }
   SaveSystem.save();
 }

@@ -320,6 +320,12 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
   return false;
 }
 function die(options={}){
+  if(window.devSandboxActive&&!options.respawnAtCheckpoint){
+    options={...options,respawnAtCheckpoint:true};
+    if(!player.respawnPoint||player.respawnPoint.floorIndex!==currentFloorIndex){
+      player.respawnPoint={x:hunter.position.x,y:hunter.position.y,z:hunter.position.z,loc:currentLocation,floor:currentFloorIndex,floorIndex:currentFloorIndex};
+    }
+  }
   const deathLocation=currentLocation;
   const checkpoint=options.respawnAtCheckpoint&&player.respawnPoint&&
     (player.respawnPoint.loc===undefined||player.respawnPoint.loc===currentLocation)
@@ -623,6 +629,7 @@ function loop(){
   updateHunterRig(dt,rigSpeed);
   player.gunRecoil=Math.max(0,player.gunRecoil-dt);
   updateWallTransparency();
+  if(window.devSandboxActive&&typeof updateLevelSandbox==='function')updateLevelSandbox(dt);
   updateEnemies(dt,rawTime);
   updateLockOnButton();
   updateAmbientCreatures(rawTime);
