@@ -32,9 +32,10 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   const firstStair={axis:'z',center:exitX+4,start:exitZ+18,end:exitZ+36,width:4.8,startY:topY,endY:9};
   const landing={minX:firstStair.center-4.2,maxX:firstStair.center+6.2,minZ:firstStair.end-4,maxZ:firstStair.end+4};
   const secondStair={axis:'x',center:landing.maxZ-2.4,start:landing.maxX-0.2,end:landing.maxX+18.5,width:4.8,startY:9,endY:lowerY};
+  const lowerLocationPush=ROOM_WORLD_SIZE;
   const lowerCenterX=secondStair.end;
-  const lowerPath={minX:lowerCenterX-3,maxX:lowerCenterX+3,minZ:secondStair.center-1,maxZ:secondStair.center+11};
-  const courtyard={minX:lowerCenterX-11,maxX:lowerCenterX+11,minZ:secondStair.center+8,maxZ:secondStair.center+36};
+  const lowerPath={minX:lowerCenterX-3,maxX:lowerCenterX+3,minZ:secondStair.center-1,maxZ:secondStair.center+11+lowerLocationPush};
+  const courtyard={minX:lowerCenterX-11,maxX:lowerCenterX+11,minZ:secondStair.center+8+lowerLocationPush,maxZ:secondStair.center+36+lowerLocationPush};
   cathedralExteriorBounds={minX:exitX-14,maxX:courtyard.maxX,minZ:exitZ-2,maxZ:courtyard.maxZ};
 
   const root=new THREE.Group();
@@ -152,7 +153,7 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   addWall((courtyard.minX+courtyard.maxX)/2,lowRailY,courtyard.maxZ-0.2,courtyard.maxX-courtyard.minX,1.56,0.42,stoneMaterial);
 
   // Проходимая каменная арка поперёк нижней тропы.
-  const archX=lowerCenterX,archZ=secondStair.center+21.0,span=13.2,innerSpan=9.4;
+  const archX=lowerCenterX,archZ=secondStair.center+21.0+lowerLocationPush,span=13.2,innerSpan=9.4;
   addWall(archX-span/2+0.75,lowerY+3.1,archZ,1.5,6.2,1.8,darkStoneMaterial);
   addWall(archX+span/2-0.75,lowerY+3.1,archZ,1.5,6.2,1.8,darkStoneMaterial);
   const archShape=new THREE.Shape();
@@ -178,7 +179,7 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   addBox(exitX-6.5,topY+0.27,exitZ+12.5,1.3,0.16,0.7,mossMaterial,false);
   addPuddle(exitX-3.8,exitZ+11.2,1.55,0.72,topY);
   addPuddle(lowerCenterX-1.9,secondStair.center+13.0,1.75,0.7,lowerY);
-  addPuddle(lowerCenterX+5.8,secondStair.center+29.0,1.35,0.58,lowerY);
+  addPuddle(lowerCenterX+5.8,secondStair.center+29.0+lowerLocationPush,1.35,0.58,lowerY);
   addTorch(lowerCenterX-8.4,lowerY+2.2,courtyard.minZ+10.2);
   addTorch(lowerCenterX+8.8,lowerY+2.2,courtyard.minZ+24.0);
 
