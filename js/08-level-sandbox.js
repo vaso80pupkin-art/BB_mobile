@@ -4,6 +4,7 @@
    ======================================================================== */
 (function(){
   const EDITOR_KEY='bb-map-editor-v1';
+  const DEV_PROGRESS_KEY='bb-dev-room-progress-v1';
   const ROOM_SIZE=18, ROOM_STEP=26, WALL_HEIGHT=6.8, WALL_THICKNESS=0.72, DOOR_WIDTH=5.4;
   const LEVEL_Y=[0,17,34,51,68];
   const VALID_KINDS=new Set(['room','start','lantern','lift','rope','boss','secret','secret-dead','dead','shortcut']);
@@ -22,6 +23,25 @@
   window.devSandboxToolsEnabled=toolsEnabled;
 
   function cloneJSON(value){return JSON.parse(JSON.stringify(value));}
+  function devMapSignature(data){
+    const rooms=(data.rooms||[]).map(room=>[room.id,room.kind,room.areaId,room.enemies,room.items]).sort((a,b)=>a[0].localeCompare(b[0]));
+    const links=(data.connections||[]).map(edge=>[edge.from,edge.to,edge.type,!!edge.oneWay]).sort((a,b)=>(a[0]+'\u0000'+a[1]).localeCompare(b[0]+'\u0000'+b[1]));
+    const text=JSON.stringify({rooms,links});let hash=2166136261;
+    for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,16777619);}
+    return (hash>>>0).toString(16);
+  }
+  function readDevProgress(signature){
+    try{
+      const raw=localStorage.getItem(DEV_PROGRESS_KEY);if(!raw)return {};
+      const saved=JSON.parse(raw);return saved&&saved.version===1&&saved.signature===signature&&plainObject(saved.rooms)?saved.rooms:{};
+    }catch(error){console.warn('[BB dev map] Не удалось прочитать прогресс комнат:',error);return {};}
+  }
+  function saveDevProgress(){
+    if(!window.devSandboxActive||!mapRuntime?.loaded)return;
+    const rooms={};mapRuntime.nodes.forEach(room=>{if(room.encounter?.cleared)rooms[room.id]={cleared:true};});
+    try{localStorage.setItem(DEV_PROGRESS_KEY,JSON.stringify({version:1,signature:mapRuntime.signature,rooms,savedAt:Date.now()}));}
+    catch(error){console.warn('[BB dev map] Не удалось сохранить прогресс комнат:',error);}
+  }
   function plainObject(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
   function validateEditorMap(input){
     if(!plainObject(input)||input.version!==1||!Array.isArray(input.floors)||!Array.isArray(input.wings))throw new Error('Ожидается JSON редактора MAP версии 1 с массивами floors и wings.');
@@ -283,7 +303,7 @@
     const source=data.sourceMap||editorData;
     if(!source)throw new Error('Сначала загрузите карту редактора.');
     snapshot=snapshot||captureCampaignState();
-    mapRuntime={nodes:new Map(),floorSurfaces:[],roomOpenings:new Map(),roomsByFloor:new Map(),gates:new Map(),finalAccessGate:null,shortcuts:[],pending:[],items:[],loaded:false,sourceLabel};
+    mapRuntime={nodes:new Map(),floorSurfaces:[],roomOpenings:new Map(),roomsByFloor:new Map(),gates:new Map(),finalAccessGate:null,shortcuts:[],pending:[],items:[],loaded:false,sourceLabel,signature:devMapSignature(data)};
     devMaterials=new Map();unlockedFloor=1;
     const occupied=[];const seenIds=new Set();
     data.rooms.forEach(node=>{
@@ -351,6 +371,15 @@
     addVerticalTravelLinks(mapRuntime.nodes);
     addShortcutInteractables(data.shortcuts||[]);
     addBossGateInteractions();
+    const savedRooms=readDevProgress(mapRuntime.signature);
+    mapRuntime.nodes.forEach(room=>{
+      if(!savedRooms[room.id]?.cleared)return;
+      room.spawned=true;
+      room.encounter=room.spawnMeta.count>0||room.spawnMeta.type==='boss'
+        ?{spawnedCount:room.spawnMeta.type==='boss'?1:room.spawnMeta.count,cleared:true,isBoss:room.spawnMeta.type==='boss'}:null;
+      if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
+      if(room.kind==='boss')openDevBossGate(room);
+    });
     stageBounds=computeBounds(data.rooms);
     scene.background=new THREE.Color(0x131719);scene.fog=new THREE.FogExp2(0x131719,0.0045);scene.fog.color.copy(scene.background);
     if(lightingRefs.moonMesh)lightingRefs.moonMesh.visible=false;
@@ -465,6 +494,7 @@
         if(!alive&&room.encounter.spawnedCount>0){
           room.encounter.cleared=true;
           if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
+          saveDevProgress();
           notify('ОХОТА ЗАВЕРШЕНА · '+room.name.toUpperCase());
         }
       }
@@ -498,17 +528,20 @@
     worldInteractables.push({type:'devItem',x:mesh.position.x,z:mesh.position.z,y:room.y,mesh,item,roomId:room.id,label:item.label});
     mapRuntime.items.push(mesh);
   }
-  function onDevSandboxBossDefeated(enemy){
-    if(!window.devSandboxActive||!mapRuntime||!enemy||!enemy.devRoomId)return;
-    const gate=mapRuntime.gates.get(enemy.devRoomId);if(!gate||gate.opened)return;
-    gate.opened=true;
-    scene.remove(gate.mesh);wallColliders=wallColliders.filter(box=>box!==gate.box);rebuildWallCollisionGrid();
-    const interactable=gate.interactable;if(interactable)interactable.unlocked=true;
-    const room=mapRuntime.nodes.get(enemy.devRoomId);if(room)unlockedFloor=Math.max(unlockedFloor,Math.min(4,room.floorIndex+1));
-    if(room&&room.floorIndex===4&&room.areaId==='f4'&&mapRuntime.finalAccessGate&&!mapRuntime.finalAccessGate.opened){
+  function openDevBossGate(room){
+    const gate=mapRuntime?.gates.get(room.id);if(!gate||gate.opened)return;
+    gate.opened=true;scene.remove(gate.mesh);wallColliders=wallColliders.filter(box=>box!==gate.box);rebuildWallCollisionGrid();
+    if(gate.interactable)gate.interactable.unlocked=true;
+    unlockedFloor=Math.max(unlockedFloor,Math.min(4,room.floorIndex+1));
+    if(room.floorIndex===4&&room.areaId==='f4'&&mapRuntime.finalAccessGate&&!mapRuntime.finalAccessGate.opened){
       mapRuntime.finalAccessGate.opened=true;scene.remove(mapRuntime.finalAccessGate.mesh);
       wallColliders=wallColliders.filter(box=>box!==mapRuntime.finalAccessGate.box);rebuildWallCollisionGrid();
     }
+  }
+  function onDevSandboxBossDefeated(enemy){
+    if(!window.devSandboxActive||!mapRuntime||!enemy||!enemy.devRoomId)return;
+    const room=mapRuntime.nodes.get(enemy.devRoomId);if(!room)return;
+    openDevBossGate(room);saveDevProgress();
     if(room&&room.areaId==='final'){
       notify('ФИНАЛЬНЫЙ БОСС ПОБЕЖДЁН · НОВАЯ ОХОТА В ПЕСОЧНИЦЕ');
       setTimeout(()=>{
