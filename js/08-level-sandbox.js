@@ -182,7 +182,7 @@
     const mesh=new THREE.Mesh(devSharedBoxGeometry,getMaterial(color,kind==='gate'?0.58:0.92));
     mesh.position.set(cx,cy,cz);mesh.scale.set(w,h,d);mesh.castShadow=graphicsQuality==='ultra';mesh.receiveShadow=true;mesh.userData.devSandbox=true;
     scene.add(mesh);envObjects.push({mesh});
-    if(collide){const box={minX:cx-w/2,maxX:cx+w/2,minY:cy-h/2,maxY:cy+h/2,minZ:cz-d/2,maxZ:cz+d/2,cx,cy,cz,w,h,d,floorY:cy-h/2,devSandbox:true};wallColliders.push(box);return {mesh,box};}
+    if(collide){const box={minX:cx-w/2,maxX:cx+w/2,minY:cy-h/2,maxY:cy+h/2,minZ:cz-d/2,maxZ:cz+d/2,cx,cy,cz,w,h,d,floorY:cy-h/2,devSandbox:true};mesh.userData={...box,devSandbox:true,targetOpacity:1};wallMeshes.push(mesh);wallColliders.push(box);return {mesh,box};}
     return {mesh,box:null};
   }
   function addFloorSurface(cx,cz,w,d,y,color){
@@ -234,13 +234,20 @@
     const compact=getCorridorPath(a,b);
     compact.slice(1).forEach((p,i)=>{
       const q=compact[i];const length=Math.hypot(p.x-q.x,p.z-q.z);if(length<0.5)return;
-      const midX=(q.x+p.x)/2,midZ=(q.z+p.z)/2;
+      const firstSegment=i===0,lastSegment=i===compact.length-2;
       const alongX=Math.abs(p.x-q.x)>0.1;
-      addFloorSurface(midX,midZ,alongX?length+ROOM_SIZE:DOOR_WIDTH,alongX?DOOR_WIDTH:length+ROOM_SIZE,a.y,color);
+      const trimStart=firstSegment?ROOM_SIZE/2:0,trimEnd=lastSegment?ROOM_SIZE/2:0;
+      const usableLength=length-trimStart-trimEnd;
+      if(usableLength<0.5)return;
+      const ux=(p.x-q.x)/length,uz=(p.z-q.z)/length;
+      const startX=q.x+ux*trimStart,startZ=q.z+uz*trimStart;
+      const endX=p.x-ux*trimEnd,endZ=p.z-uz*trimEnd;
+      const midX=(startX+endX)/2,midZ=(startZ+endZ)/2;
+      addFloorSurface(midX,midZ,alongX?usableLength:DOOR_WIDTH,alongX?DOOR_WIDTH:usableLength,a.y,color);
       if(Math.abs(p.x-q.x)>0.1){
-        for(const side of [-1,1])wallPiece('x',midX,midZ+side*(DOOR_WIDTH/2+0.38),length,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
+        for(const side of [-1,1])wallPiece('x',midX,midZ+side*(DOOR_WIDTH/2+0.38),usableLength,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
       }else{
-        for(const side of [-1,1])wallPiece('z',midZ,midX+side*(DOOR_WIDTH/2+0.38),length,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
+        for(const side of [-1,1])wallPiece('z',midZ,midX+side*(DOOR_WIDTH/2+0.38),usableLength,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
       }
     });
   }
