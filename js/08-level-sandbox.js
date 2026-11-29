@@ -460,6 +460,14 @@
     if(!window.devSandboxActive||!mapRuntime||!mapRuntime.loaded||!hunter)return;
     lastSpawnCheck+=dt;if(lastSpawnCheck<0.3)return;lastSpawnCheck=0;
     for(const room of mapRuntime.nodes.values()){
+      if(room.encounter&&!room.encounter.cleared){
+        const alive=enemies.some(enemy=>enemy.devRoomId===room.id&&!enemy._defeated&&enemy.hp>0);
+        if(!alive&&room.encounter.spawnedCount>0){
+          room.encounter.cleared=true;
+          if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
+          notify('ОХОТА ЗАВЕРШЕНА · '+room.name.toUpperCase());
+        }
+      }
       if(room.spawned)continue;
       if(Math.abs(hunter.position.y-room.y)>14||Math.hypot(hunter.position.x-room.x,hunter.position.z-room.z)>47)continue;
       room.spawned=true;
@@ -467,17 +475,20 @@
         const names=['CLERIC BEAST','BLOOD-STARVED BEAST','SHADOW OF YHARNAM','MOON PRESENCE'];
         spawnBoss(names[Math.min(room.floorIndex,3)],room.x,room.z,room.y,Math.PI);
         const boss=enemies.find(e=>e.type==='boss'&&Math.abs(e.homeX-room.x)<0.1&&Math.abs(e.homeZ-room.z)<0.1);if(boss)boss.devRoomId=room.id;
+        room.encounter={spawnedCount:boss?1:0,cleared:false,isBoss:true};
         room.gate=mapRuntime.gates.get(room.id);
-        if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
+        notify('БОССОВАЯ ОХОТА · '+names[Math.min(room.floorIndex,3)]);
         continue;
       }
       const count=room.spawnMeta.count;
+      room.encounter=count>0?{spawnedCount:0,cleared:false,isBoss:false}:null;
       for(let i=0;i<count;i++){
         const angle=(i/Math.max(1,count))*Math.PI*2,rad=count===1?4:4.6;
         const enemy=spawnEnemy(room.spawnMeta.type,room.x+Math.cos(angle)*rad,room.z+Math.sin(angle)*rad,room.y,(i%2)*Math.PI);
-        if(enemy)enemy.devRoomId=room.id;
+        if(enemy){enemy.devRoomId=room.id;room.encounter.spawnedCount++;}
       }
-      if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
+      if(room.encounter&&room.encounter.spawnedCount>0)notify('ВРАГИ В КОМНАТЕ · '+room.name.toUpperCase());
+      else if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
     }
   }
   function spawnDevPickup(room,item){
