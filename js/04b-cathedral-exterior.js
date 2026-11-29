@@ -32,7 +32,7 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   const firstStair={axis:'z',center:exitX+4,start:exitZ+18,end:exitZ+36,width:4.8,startY:topY,endY:9};
   const landing={minX:firstStair.center-4.2,maxX:firstStair.center+6.2,minZ:firstStair.end-4,maxZ:firstStair.end+4};
   const secondStair={axis:'x',center:landing.maxZ-2.4,start:landing.maxX-0.2,end:landing.maxX+18.5,width:4.8,startY:9,endY:lowerY};
-  const lowerLocationPush=ROOM_WORLD_SIZE;
+  const lowerLocationPush=ROOM_WORLD_SIZE*2;
   const lowerCenterX=secondStair.end;
   const lowerPath={minX:lowerCenterX-3,maxX:lowerCenterX+3,minZ:secondStair.center-1,maxZ:secondStair.center+11+lowerLocationPush};
   const courtyard={minX:lowerCenterX-11,maxX:lowerCenterX+11,minZ:secondStair.center+8+lowerLocationPush,maxZ:secondStair.center+36+lowerLocationPush};
