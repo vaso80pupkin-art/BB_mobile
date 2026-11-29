@@ -8,7 +8,10 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 #orientationOverlay h1{font:700 22px 'Cinzel Decorative',serif;letter-spacing:3px;margin-bottom:10px}
 #orientationOverlay p{font-size:13px;color:#b8a27a;max-width:340px;line-height:1.6;margin-bottom:18px}
 #btnLandscapeMode{background:#211408;border:1px solid #a88838;color:#ddb858;padding:12px 20px;font:700 13px 'Cinzel',serif;letter-spacing:2px;touch-action:manipulation}
-@media (orientation:portrait){#orientationOverlay{display:flex}}
+@media (orientation:portrait){
+  #orientationOverlay{display:flex}
+  .controls,.tool-hotbar{visibility:hidden!important;pointer-events:none!important}
+}
 .screen{position:absolute;top:0;left:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;flex-direction:column;background:#000;z-index:10}
 .screen.active{display:flex}
 #mainMenu{background:radial-gradient(ellipse at 50% 30%,rgba(90,10,10,0.4),transparent 60%),radial-gradient(ellipse at 50% 90%,rgba(40,6,6,0.55),transparent 70%),linear-gradient(180deg,#030102 0%,#0d0405 45%,#050202 100%)}
@@ -88,7 +91,7 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 .boss-bg{height:24px;background:linear-gradient(180deg,#140606,#080303);border:2px solid #381010;border-radius:4px;overflow:hidden}
 .boss-fill{background:linear-gradient(180deg,#b81818,#500000);height:100%;width:100%;transition:width 0.4s}
 
-.controls{position:absolute;bottom:20px;left:0;right:0;padding:0 20px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:20}
+.controls{position:absolute;bottom:20px;left:0;right:0;padding:0 20px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;touch-action:none;z-index:20}
 .left-stick{width:150px;height:150px;background:radial-gradient(circle,rgba(20,20,28,0.45),rgba(6,6,10,0.65));border:2px solid rgba(90,90,110,0.35);border-radius:50%;position:relative;pointer-events:auto}
 .stick-knob{width:60px;height:60px;background:radial-gradient(circle at 35% 35%,rgba(140,140,160,0.5),rgba(60,60,80,0.7));border:2px solid rgba(160,160,180,0.4);border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 .stick-knob.sprint{background:radial-gradient(circle at 35% 35%,rgba(220,160,70,0.7),rgba(140,90,30,0.8));border-color:rgba(230,180,90,0.8)}
@@ -100,6 +103,7 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 #btnTransform{grid-area:transform}
 #btnLockOn{grid-area:lock}
 .act-btn{width:70px;height:70px;background:radial-gradient(circle,rgba(38,38,48,0.85),rgba(14,14,20,0.9));border:2px solid rgba(120,120,140,0.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.1s;pointer-events:auto;position:relative}
+#btnAttack{border-color:rgba(168,72,60,.75);box-shadow:0 4px 16px rgba(0,0,0,.48),0 0 18px rgba(104,24,20,.2),inset 0 1px rgba(226,204,160,.12)}
 .target-lock-btn{display:none}
 .target-lock-btn.is-visible{display:flex}
 .target-lock-btn.locked{border-color:rgba(220,175,90,0.9);box-shadow:0 0 14px rgba(220,160,70,0.45)}
@@ -336,7 +340,7 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
   .echoes-box .num, .insight-box .num, .shards-box .num, .vial-box .num, .bullet-box .num, .durability-box .num { font-size: 14px; }
   .echoes-box .icon, .insight-box .icon, .shards-box .icon, .vial-box .icon, .bullet-box .icon, .durability-box .icon { font-size: 15px; }
   .location-name { top: 14px; font-size: 18px; letter-spacing: 4px; max-width: 35%; }
-  .controls { bottom: 12px; padding: 0 15px; }
+  .controls { bottom: 12px; padding: 0 max(15px,env(safe-area-inset-right)) 0 max(15px,env(safe-area-inset-left)); }
   .left-stick { width: 130px; height: 130px; }
   .stick-knob { width: 54px; height: 54px; }
   .act-btn { width: 60px; height: 60px; }

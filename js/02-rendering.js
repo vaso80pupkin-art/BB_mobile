@@ -99,9 +99,9 @@ function getGraphicsProfile(){
     shadowsEnabled:!low,
     dustMoteLimit:low?12:(mobile?32:80),
     useSSAO:ultra,
-    useBloom:ultra,
+    useBloom:!low,
     ssaoKernelRadius:mobile?8:11,
-    bloomStrength:mobile?0.34:0.52
+    bloomStrength:ultra?(mobile?0.34:0.52):(mobile?0.14:0.24)
   };
 }
 function getGraphicsPixelRatio(profile=getGraphicsProfile()){
