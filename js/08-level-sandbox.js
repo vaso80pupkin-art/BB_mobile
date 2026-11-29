@@ -42,6 +42,19 @@
     try{localStorage.setItem(DEV_PROGRESS_KEY,JSON.stringify({version:1,signature:mapRuntime.signature,rooms,savedAt:Date.now()}));}
     catch(error){console.warn('[BB dev map] Не удалось сохранить прогресс комнат:',error);}
   }
+  function clearDevRoomProgress(){
+    try{
+      localStorage.removeItem(DEV_PROGRESS_KEY);
+      statusMessage='Прогресс зачистки комнат удалён. Нажмите «Применить», чтобы начать встречи заново.';
+      if(typeof notify==='function')notify('ПРОГРЕСС ЗАЧИСТКИ КОМНАТ СБРОШЕН');
+      const status=$('devMapStatus');if(status)status.textContent=statusMessage+(sourceLabel?' Источник: '+sourceLabel+'.':'');
+      return true;
+    }catch(error){
+      statusMessage='Не удалось удалить прогресс комнат: '+error.message;
+      const status=$('devMapStatus');if(status)status.textContent=statusMessage;
+      return false;
+    }
+  }
   function plainObject(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
   function validateEditorMap(input){
     if(!plainObject(input)||input.version!==1||!Array.isArray(input.floors)||!Array.isArray(input.wings))throw new Error('Ожидается JSON редактора MAP версии 1 с массивами floors и wings.');
@@ -626,10 +639,11 @@
   }
   function renderSandboxSettings(){
     const c=$('settingsContent');if(!c)return;
-    c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus"></p><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ ТЕСТОВЫЙ УРОВЕНЬ</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ</button></div><p class="dev-map-note">Приоритет загрузки: сохранение MAP.html в localStorage, затем level.json. Для выхода из тестовой карты нажмите F9. Сюжетные сохранения и прогресс во время теста не записываются.</p></section>';
+    c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus"></p><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ ТЕСТОВЫЙ УРОВЕНЬ</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button></div><p class="dev-map-note">Приоритет загрузки: сохранение MAP.html в localStorage, затем level.json. Для выхода из тестовой карты нажмите F9. Сюжетные сохранения и прогресс во время теста не записываются.</p></section>';
     const status=$('devMapStatus');if(status)status.textContent=statusMessage+(sourceLabel?' Источник: '+sourceLabel+'.':'');
     $('devMapLoad').addEventListener('click',async()=>{try{statusMessage='Загружаю карту…';renderSandboxSettings();await loadEditorMap();renderSandboxSettings();}catch(e){statusMessage='Ошибка загрузки: '+e.message;renderSandboxSettings();}});
     $('devMapApply').addEventListener('click',()=>{try{if(!gameData)throw new Error('Сначала нажмите «Загрузить тестовый уровень».');applyInProgress=true;buildLevelFromJSON(gameData);}catch(e){statusMessage='Ошибка сборки: '+e.message;console.error('[BB dev map]',e);renderSandboxSettings();}finally{applyInProgress=false;}});
+    $('devMapClearProgress').addEventListener('click',clearDevRoomProgress);
   }
   function updateToolAvailability(){
     window.devSandboxToolsEnabled=toolsEnabled;
@@ -659,6 +673,7 @@
   window.drawDevSandboxMinimap=drawDevSandboxMinimap;
   window.exitDevMapSandbox=()=>exitSandbox(true);
   window.renderSandboxSettings=renderSandboxSettings;
+  window.clearDevRoomProgress=clearDevRoomProgress;
   window.initializeLevelSandboxUI=initializeLevelSandboxUI;
   window.resetDevSandboxTracking=()=>{mapRuntime=null;devMaterials=new Map();devSharedBoxGeometry=null;devSharedFloorGeometry=null;window.devSandboxActive=false;};
 })();
