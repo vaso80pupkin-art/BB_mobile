@@ -147,7 +147,10 @@ function buildCathedralExteriorRoute(exitX,exitZ){
 
   // Безопасные края нижней тропы и площадки; у смертельного поворота ограждение не создаётся.
   const lowRailY=lowerY+0.78;
-  addWall(lowerPath.minX+0.18,lowRailY,(lowerPath.minZ+lowerPath.maxZ)/2,0.42,1.56,lowerPath.maxZ-lowerPath.minZ,stoneMaterial);
+  const lowerRailGapStart=Math.max(lowerPath.minZ,secondStair.center-secondStair.width/2-0.8);
+  const lowerRailGapEnd=Math.min(lowerPath.maxZ,secondStair.center+secondStair.width/2+0.8);
+  if(lowerRailGapStart>lowerPath.minZ)addWall(lowerPath.minX+0.18,lowRailY,(lowerPath.minZ+lowerRailGapStart)/2,0.42,1.56,lowerRailGapStart-lowerPath.minZ,stoneMaterial);
+  if(lowerPath.maxZ>lowerRailGapEnd)addWall(lowerPath.minX+0.18,lowRailY,(lowerRailGapEnd+lowerPath.maxZ)/2,0.42,1.56,lowerPath.maxZ-lowerRailGapEnd,stoneMaterial);
   addWall(lowerPath.maxX-0.18,lowRailY,(lowerPath.minZ+lowerPath.maxZ)/2,0.42,1.56,lowerPath.maxZ-lowerPath.minZ,stoneMaterial);
   addWall(courtyard.minX+0.18,lowRailY,(courtyard.minZ+courtyard.maxZ)/2,0.42,1.56,courtyard.maxZ-courtyard.minZ,stoneMaterial);
   addWall(courtyard.maxX-0.18,lowRailY,(courtyard.minZ+courtyard.maxZ)/2,0.42,1.56,courtyard.maxZ-courtyard.minZ,stoneMaterial);
