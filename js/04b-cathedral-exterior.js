@@ -28,8 +28,9 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   cathedralExteriorSurfaces=[];cathedralExteriorRamps=[];cathedralFatalFallZones=[];
   const topY=FLOOR_LEVELS[1],lowerY=FLOOR_LEVELS[0];
   const roomX=exitX-ROOM_WORLD_SIZE/2,roomMaxX=roomX+ROOM_WORLD_SIZE;
-  const platform={minX:exitX-11,maxX:exitX+11,minZ:exitZ-1,maxZ:exitZ+19};
-  const firstStair={axis:'z',center:exitX+4,start:exitZ+18,end:exitZ+36,width:4.8,startY:topY,endY:9};
+  const wholeRoutePush=ROOM_WORLD_SIZE;
+  const platform={minX:exitX-11,maxX:exitX+11,minZ:exitZ+wholeRoutePush-1,maxZ:exitZ+wholeRoutePush+19};
+  const firstStair={axis:'z',center:exitX+4,start:exitZ+18+wholeRoutePush,end:exitZ+36+wholeRoutePush,width:4.8,startY:topY,endY:9};
   const landing={minX:firstStair.center-4.2,maxX:firstStair.center+6.2,minZ:firstStair.end-4,maxZ:firstStair.end+4};
   const secondStair={axis:'x',center:landing.maxZ-2.4,start:landing.maxX-0.2,end:landing.maxX+18.5,width:4.8,startY:9,endY:lowerY};
   const lowerLocationPush=ROOM_WORLD_SIZE;
@@ -118,7 +119,9 @@ function buildCathedralExteriorRoute(exitX,exitZ){
     addBox(x,topY+9.25,facadeZ,0.78,0.42,1.05,darkStoneMaterial);
   }
   addBox(exitX,topY+10.18,facadeZ,6.5,0.46,1.08,stoneMaterial);
-  // Узкий наружный порог быстро расширяется в площадку.
+  // Непрерывный каменный настил связывает выход босc-комнаты с выдвинутой площадкой.
+  addSurface(platform.minX,platform.maxX,exitZ-1,platform.minZ+0.15,topY,0.9);
+  // Выдвинутая площадка и лестничный марш перемещены вместе к уже сдвинутому нижнему маршруту.
   addSurface(platform.minX,platform.maxX,platform.minZ,platform.maxZ,topY,0.9);
   // Площадка обозрения: невысокие ограждения оставляют проход к спрятанной лестнице в дальнем углу.
   addWall(platform.minX+0.2,topY+0.72,(exitZ+platform.maxZ)/2,0.62,1.45,platform.maxZ-exitZ-1.0,stoneMaterial);
@@ -126,8 +129,8 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   addWall((platform.minX+exitX+0.8)/2,topY+0.72,platform.maxZ-0.35,exitX+0.8-platform.minX,1.45,0.62,stoneMaterial);
   addWall((exitX+8.0+platform.maxX)/2,topY+0.72,platform.maxZ-0.35,platform.maxX-exitX-8.0,1.45,0.62,stoneMaterial);
   // Готический контрфорс скрывает начало спуска с прямой линии взгляда.
-  addBox(exitX+9.1,topY+4.3,exitZ+18.0,1.35,8.6,1.45,darkStoneMaterial);
-  addBox(exitX+9.1,topY+8.75,exitZ+18.0,2.0,0.42,1.9,wornStoneMaterial);
+  addBox(exitX+9.1,topY+4.3,exitZ+wholeRoutePush+18.0,1.35,8.6,1.45,darkStoneMaterial);
+  addBox(exitX+9.1,topY+8.75,exitZ+wholeRoutePush+18.0,2.0,0.42,1.9,wornStoneMaterial);
   addTorch(exitX-8.2,topY+1.45,platform.maxZ-0.75);
 
   // Первый марш идёт вдоль +Z, затем маршрут поворачивает вправо на второй марш вдоль +X.
