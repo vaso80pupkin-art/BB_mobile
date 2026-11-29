@@ -207,6 +207,26 @@
     if(!sorted.length)intervals.push([center-ROOM_SIZE/2,center+ROOM_SIZE/2]);
     intervals.forEach(([lo,hi])=>{const length=hi-lo;if(length>0.12)wallPiece(axis,(lo+hi)/2,fixed,length,WALL_HEIGHT,y+WALL_HEIGHT/2,color);});
   }
+  function doorPoint(room,side,offset=ROOM_SIZE/2+1.5){
+    return {x:room.x+(side==='east'?offset:side==='west'?-offset:0),z:room.z+(side==='south'?offset:side==='north'?-offset:0)};
+  }
+  function addDoorwayFrame(room,side,y,color){
+    const horizontal=side==='north'||side==='south';
+    const fixed=horizontal?room.z+(side==='north'?-ROOM_SIZE/2:ROOM_SIZE/2):room.x+(side==='west'?-ROOM_SIZE/2:ROOM_SIZE/2);
+    const jambOffset=DOOR_WIDTH/2+0.38, jambSize=0.46, pillarHeight=WALL_HEIGHT;
+    const frameColor=color||0x765038;
+    if(horizontal){
+      for(const sign of [-1,1])makeDevBox(room.x+sign*jambOffset,y+pillarHeight/2,fixed,jambSize,pillarHeight,0.9,frameColor,'frame',false);
+      makeDevBox(room.x,y+pillarHeight-0.34,fixed,DOOR_WIDTH+0.92,0.68,0.9,frameColor,'frame',false);
+    }else{
+      for(const sign of [-1,1])makeDevBox(fixed,y+pillarHeight/2,room.z+sign*jambOffset,0.9,pillarHeight,jambSize,frameColor,'frame',false);
+      makeDevBox(fixed,y+pillarHeight-0.34,room.z,0.9,0.68,DOOR_WIDTH+0.92,frameColor,'frame',false);
+    }
+  }
+  function connectionDoorSides(a,b){
+    const path=getCorridorPath(a,b),first=path[1]||path[0],last=path[path.length-2]||path[0];
+    return {from:sideForVector(first.x-a.x,first.z-a.z),to:sideForVector(last.x-b.x,last.z-b.z)};
+  }
   function getCorridorPath(a,b){
     const dx=b.x-a.x,dz=b.z-a.z;
     const candidates=[{x:b.x,z:a.z},{x:a.x,z:b.z}].map(corner=>[{x:a.x,z:a.z},corner,{x:b.x,z:b.z}]
@@ -274,9 +294,9 @@
       if(!mapRuntime.roomsByFloor.has(room.floorIndex))mapRuntime.roomsByFloor.set(room.floorIndex,[]);
       mapRuntime.roomsByFloor.get(room.floorIndex).push(room);
     });
-    const usableConnections=data.connections.filter(c=>c.type==='corridor'&&!c.oneWay);
+    const usableConnections=data.connections.filter(c=>c.type==='corridor');
     const corridorPairs=[];
-    usableConnections.forEach(connection=>{const a=mapRuntime.nodes.get(connection.from),b=mapRuntime.nodes.get(connection.to);if(a&&b&&a.floorIndex===b.floorIndex){registerCorridorOpenings(a,b);corridorPairs.push([a,b]);}});
+    usableConnections.forEach(connection=>{const a=mapRuntime.nodes.get(connection.from),b=mapRuntime.nodes.get(connection.to);if(a&&b&&a.floorIndex===b.floorIndex){registerCorridorOpenings(a,b);corridorPairs.push({a,b,connection});}});
     const finalEntry=[...mapRuntime.nodes.values()].find(room=>room.areaId==='final'&&room.kind!=='boss');
     const fourthBoss=[...mapRuntime.nodes.values()].find(room=>room.floorIndex===4&&room.kind==='boss'&&room.areaId==='f4');
     // Этап 1: автономные этажные блоки с заранее рассчитанными проёмами.
@@ -288,7 +308,11 @@
       [['north',[]],['south',[]],['east',[]],['west',[]]].forEach(([side])=>addRoomWall(room.x,room.z,room.y,side,openings.has(side)?[0]:[],room.color));
     });
     // Этап 2: проложить соединения после сборки самостоятельных этажных блоков.
-    corridorPairs.forEach(([a,b])=>makeCorridor(a,b,a.color));
+    corridorPairs.forEach(({a,b,connection})=>{
+      makeCorridor(a,b,a.color);
+      const sides=connectionDoorSides(a,b),frameColor=connection.oneWay?0x6d9c65:(a.kind==='boss'||b.kind==='boss'?0x8b3f36:0x765038);
+      addDoorwayFrame(a,sides.from,a.y,frameColor);addDoorwayFrame(b,sides.to,b.y,frameColor);
+    });
     if(finalEntry&&fourthBoss){
       const fromSide=sideForVector(fourthBoss.x-finalEntry.x,fourthBoss.z-finalEntry.z);
       const gateX=finalEntry.x+(fromSide==='east'?ROOM_SIZE/2:fromSide==='west'?-ROOM_SIZE/2:0);
@@ -395,9 +419,11 @@
   function addShortcutInteractables(shortcuts){
     shortcuts.forEach(connection=>{
       const from=mapRuntime.nodes.get(connection.from),to=mapRuntime.nodes.get(connection.to);if(!from||!to)return;
-      const item={type:'devShortcut',x:from.x,z:from.z,y:from.y,fromId:from.id,toId:to.id,label:'ОДНОСТОРОННИЙ ШОРТКАТ'};
+      const sides=connectionDoorSides(from,to),point=doorPoint(from,sides.from);
+      const item={type:'devShortcut',x:point.x,z:point.z,y:from.y,fromId:from.id,toId:to.id,label:'ОДНОСТОРОННИЙ ШОРТКАТ'};
       worldInteractables.push(item);mapRuntime.shortcuts.push(item);
-      makeDevBox(from.x+ROOM_SIZE/2-0.15,from.y+2.2,from.z,0.18,4.4,DOOR_WIDTH,0x6d9c65,'gate',false);
+      const horizontal=sides.from==='north'||sides.from==='south';
+      makeDevBox(point.x,from.y+2.2,point.z,horizontal?DOOR_WIDTH:0.18,4.4,horizontal?0.18:DOOR_WIDTH,0x6d9c65,'gate',false);
     });
   }
   function addBossGateInteractions(){
