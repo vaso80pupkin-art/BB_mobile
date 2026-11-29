@@ -83,9 +83,33 @@ function animateEnemyLimbs(e, dt, time){
   }
 }
 
+const enemyUpdateBuffer=[];
 function updateEnemies(dt,time){
   const combatTime = gameTime;
-  enemies.slice().forEach(e=>{
+  enemyUpdateBuffer.length=0;
+  for(let i=0;i<enemies.length;i++)enemyUpdateBuffer.push(enemies[i]);
+  for(let i=0;i<enemyUpdateBuffer.length;i++){
+    const e=enemyUpdateBuffer[i];
+    const earlyDx=hunter.position.x-e.mesh.position.x;
+    const earlyDz=hunter.position.z-e.mesh.position.z;
+    const earlyVertical=hunter.position.y-e.floorY;
+    const earlyDistanceSq=earlyDx*earlyDx+earlyDz*earlyDz+earlyVertical*earlyVertical;
+    const visibilityDistance=e.type==='boss'?112:66;
+    const isSameFloor=Math.abs(earlyVertical)<FLOOR_HEIGHT*0.4;
+    const shouldHibernate=!isSameFloor||earlyDistanceSq>visibilityDistance*visibilityDistance;
+    if(shouldHibernate&&!e.detected&&e.state==='idle'){
+      e.mesh.visible=false;
+      if(e.hpBar){e.hpBar.bg.visible=false;e.hpBar.fill.visible=false;}
+      if(e.attackTelegraph)e.attackTelegraph.visible=false;
+      continue;
+    }
+    e.mesh.visible=true;
+    const lodInterval=isSameFloor&&earlyDistanceSq<18*18?0:(e.type==='boss'?0.08:0.18);
+    if(lodInterval>0&&e.state!=='attack'&&e.stunned<=0){
+      e.lodAccumulator=(e.lodAccumulator||0)+dt;
+      if(e.lodAccumulator<lodInterval)continue;
+      e.lodAccumulator=0;
+    }else e.lodAccumulator=0;
     e.stateTime += dt;
     updateEnemyVisual(e, dt, time);
     updateEnemyAttackTelegraph(e);
@@ -93,14 +117,14 @@ function updateEnemies(dt,time){
       e.burning -= dt;
       e.hp -= dt * 10;
       if(Math.random() < 0.1) spawnBlood(e.mesh.position.clone().setY(e.floorY+1.5), 3, 0xdd3300);
-      if(e.hp <= 0){ killEnemy(e); return; }
+      if(e.hp <= 0){ killEnemy(e); continue; }
     }
     if(e.stunned>0){
       e.stunned -= dt;
       updateEnemyAttackTelegraph(e);
       e.mesh.position.y = e.floorY + (e.type==='spider' ? 0 : Math.sin(time*15)*0.15);
       animateEnemyLimbs(e, dt, time);
-      return;
+      continue;
     }
     const dx = hunter.position.x - e.mesh.position.x;
     const dz = hunter.position.z - e.mesh.position.z;
@@ -116,9 +140,9 @@ function updateEnemies(dt,time){
     if(e.ceilingAmbush&&!e.ambushTriggered){
       e.mesh.position.y=e.floorY+8;
       if(Math.hypot(dx,dz)<e.ambushRange){e.ambushTriggered=true;e.ambushDrop=0.45;e.state='alert';e.detected=true;notify('ПАУК ПАДАЕТ С ПОТОЛКА!');}
-      else return;
+      else continue;
     }
-    if(e.ambushDrop>0){e.ambushDrop=Math.max(0,e.ambushDrop-dt);e.mesh.position.y=e.floorY+1+7*(e.ambushDrop/0.45);return;}
+    if(e.ambushDrop>0){e.ambushDrop=Math.max(0,e.ambushDrop-dt);e.mesh.position.y=e.floorY+1+7*(e.ambushDrop/0.45);continue;}
     switch(e.state){
       case 'idle':
         e.mesh.position.y = e.floorY + (e.type==='spider' ? 0 : Math.sin(time*2+e.homeX)*0.05);
@@ -202,13 +226,15 @@ function updateEnemies(dt,time){
       const pct = Math.max(0,e.hp/e.maxHp);
       e.hpBar.fill.scale.x = pct;
       e.hpBar.fill.position.x = -(1-pct)*e.hpBar.baseSize/2;
-      e.hpBar.bg.quaternion.copy(camera.quaternion);
-      e.hpBar.fill.quaternion.copy(camera.quaternion);
       const visible = e.detected && e.hp < e.maxHp;
       e.hpBar.bg.visible = visible;
       e.hpBar.fill.visible = visible;
+      if(visible){
+        e.hpBar.bg.quaternion.copy(camera.quaternion);
+        e.hpBar.fill.quaternion.copy(camera.quaternion);
+      }
     }
-  });
+  }
   chests.forEach(c=>{
     if(c.opened) return;
     const d = hunter.position.distanceTo(c.mesh.position);

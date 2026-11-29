@@ -6,6 +6,7 @@
   const EDITOR_KEY='bb-map-editor-v1';
   const DEV_PROGRESS_KEY='bb-dev-room-progress-v1';
   const ROOM_SIZE=18, ROOM_STEP=26, WALL_HEIGHT=6.8, WALL_THICKNESS=0.72, DOOR_WIDTH=5.4;
+  const DEV_MAX_ACTIVE_ENEMIES=24;
   const LEVEL_Y=[0,17,34,51,68];
   const VALID_KINDS=new Set(['room','start','lantern','lift','rope','boss','secret','secret-dead','dead','shortcut']);
   const FLOOR_INDEX={base:0,f1:1,f2:2,f3:3,f4:4};
@@ -498,12 +499,23 @@
     let type='vial';if(/пул|патрон/.test(lower))type='bullet';else if(/эхо|оскол|руна|камень|редк|оруж/.test(lower))type='shards';
     return {type,amount:Math.max(1,Math.min(type==='shards'?3:10,num)),label:text};
   }
+  function countActiveDevEnemies(){
+    let count=0;
+    for(let i=0;i<enemies.length;i++)if(enemies[i].devRoomId&&!enemies[i]._defeated&&enemies[i].hp>0)count++;
+    return count;
+  }
   function updateLevelSandbox(dt){
     if(!window.devSandboxActive||!mapRuntime||!mapRuntime.loaded||!hunter)return;
     lastSpawnCheck+=dt;if(lastSpawnCheck<0.3)return;lastSpawnCheck=0;
+    let activeEnemyCount=countActiveDevEnemies();
+    const aliveRooms=new Set();
+    for(let i=0;i<enemies.length;i++){
+      const enemy=enemies[i];
+      if(enemy.devRoomId&&!enemy._defeated&&enemy.hp>0)aliveRooms.add(enemy.devRoomId);
+    }
     for(const room of mapRuntime.nodes.values()){
       if(room.encounter&&!room.encounter.cleared){
-        const alive=enemies.some(enemy=>enemy.devRoomId===room.id&&!enemy._defeated&&enemy.hp>0);
+        const alive=aliveRooms.has(room.id);
         if(!alive&&room.encounter.spawnedCount>0){
           room.encounter.cleared=true;
           if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
@@ -513,12 +525,15 @@
       }
       if(room.spawned)continue;
       if(Math.abs(hunter.position.y-room.y)>14||Math.hypot(hunter.position.x-room.x,hunter.position.z-room.z)>47)continue;
+      const requestedEnemies=room.spawnMeta.type==='boss'?1:room.spawnMeta.count;
+      if(requestedEnemies>0&&activeEnemyCount+requestedEnemies>DEV_MAX_ACTIVE_ENEMIES)continue;
       room.spawned=true;
       if(room.spawnMeta.type==='boss'){
         const names=['CLERIC BEAST','BLOOD-STARVED BEAST','SHADOW OF YHARNAM','MOON PRESENCE'];
         spawnBoss(names[Math.min(room.floorIndex,3)],room.x,room.z,room.y,Math.PI);
         const boss=enemies.find(e=>e.type==='boss'&&Math.abs(e.homeX-room.x)<0.1&&Math.abs(e.homeZ-room.z)<0.1);if(boss)boss.devRoomId=room.id;
         room.encounter={spawnedCount:boss?1:0,cleared:false,isBoss:true};
+        if(boss)activeEnemyCount++;
         room.gate=mapRuntime.gates.get(room.id);
         notify('БОССОВАЯ ОХОТА · '+names[Math.min(room.floorIndex,3)]);
         continue;
@@ -528,7 +543,7 @@
       for(let i=0;i<count;i++){
         const angle=(i/Math.max(1,count))*Math.PI*2,rad=count===1?4:4.6;
         const enemy=spawnEnemy(room.spawnMeta.type,room.x+Math.cos(angle)*rad,room.z+Math.sin(angle)*rad,room.y,(i%2)*Math.PI);
-        if(enemy){enemy.devRoomId=room.id;room.encounter.spawnedCount++;}
+        if(enemy){enemy.devRoomId=room.id;room.encounter.spawnedCount++;activeEnemyCount++;}
       }
       if(room.encounter&&room.encounter.spawnedCount>0)notify('ВРАГИ В КОМНАТЕ · '+room.name.toUpperCase());
       else if(room.itemMeta&&!room.itemSpawned){spawnDevPickup(room,room.itemMeta);room.itemSpawned=true;}
