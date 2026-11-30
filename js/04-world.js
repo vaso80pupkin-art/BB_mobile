@@ -478,7 +478,7 @@ function getGeneratedDungeonWallColliders(layout){
           if(dx===0){cx=wx;cz=wz+dz*(cell*0.5-0.12);w=cell+0.12;d=0.48;}
           else{cx=wx+dx*(cell*0.5-0.12);cz=wz;w=0.48;d=cell+0.12;}
         }
-        boxes.push({minX:cx-w/2,maxX:cx+w/2,minY:floorY,maxY:floorY+h,minZ:cz-d/2,maxZ:cz+d/2,cx,cy:floorY+h/2,cz,w,h,d,floorY});
+        boxes.push({minX:cx-w/2,maxX:cx+w/2,minY:floorY,maxY:floorY+h,minZ:cz-d/2,maxZ:cz+d/2,cx,cy:floorY+h/2,cz,w,h,d,floorY,isBridge});
       }
     }
   });
@@ -493,6 +493,21 @@ function getGeneratedDungeonWallColliders(layout){
   });
   return boxes;
 }
+function buildGeneratedDungeonBridgeRailings(layout){
+  if(!scene||!layout)return 0;
+  const boxes=getGeneratedDungeonWallColliders(layout).filter(box=>box.isBridge);
+  if(!boxes.length)return 0;
+  const geometry=new THREE.BoxGeometry(1,1,1);
+  const material=new THREE.MeshStandardMaterial({color:0x655b4c,roughness:0.96,metalness:0.02});
+  const railings=new THREE.InstancedMesh(geometry,material,boxes.length),marker=new THREE.Object3D();
+  boxes.forEach((box,index)=>{
+    marker.position.set(box.cx,box.cy,box.cz);marker.scale.set(box.w,box.h,box.d);marker.updateMatrix();
+    railings.setMatrixAt(index,marker.matrix);
+  });
+  railings.instanceMatrix.needsUpdate=true;railings.castShadow=true;railings.receiveShadow=true;
+  railings.name='generated-dungeon-bridge-railings';scene.add(railings);envObjects.push({mesh:railings});wallColliders.push(...boxes);
+  return boxes.length;
+}
 function getStageRoomEdges(locationIndex,floorIndex){
   const plan=STAGE_ROUTE_PLANS[locationIndex]||STAGE_ROUTE_PLANS[0];
   const floorPlan=plan.floors[floorIndex]||plan.floors[0];
@@ -502,11 +517,16 @@ function getStageRoomEdges(locationIndex,floorIndex){
 function buildStageFloor(locationIndex,floorIndex,ox,oz){
   const floorY=FLOOR_LEVELS[floorIndex],rooms=[],openEdges=getStageRoomEdges(locationIndex,floorIndex);
   const generatedLayout=locationIndex===3?window.BB_GENERATED_DUNGEON_LAYOUT:null;
+  const alternateLayout=locationIndex===3&&window.BB_ACTIVE_DUNGEON_PRESET===2?generatedLayout:null;
+  const bridgeCells=new Set((alternateLayout?.bridge_cells||[]).map(([x,z])=>`${x}:${z}`));
   for(let row=0;row<ROOM_ROWS;row++) for(let col=0;col<ROOM_COLS;col++){
     const roomIndex=row*ROOM_COLS+col;
     const seed=(locationIndex+1)*7919+(floorIndex+1)*104729+(roomIndex+1)*31337;
     const authored=generatedLayout&&generatedLayout.rooms?.[floorIndex]?.[roomIndex]?.grid;
-    const grid=authored?authored.map(line=>line.slice()):generateMaze(mazeSize,seed);
+    const globalGrid=alternateLayout?.layers?.[floorIndex]?.grid;
+    const grid=globalGrid
+      ?Array.from({length:mazeSize},(_,localZ)=>globalGrid[row*mazeSize+localZ].slice(col*mazeSize,(col+1)*mazeSize))
+      :authored?authored.map(line=>line.slice()):generateMaze(mazeSize,seed);
     if(!authored){
       if(col>0&&openEdges.has(stageEdgeKey(roomIndex,roomIndex-1))) carveMazeRoute(grid,'west');
       if(col<ROOM_COLS-1&&openEdges.has(stageEdgeKey(roomIndex,roomIndex+1))) carveMazeRoute(grid,'east');
@@ -536,14 +556,29 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
     const roomX=ox+col*ROOM_WORLD_SIZE,roomZ=oz+row*ROOM_WORLD_SIZE;
     const bounds={minX:roomX,minZ:roomZ,maxX:roomX+ROOM_WORLD_SIZE,maxZ:roomZ+ROOM_WORLD_SIZE};
     const boxes=[],wallHeight=10.5,wallThickness=0.72;
-    const blocked=(x,y)=>x>=0&&y>=0&&x<mazeSize&&y<mazeSize&&grid[y][x]===1;
-    const addSegment=(minX,maxX,minZ,maxZ)=>boxes.push({minX,maxX,minZ,maxZ,minY:floorY,maxY:floorY+wallHeight,cx:(minX+maxX)/2,cy:floorY+wallHeight/2,cz:(minZ+maxZ)/2,w:maxX-minX,h:wallHeight,d:maxZ-minZ,floorY});
+    const blocked=(x,y)=>{
+      if(x>=0&&y>=0&&x<mazeSize&&y<mazeSize)return grid[y][x]===1;
+      if(!globalGrid)return false;
+      const gx=col*mazeSize+x,gz=row*mazeSize+y;
+      return gx<0||gz<0||gx>=globalGrid[0].length||gz>=globalGrid.length||globalGrid[gz][gx]===1;
+    };
+    const addSegment=(minX,maxX,minZ,maxZ,height=wallHeight)=>boxes.push({minX,maxX,minZ,maxZ,minY:floorY,maxY:floorY+height,cx:(minX+maxX)/2,cy:floorY+height/2,cz:(minZ+maxZ)/2,w:maxX-minX,h:height,d:maxZ-minZ,floorY});
     for(let y=0;y<mazeSize;y++) for(let x=0;x<mazeSize;x++) if(grid[y][x]===0){
       const wx=roomX+x*cellSize+cellSize/2,wz=roomZ+y*cellSize+cellSize/2;
-      if(blocked(x-1,y)){const edgeX=wx-cellSize/2;addSegment(edgeX-wallThickness/2,edgeX+wallThickness/2,wz-cellSize/2,wz+cellSize/2);}
-      if(blocked(x+1,y)){const edgeX=wx+cellSize/2;addSegment(edgeX-wallThickness/2,edgeX+wallThickness/2,wz-cellSize/2,wz+cellSize/2);}
-      if(blocked(x,y-1)){const edgeZ=wz-cellSize/2;addSegment(wx-cellSize/2,wx+cellSize/2,edgeZ-wallThickness/2,edgeZ+wallThickness/2);}
-      if(blocked(x,y+1)){const edgeZ=wz+cellSize/2;addSegment(wx-cellSize/2,wx+cellSize/2,edgeZ-wallThickness/2,edgeZ+wallThickness/2);}
+      const isBridge=floorIndex===1&&bridgeCells.has(`${col*mazeSize+x}:${row*mazeSize+y}`);
+      if(!isBridge){
+        if(alternateLayout){
+          if(blocked(x-1,y)){const cx=wx-(cellSize/2-0.12);addSegment(cx-0.24,cx+0.24,wz-(cellSize+0.12)/2,wz+(cellSize+0.12)/2);}
+          if(blocked(x+1,y)){const cx=wx+(cellSize/2-0.12);addSegment(cx-0.24,cx+0.24,wz-(cellSize+0.12)/2,wz+(cellSize+0.12)/2);}
+          if(blocked(x,y-1)){const cz=wz-(cellSize/2-0.12);addSegment(wx-(cellSize+0.12)/2,wx+(cellSize+0.12)/2,cz-0.24,cz+0.24);}
+          if(blocked(x,y+1)){const cz=wz+(cellSize/2-0.12);addSegment(wx-(cellSize+0.12)/2,wx+(cellSize+0.12)/2,cz-0.24,cz+0.24);}
+        }else{
+          if(blocked(x-1,y)){const edgeX=wx-cellSize/2;addSegment(edgeX-wallThickness/2,edgeX+wallThickness/2,wz-cellSize/2,wz+cellSize/2);}
+          if(blocked(x+1,y)){const edgeX=wx+cellSize/2;addSegment(edgeX-wallThickness/2,edgeX+wallThickness/2,wz-cellSize/2,wz+cellSize/2);}
+          if(blocked(x,y-1)){const edgeZ=wz-cellSize/2;addSegment(wx-cellSize/2,wx+cellSize/2,edgeZ-wallThickness/2,edgeZ+wallThickness/2);}
+          if(blocked(x,y+1)){const edgeZ=wz+cellSize/2;addSegment(wx-cellSize/2,wx+cellSize/2,edgeZ-wallThickness/2,edgeZ+wallThickness/2);}
+        }
+      }
     }
     addRoomWallBatch(boxes,bounds,floorY,locationIndex);
     rooms.push({floorIndex,roomIndex,row,col,grid,roomX,roomZ,floorY,bounds});
@@ -899,7 +934,7 @@ function campaignExitPrompt(destination){
 }
 
 function updateStageMechanics(dt){
-  if(window.devSandboxActive)return;
+  if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET)return;
   shortcutGates.forEach(gate=>{
     if(!gate.opening) return;
     gate.openElapsed+=dt;
@@ -947,7 +982,7 @@ function checkWorldInteractableProximity(){
     });
   }
   if(nearbyWorldInteractable){
-    if(window.devSandboxActive&&typeof handleDevSandboxInteraction==='function'){
+    if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof handleDevSandboxInteraction==='function'){
       const labels={devTravel:nearbyWorldInteractable.label,devShortcut:nearbyWorldInteractable.label,devBossExit:nearbyWorldInteractable.label,devItem:'ПОДОБРАТЬ: '+nearbyWorldInteractable.label};
       prompt.textContent=labels[nearbyWorldInteractable.type]||'ИСПОЛЬЗОВАТЬ';
       prompt.classList.add('show');
@@ -965,7 +1000,7 @@ function checkWorldInteractableProximity(){
 function activateNearbyWorldObject(){
   const item=nearbyWorldInteractable;
   if(!item||gameMode!==GameMode.PLAYING) return;
-  if(window.devSandboxActive&&typeof handleDevSandboxInteraction==='function'){
+  if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof handleDevSandboxInteraction==='function'){
     if(handleDevSandboxInteraction(item))return;
   }
   if(item.type==='secretWall'){notify('ЗАВАЛ НУЖНО РАЗРУШИТЬ УДАРОМ ОРУЖИЯ');return;}
@@ -1005,7 +1040,7 @@ function activateNearbyWorldObject(){
 }
 
 function getFloorHeightAt(x,z,currentY=0,previousZ=z){
-  if(window.devSandboxActive&&typeof getDevSandboxFloorHeightAt==='function'){
+  if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof getDevSandboxFloorHeightAt==='function'){
     const sandboxFloor=getDevSandboxFloorHeightAt(x,z,currentY,previousZ);
     if(sandboxFloor!==null)return sandboxFloor;
   }
@@ -1044,7 +1079,7 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
 
 function updateHunterFloor(previousZ){
   if(!hunter) return;
-  if(window.devSandboxActive){
+  if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET){
     hunter.position.y=getFloorHeightAt(hunter.position.x,hunter.position.z,hunter.position.y,previousZ);
     if(typeof updateDevSandboxLocationLabel==='function')updateDevSandboxLocationLabel(false);
     return;
@@ -1123,7 +1158,7 @@ function updateStairFallAnimation(dt){
 
 function updateStageLocationLabel(show=false){
   if(!scene || gameMode!==GameMode.PLAYING || !hunter) return;
-  if(window.devSandboxActive&&typeof updateDevSandboxLocationLabel==='function'){
+  if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof updateDevSandboxLocationLabel==='function'){
     updateDevSandboxLocationLabel(show);
     return;
   }

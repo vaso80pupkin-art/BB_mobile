@@ -639,23 +639,64 @@
   function captureCampaignState(){
     const keys=['hp','maxHp','stamina','maxStamina','level','echoes','vials','bullets','maxBullets','insight','bloodShards','weaponLevel','weaponDurability','maxWeaponDurability','stats','weaponMode','bloodGems','availableGems','ngPlus','deaths','kills','bossesKilled','tools','unlockedLocations','seenBosses','bestKills','maxCombo'];
     const data={};keys.forEach(k=>{try{data[k]=JSON.parse(JSON.stringify(player[k]));}catch(e){data[k]=player[k];}});
-    return {player:data,respawnPoint:player.respawnPoint?cloneJSON(player.respawnPoint):null,bloodStain:typeof bloodStain!=='undefined'&&bloodStain?cloneJSON(bloodStain):null,location:currentLocation,campaignProgress:cloneJSON(campaignProgress),achievements:cloneJSON(unlockedAchievements),bestiary:cloneJSON(discoveredBestiary),perfectDodgeCount,parryCount};
+    return {player:data,respawnPoint:player.respawnPoint?cloneJSON(player.respawnPoint):null,position:hunter?{x:hunter.position.x,y:hunter.position.y,z:hunter.position.z,rotationX:hunter.rotation.x,rotationY:hunter.rotation.y,rotationZ:hunter.rotation.z}:null,cameraPosition:camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,rotationX:camera.rotation.x,rotationY:camera.rotation.y,rotationZ:camera.rotation.z}:null,cameraAngle,currentFloorIndex,bloodStain:typeof bloodStain!=='undefined'&&bloodStain?cloneJSON(bloodStain):null,location:currentLocation,campaignProgress:cloneJSON(campaignProgress),achievements:cloneJSON(unlockedAchievements),bestiary:cloneJSON(discoveredBestiary),perfectDodgeCount,parryCount};
   }
   function exitSandbox(reloadCampaign=true){
     if(!window.devSandboxActive&&!snapshot)return false;
+    if(reloadCampaign&&snapshot&&typeof window.cancelPendingDeathRespawn==='function')window.cancelPendingDeathRespawn();
     window.devSandboxActive=false;
+    if(typeof window.restoreCanonicalDungeonPreset==='function')window.restoreCanonicalDungeonPreset();
     if($('settingsMenu'))$('settingsMenu').classList.remove('active');
     if(reloadCampaign&&snapshot){
-      Object.assign(player,cloneJSON(snapshot.player));player.respawnPoint=snapshot.respawnPoint?cloneJSON(snapshot.respawnPoint):null;if(typeof bloodStain!=='undefined')bloodStain=snapshot.bloodStain?cloneJSON(snapshot.bloodStain):null;campaignProgress=cloneJSON(snapshot.campaignProgress);unlockedAchievements=cloneJSON(snapshot.achievements);discoveredBestiary=cloneJSON(snapshot.bestiary);perfectDodgeCount=snapshot.perfectDodgeCount;parryCount=snapshot.parryCount;
-      currentLocation=snapshot.location;const loc=currentLocation;snapshot=null;loadLocation(loc);gameMode=GameMode.PLAYING;updateHUD();startAmbient();notify('ВОЗВРАТ В СЮЖЕТНУЮ КАМПАНИЮ');
+      const saved=snapshot;Object.assign(player,cloneJSON(saved.player));campaignProgress=cloneJSON(saved.campaignProgress);unlockedAchievements=cloneJSON(saved.achievements);discoveredBestiary=cloneJSON(saved.bestiary);perfectDodgeCount=saved.perfectDodgeCount;parryCount=saved.parryCount;
+      if(typeof bloodStain!=='undefined')bloodStain=saved.bloodStain?cloneJSON(saved.bloodStain):null;
+      currentLocation=saved.location;const loc=currentLocation;snapshot=null;loadLocation(loc);
+      player.respawnPoint=saved.respawnPoint?cloneJSON(saved.respawnPoint):null;
+      if(hunter&&saved.position){
+        hunter.position.set(saved.position.x,saved.position.y,saved.position.z);
+        hunter.rotation.set(saved.position.rotationX,saved.position.rotationY,saved.position.rotationZ);
+      }
+      if(camera&&saved.cameraPosition){
+        camera.position.set(saved.cameraPosition.x,saved.cameraPosition.y,saved.cameraPosition.z);
+        camera.rotation.set(saved.cameraPosition.rotationX,saved.cameraPosition.rotationY,saved.cameraPosition.rotationZ);
+      }
+      if(Number.isFinite(saved.cameraAngle))cameraAngle=saved.cameraAngle;
+      if(Number.isInteger(saved.currentFloorIndex))currentFloorIndex=saved.currentFloorIndex;
+      gameMode=GameMode.PLAYING;updateStageLocationLabel(true);updateHUD();startAmbient();notify('ВОЗВРАТ В СЮЖЕТНУЮ КАМПАНИЮ');
     }
     if(!reloadCampaign)snapshot=snapshot||captureCampaignState();
     return true;
   }
+  async function selectDungeonPreset(presetId){
+    const id=Number(presetId);
+    if(id<3){
+      if(player.isDead){statusMessage='Дождитесь завершения восстановления после смерти перед запуском пресета.';renderSandboxSettings();return;}
+      try{
+        if(typeof window.startDungeonDevPreset!=='function')throw new Error('Загрузчик игровых пресетов ещё не готов.');
+        if(!snapshot)snapshot=captureCampaignState();
+        statusMessage=`Загружаю игровой Preset ${id}…`;renderSandboxSettings();
+        await window.startDungeonDevPreset(id);
+        statusMessage=`Preset ${id} загружен. Нажмите F9, чтобы вернуться в кампанию.`;
+        if($('settingsMenu'))$('settingsMenu').classList.remove('active');
+        if(typeof updateHUD==='function')updateHUD();
+        if(typeof notify==='function')notify(`ИГРОВОЙ PRESET ${id} ЗАГРУЖЕН · F9 ДЛЯ ВОЗВРАТА`);
+      }catch(error){
+        if(snapshot)exitSandbox(true);
+        statusMessage='Не удалось загрузить игровой пресет; кампания восстановлена: '+error.message;renderSandboxSettings();
+        if(typeof notify==='function')notify('ОШИБКА PRESET · ВОЗВРАТ В КАМПАНИЮ');
+      }
+      return;
+    }
+    statusMessage=`Preset ${id} — заготовка без runtime-геометрии; игровая сцена не менялась.`;
+    renderSandboxSettings();
+  }
   function renderSandboxSettings(){
     const c=$('settingsContent');if(!c)return;
-    c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus"></p><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ ТЕСТОВЫЙ УРОВЕНЬ</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button></div><p class="dev-map-note">Приоритет загрузки: сохранение MAP.html в localStorage, затем level.json. Для выхода из тестовой карты нажмите F9. Сюжетные сохранения и прогресс во время теста не записываются.</p></section>';
+    const activePreset=Number(window.BB_ACTIVE_DUNGEON_PRESET)||0;
+    c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus"></p><div class="dev-map-title" style="margin-top:14px">ПРЕСЕТЫ ИГРОВОЙ КАРТЫ · ПАУЧИЙ ЗАМОК</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · КАНОНИЧЕСКИЙ</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · АЛЬТЕРНАТИВНЫЙ</button><button type="button" data-dev-dungeon-preset="3">P3 · ЗАГОТОВКА</button><button type="button" data-dev-dungeon-preset="4">P4 · ЗАГОТОВКА</button><button type="button" data-dev-dungeon-preset="5">P5 · ЗАГОТОВКА</button></div>'+(activePreset?'<div class="dev-map-actions" style="margin-top:8px"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ</button></div>':'')+'<p class="dev-map-note">P1/P2 загружают игровую локацию 3; при первом запуске состояние кампании сохраняется только в памяти и восстанавливается F9 или кнопкой возврата (доступна и на мобильном устройстве). P3–P5 пока являются редакторскими слотами. Ниже остаётся legacy-адаптер MAP.html.</p><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button></div><p class="dev-map-note">Приоритет legacy-загрузки: сохранение MAP.html в localStorage, затем level.json. Для выхода из тестовой карты нажмите F9. Сюжетные сохранения и прогресс во время теста не записываются.</p></section>';
     const status=$('devMapStatus');if(status)status.textContent=statusMessage+(sourceLabel?' Источник: '+sourceLabel+'.':'');
+    c.querySelectorAll('[data-dev-dungeon-preset]').forEach(button=>button.addEventListener('click',()=>selectDungeonPreset(button.dataset.devDungeonPreset)));
+    $('devDungeonExit')?.addEventListener('click',()=>exitSandbox(true));
     $('devMapLoad').addEventListener('click',async()=>{try{statusMessage='Загружаю карту…';renderSandboxSettings();await loadEditorMap();renderSandboxSettings();}catch(e){statusMessage='Ошибка загрузки: '+e.message;renderSandboxSettings();}});
     $('devMapApply').addEventListener('click',()=>{try{if(!gameData)throw new Error('Сначала нажмите «Загрузить тестовый уровень».');applyInProgress=true;buildLevelFromJSON(gameData);}catch(e){statusMessage='Ошибка сборки: '+e.message;console.error('[BB dev map]',e);renderSandboxSettings();}finally{applyInProgress=false;}});
     $('devMapClearProgress').addEventListener('click',clearDevRoomProgress);

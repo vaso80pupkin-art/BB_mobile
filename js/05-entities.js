@@ -491,6 +491,38 @@ function loadCathedralGroundSlice(entranceRoom){
 }
 
 let generatedDungeonLoadToken=0;
+const CANONICAL_DUNGEON_LAYOUT=window.BB_GENERATED_DUNGEON_LAYOUT||null;
+let alternateDungeonLayoutPromise=null;
+window.BB_CANONICAL_DUNGEON_LAYOUT=CANONICAL_DUNGEON_LAYOUT;
+window.BB_ACTIVE_DUNGEON_PRESET=0;
+window.restoreCanonicalDungeonPreset=()=>{
+  window.BB_GENERATED_DUNGEON_LAYOUT=CANONICAL_DUNGEON_LAYOUT;
+  window.BB_ACTIVE_DUNGEON_PRESET=0;
+};
+window.startDungeonDevPreset=async presetId=>{
+  if(window.devSandboxToolsEnabled!==true)throw new Error('Игровые пресеты доступны только при ?dev=1.');
+  const id=Number(presetId);
+  if(id!==1&&id!==2)throw new Error('Игровые карты подключены только для пресетов 1 и 2.');
+  let layout=CANONICAL_DUNGEON_LAYOUT;
+  if(id===2){
+    if(!alternateDungeonLayoutPromise)alternateDungeonLayoutPromise=fetch('./assets/levelgen/dungeon-layout-preset2.json',{cache:'no-cache'}).then(response=>{
+      if(!response.ok)throw new Error(`HTTP ${response.status} при загрузке Preset 2.`);return response.json();
+    }).catch(error=>{alternateDungeonLayoutPromise=null;throw error;});
+    layout=await alternateDungeonLayoutPromise;
+  }
+  const world=layout&&layout.world;
+  if(!layout||layout.schema!=='bb-dungeon-layout/1'||!world||world.origin_x!==-135||world.origin_z!==-54||world.cell_size!==6||world.width_cells!==45||world.depth_cells!==18||world.floor_levels?.[0]!==0||world.floor_levels?.[1]!==17||layout.layers?.length!==2||layout.rooms?.length!==2||layout.staircases?.length!==3||!layout.lift||layout.shortcuts?.length!==2){
+    throw new Error(`Preset ${id} не соответствует координатному контракту Паучьего замка.`);
+  }
+  const previousLayout=window.BB_GENERATED_DUNGEON_LAYOUT,previousPreset=window.BB_ACTIVE_DUNGEON_PRESET,previousDevState=window.devSandboxActive;
+  window.BB_GENERATED_DUNGEON_LAYOUT=layout;window.BB_ACTIVE_DUNGEON_PRESET=id;window.devSandboxActive=true;
+  try{
+    if(loadLocation(3,{devDungeonPreset:true})!==true)throw new Error(`Не удалось загрузить Preset ${id}.`);
+    return true;
+  }catch(error){
+    window.BB_GENERATED_DUNGEON_LAYOUT=previousLayout;window.BB_ACTIVE_DUNGEON_PRESET=previousPreset;window.devSandboxActive=previousDevState;throw error;
+  }
+};
 function loadGeneratedDungeonArt(){
   if(!THREE.GLTFLoader||!window.BB_GENERATED_DUNGEON_LAYOUT) return;
   const loadToken=generatedDungeonLoadToken;
@@ -530,12 +562,14 @@ function loadGeneratedDungeonArt(){
     rebuildWallCollisionGrid();
   },undefined,error=>console.warn('[BB] Gothic dungeon GLB load failed; keeping the procedural fallback.',error));
 }
-function loadLocation(idx){
-  if(window.devSandboxActive){notify('СЮЖЕТНЫЕ ЛОКАЦИИ ОТКЛЮЧЕНЫ В ТЕСТОВОЙ КАРТЕ');return false;}
+function loadLocation(idx,options={}){
+  const isDevDungeonPreset=options.devDungeonPreset===true&&idx===3&&window.devSandboxActive&&window.BB_ACTIVE_DUNGEON_PRESET>0;
+  if(window.devSandboxActive&&!isDevDungeonPreset){notify('СЮЖЕТНЫЕ ЛОКАЦИИ ОТКЛЮЧЕНЫ В ТЕСТОВОЙ КАРТЕ');return false;}
   idx=Math.max(0,Math.min(LOCATIONS.length-1,idx|0));
-  if(!canEnterLocation(idx)){notify('СЮЖЕТНЫЙ ПУТЬ ЕЩЁ ЗАКРЫТ');return false;}
+  if(!isDevDungeonPreset&&!canEnterLocation(idx)){notify('СЮЖЕТНЫЙ ПУТЬ ЕЩЁ ЗАКРЫТ');return false;}
   generatedDungeonLoadToken++;
   clearWorld();
+  if(isDevDungeonPreset)window.devSandboxActive=true;
   gameMode = GameMode.PLAYING;
   currentLocation = idx;
   currentFloorIndex=0; lastRoomNotice='';
@@ -611,9 +645,13 @@ function loadLocation(idx){
   createCobblestoneFloor(STAGE_WORLD_WIDTH+floorMargin*2,ox-floorMargin,oz-floorMargin,STAGE_WORLD_DEPTH+floorMargin*2,FLOOR_LEVELS[1]+FLOOR_HEIGHT-1.5,[],true,floorSegmentSpacing);
   applyUnifiedCathedralSurfaces();
   stairSpecs.forEach(spec=>{
-    if(generatedStaircases&&generatedStaircases.length) registerGeneratedDungeonStaircase(spec);
+    if(generatedStaircases&&generatedStaircases.length){
+      if(window.BB_ACTIVE_DUNGEON_PRESET===2)addWalkableStaircase(spec.x,spec.z,spec.lower_y,spec.upper_y,spec.run,spec.width,'stone');
+      else registerGeneratedDungeonStaircase(spec);
+    }
     else addWalkableStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.run,spec.width,spec.style);
   });
+  if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
   addStageElevator(elevatorX,elevatorZ,FLOOR_LEVELS[0],FLOOR_LEVELS[1]);
   if(idx!==3&&idx!==2) buildGothicRoomArchitecture(floorRooms,idx,stairSpecs,elevatorX,elevatorZ);
   const shortcutX=idx===2?gothicLayout.centerX+66:ox+2.5*ROOM_WORLD_SIZE;
@@ -642,7 +680,7 @@ function loadLocation(idx){
   createDistantHorizon(idx);
   rebuildWallCollisionGrid();
   spawnDustMotes(60);
-  if(idx===3) loadGeneratedDungeonArt();
+  if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET!==2) loadGeneratedDungeonArt();
   const startRoom=floorRooms[0][0];
   const spawnX=startRoom.roomX+cellSize*3.5;
   const spawnZ=startRoom.roomZ+cellSize*3.5;
@@ -689,7 +727,8 @@ function loadLocation(idx){
   }
   const goblinRoomIndicesByLocation=[[2,6,8],[4,6,8],[7,2,8],[3,2,8]];
   const goblinSpawnRadius=3.0,goblinBodyHeight=7.5;
-  for(const [slot,goblinRoomIndex] of (goblinRoomIndicesByLocation[idx]||[2,6,8]).entries()){
+  const goblinRoomIndices=idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2?[1,7,8]:(goblinRoomIndicesByLocation[idx]||[2,6,8]);
+  for(const [slot,goblinRoomIndex] of goblinRoomIndices.entries()){
     const goblinRoom=floorRooms[0][goblinRoomIndex];
     if(!goblinRoom) continue;
     const roomMaxX=goblinRoom.roomX+ROOM_WORLD_SIZE,roomMaxZ=goblinRoom.roomZ+ROOM_WORLD_SIZE;
@@ -721,4 +760,5 @@ function loadLocation(idx){
 
   worldTutorialTimers=[2500,5500,8500].map((delay,i)=>setTimeout(()=>showTutorial(['Свайп по пустой части — поворот камеры','Двойной тап — перекат','Заряжайте атаку для ×3 урона!'][i]),delay));
   applyBrightness();
+  return true;
 }

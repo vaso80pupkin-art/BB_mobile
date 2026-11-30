@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bloodborne — подробная изометрическая схема прогрессии (редактор + 3D)</title>
+<title>Bloodborne — координатные карты Паучьего замка</title>
 <!-- Подключаем Three.js для 3D превью -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
@@ -77,11 +77,26 @@ textarea{resize:vertical;min-height:46px}
 }
 
 @media(max-width:760px){main{padding:14px 10px}.stamp{display:none}.toolbar .hint{width:100%;margin-left:0}.frame{overflow:auto}svg{min-width:1600px}}
+.preset-dashboard{border:1px solid #40515a;background:linear-gradient(135deg,#172126,#10171b);padding:16px;margin:12px 0 18px;box-shadow:0 14px 42px #0006;border-radius:4px}.preset-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.preset-heading h2{font:600 22px/1.1 Georgia,serif;color:#eee1c2;margin:0}.preset-heading p{font:12px/1.5 system-ui;color:#9fadae;max-width:860px;margin:6px 0 0}.preset-coordinate{color:#cfb77f;font:700 10px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase}.preset-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.preset-buttons button{background:#111a1f;border:1px solid #40515a;color:#d5d9d4;padding:9px 12px;border-radius:4px;font:700 11px/1.2 system-ui;cursor:pointer}.preset-buttons button:hover,.preset-buttons button[aria-pressed="true"]{background:#344147;border-color:#d5bd87;color:#fff1d2}.preset-status{min-height:34px;color:#b5c1be;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;padding:5px 2px}.preset-map-frame{overflow:auto;border:1px solid #33434a;background:#0b1013;border-radius:3px}.preset-map-canvas{display:block;width:100%;min-width:1120px;height:auto}.preset-map-legend{display:flex;gap:14px;flex-wrap:wrap;color:#9fadae;font:10px system-ui;margin-top:9px}.preset-map-legend span{display:flex;align-items:center;gap:5px}.preset-map-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}.preset-map-note{color:#89979a;font:10.5px/1.5 system-ui;margin:8px 0 0}.legacy-editor{margin:16px 0;border:1px solid #34434b;background:#11191d}.legacy-editor>summary{padding:12px 14px;color:#d5c59f;font:700 12px system-ui;cursor:pointer;letter-spacing:.04em}.legacy-editor[open]>summary{border-bottom:1px solid #34434b}.legacy-editor>nav,.legacy-editor>.frame,.legacy-editor>.foot{margin-left:12px;margin-right:12px}.legacy-editor>.foot{padding-bottom:12px}
+@media(max-width:760px){.preset-dashboard{padding:12px}.preset-heading h2{font-size:19px}.preset-map-canvas{min-width:1080px}}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>КАСКАД КОМНАТ И ВНЕШНИХ ЗОН</h1><p class="lead">Подробная изометрическая схема: отдельные комнаты, развилки, петли и тупики на каждом уровне. Нажмите этап, чтобы проследить постепенное открытие карты; выберите этаж, чтобы увидеть его маршрут и состав комнат. Включите редактирование, чтобы перетаскивать комнаты, менять типы, добавлять и удалять узлы и править подписи кнопок.</p></div><div class="stamp">РЕДАКТИРУЕМЫЙ ЭСКИЗ · КОД ИГРЫ НЕ МЕНЯЛСЯ</div></header>
+<header><div><h1>ПАУЧИЙ ЗАМОК · КАРТЫ МАРШРУТОВ</h1><p class="lead">Координатный просмотр реальной игровой геометрии Spider Castle: комнаты, проходы, противники, лестницы и ограждения, лифт, шорткаты и коллайдеры. Переключайте пять слотов; Preset 1 — канон игры, Preset 2 — альтернативная нелинейная версия.</p></div><div class="stamp">WORLD X/Z · 6 ЕД./КЛЕТКА · THREE.JS</div></header>
+
+<section class="preset-dashboard" aria-labelledby="preset-map-title">
+ <div class="preset-heading"><div><h2 id="preset-map-title">Игровая карта · Паучий замок</h2><p>Источник Preset 1 — канонический layout локации 3 из игры; Preset 2 использует тот же origin, масштаб клеток, этажи, лестницы и лифт, но иной граф и другой seed. Маркеры противников повторяют детерминированный алгоритм выбора игровых точек спавна.</p></div><div class="preset-coordinate">origin −135 / −54 · этажи Y=0 / 17</div></div>
+ <nav class="preset-buttons" aria-label="Пресеты игровых карт">
+  <button type="button" data-world-preset="1" aria-pressed="true">P1 · Паучий замок</button><button type="button" data-world-preset="2" aria-pressed="false">P2 · Альтернативный маршрут</button><button type="button" data-world-preset="3" aria-pressed="false">P3 · Заготовка</button><button type="button" data-world-preset="4" aria-pressed="false">P4 · Заготовка</button><button type="button" data-world-preset="5" aria-pressed="false">P5 · Заготовка</button>
+ </nav>
+ <div id="canonical-map-status" class="preset-status" role="status" aria-live="polite">Загрузка канонической карты…</div>
+ <div class="preset-map-frame"><canvas id="canonical-map-canvas" class="preset-map-canvas" width="1600" height="520" aria-label="Два этажа Паучьего замка с мировыми координатами"></canvas></div>
+ <div class="preset-map-legend"><span><i style="background:#263c37"></i>проходимые клетки</span><span><i style="background:#867b70"></i>стены / коллайдеры</span><span><i style="background:#cfad68"></i>лестничные ограждения</span><span><i style="background:#e2a45e"></i>враг</span><span><i style="background:#f5d681"></i>босс</span><span><i style="background:#b56856"></i>закрытый шорткат</span><span>клик по маркеру показывает X/Z/Y в мировых координатах</span></div>
+ <p class="preset-map-note">Отдельного «забора арены босса» в исходниках игры нет; карта показывает реальные ограждения лестниц и площадок, коллайдеры стен/мостов и ворота шорткатов. P3–P5 зарезервированы как пустые слоты с тем же координатным контрактом.</p>
+</section>
+
+<details id="legacy-map-editor" class="legacy-editor"><summary>Открыть старый редактор условной схемы (не является координатной картой игрового мира)</summary>
 
 <nav class="toolbar" aria-label="Фильтр прогрессии"><span class="label">ПОКАЗАТЬ:</span><span id="stage-buttons" style="display:contents"></span><span class="hint">На узком экране прокручивайте схему по горизонтали; нажмите этаж для подробностей.</span></nav>
 <nav class="toolbar" aria-label="Фильтр типов комнат"><span class="label">ТИП КОМНАТ:</span><span id="kind-buttons" style="display:contents"></span><span class="hint" id="kind-summary">Показаны все комнаты</span></nav>
@@ -136,12 +151,13 @@ textarea{resize:vertical;min-height:46px}
  <foreignObject x="2040" y="340" width="445" height="275"><div xmlns="http://www.w3.org/1999/xhtml" id="detail-copy" style="font:12.5px/1.5 Inter,system-ui,sans-serif;color:#bdc8c6;white-space:normal;height:275px;overflow:auto;padding-right:6px"></div></foreignObject>
  <g transform="translate(2020 685)"><rect width="490" height="240" rx="5" fill="#172126" stroke="#3e5058"/><text x="20" y="31" fill="#eee5d5" font-size="13" font-weight="800" letter-spacing=".8">ПРАВИЛА ПРОГРЕССА</text><text x="20" y="62" fill="#c7d0cc" font-size="12">1 · Фонарь сохраняет текущий открытый этап.</text><text x="20" y="86" fill="#c7d0cc" font-size="12">2 · Босс открывает подъём на новый уровень.</text><text x="20" y="110" fill="#c7d0cc" font-size="12">3 · Лифт и верёвочная лестница работают</text><text x="37" y="130" fill="#c7d0cc" font-size="12">в обе стороны между уже открытыми уровнями.</text><text x="20" y="158" fill="#c7d0cc" font-size="12">4 · После босса 4-го этажа открывается арена</text><text x="37" y="178" fill="#c7d0cc" font-size="12">финального босса; его победа → New Game.</text><text x="20" y="213" fill="#89969a" font-size="10.5">Планировка условная — проверяем топологию до работы с игрой.</text></g>
  <g transform="translate(2020 950)"><rect width="490" height="180" rx="5" fill="#172126" stroke="#3e5058"/><text x="20" y="31" fill="#eee5d5" font-size="13" font-weight="800" letter-spacing=".8">ЦВЕТ УРОВНЯ</text><g id="legend"></g><text x="20" y="161" fill="#89969a" font-size="10.5">Клик по комнате показывает врагов и предметы.</text></g>
- <text x="2030" y="1190" fill="#78878d" font-size="11">Эскиз для согласования маршрутов · исходники игры не менялись</text>
+ <text x="2030" y="1190" fill="#78878d" font-size="11">СТАРАЯ УСЛОВНАЯ СХЕМА · НЕ ГЕОМЕТРИЯ ИГРОВОГО МИРА</text>
 </g>
 <g id="footer-labels" font-family="Inter,system-ui,sans-serif"><text x="35" y="1498" fill="#819095" font-size="11">Ромб = комната · светлая линия = проход · красный наконечник = явный тупик · внешние участки обходят разрыв и возвращаются в петлю.</text><text x="2520" y="1498" text-anchor="end" fill="#819095" font-size="11">ИЗОМЕТРИЯ УСЛОВНАЯ · НЕ 3D-РЕНДЕР</text></g>
 </svg>
 </section>
-<div class="foot"><span><strong>План прогрессии:</strong> цоколь и этажи 1–4; внешние локации добавляются на 2-м, 3-м и 4-м этажах зеркальными ветвями. Финальная арена расположена за боссом 4-го этажа.</span><span>Этот артефакт — только схема на проверку. Код Three.js пока не менялся.</span></div>
+<div class="foot"><span><strong>План прогрессии:</strong> цоколь и этажи 1–4; внешние локации добавляются на 2-м, 3-м и 4-м этажах зеркальными ветвями. Финальная арена расположена за боссом 4-го этажа.</span><span>Это legacy-схема прогрессии; координатная карта выше отражает layout и коллайдеры игровой локации 3.</span></div>
+</details>
 </main>
 
 <aside id="editor" aria-hidden="true">
@@ -1362,5 +1378,6 @@ window.selectFloor=selectFloor;
 window.selectRoom=selectRoom;
 window.selectWingRoom=selectWingRoom;
 </script>
+<script src="assets/levelgen/dungeon-map-preview.js"></script>
 </body>
 </html>

@@ -30,9 +30,18 @@ blender -b --factory-startup --python tools/levelgen/build_blender_scene.py -- \
   --input assets/levelgen/dungeon-layout.json --out assets/levelgen
 ```
 
+Preset 2 is a separate deterministic gameplay layout. Regenerate only its JSON without replacing the canonical GLB or browser layout:
+
+```bash
+python3 tools/levelgen/generate_preset2.py
+```
+
+It uses seed `8042027`, keeps the same `(-135, -54)` origin, 6-unit cells, 5×2 rooms per floor, elevations `0/17`, three staircases and one lift, while changing room graphs, maze masks and both locked shortcut links. The game loads it only through the `?dev=1` preset selector; the campaign continues to use seed `8042026`.
+
 ## Outputs
 
 - `assets/levelgen/dungeon-layout.json` — seed, 5×2 room graph per tier, 9×9 room masks, global walkability, bridges, crossings, stair landings, and locked shortcut endpoints.
+- `assets/levelgen/dungeon-layout-preset2.json` — alternative seed-8042027 route used by dev preset 2; it does not replace the canonical layout.
 - `assets/levelgen/dungeon-layout.js` — compact browser copy of the same layout, used by the game to build the matching room grids.
 - `assets/levelgen/bb_gothic_dungeon.glb` — optimized static level art, with joined material batches and embedded stone albedo/normal/roughness textures.
 - `assets/levelgen/bb_gothic_dungeon.blend` — editable Blender source scene.

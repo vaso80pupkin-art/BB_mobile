@@ -345,6 +345,13 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
   candidates.clear();
   return false;
 }
+let pendingDeathRespawnTimer=null;
+window.cancelPendingDeathRespawn=()=>{
+  if(pendingDeathRespawnTimer===null)return false;
+  clearTimeout(pendingDeathRespawnTimer);pendingDeathRespawnTimer=null;
+  player.isDead=false;$('deathText')?.classList.remove('show');$('deathOverlay')?.classList.remove('show');
+  return true;
+};
 function die(options={}){
   if(window.devSandboxActive&&!options.respawnAtCheckpoint){
     options={...options,respawnAtCheckpoint:true};
@@ -367,7 +374,9 @@ function die(options={}){
     const stain=options.bloodStainPosition;
     createBloodStain(stain?stain.x:hunter.position.x,stain?stain.z:hunter.position.z,lostEchoes,currentLocation,stain?stain.y:hunter.position.y);
   }
-  setTimeout(()=>{
+  if(pendingDeathRespawnTimer!==null)clearTimeout(pendingDeathRespawnTimer);
+  pendingDeathRespawnTimer=setTimeout(()=>{
+    pendingDeathRespawnTimer=null;
     player.hp = player.maxHp;
     player.stamina = player.maxStamina;
     player.echoes = Math.floor(player.echoes*0.3);
