@@ -13,7 +13,7 @@ const sandboxSource = fs.readFileSync(
 const verifierHash = sandboxSource.match(/const DEV_PASSWORD_HASH='([a-f0-9]+)'/i)?.[1];
 assert.ok(verifierHash, 'Dev password verifier must be configured as a hash');
 
-function createHarness(search = '?dev=1') {
+function createHarness(search = '') {
   const elements = new Map();
   const windowListeners = new Map();
   const documentListeners = new Map();
@@ -122,7 +122,6 @@ function createHarness(search = '?dev=1') {
     'devAuthSubmit', 'devAuthStatus', 'devAuthCancel', 'settingsContent',
     'devMapStatus', 'devMapLoad', 'devMapApply', 'devMapClearProgress', 'settingsMenu',
   ]) ensureElement(id);
-  ensureElement('devConstructorBtn').hidden = true;
   ensureElement('devAuthOverlay').hidden = true;
   ensureElement('settingsContent').querySelectorAll = (selector) =>
     selector === '[data-dev-dungeon-preset]' ? presetButtons : [];
@@ -197,32 +196,46 @@ async function unlockDevTools(harness) {
   assert.equal(harness.window.devSandboxToolsEnabled, true);
 }
 
-test('the dev entry stays closed on direct URL access until the password is verified', () => {
+test('dev access stays closed by default and direct URL access until requested in settings', () => {
   const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
   const occurrences = html.match(/id="devConstructorBtn"/g) || [];
   assert.equal(occurrences.length, 1);
   assert.match(html, /id="devAuthForm"/);
   assert.match(html, /id="devPasswordInput"[^>]*type="password"/);
+  const settingsMarkup = html.slice(html.indexOf('<div id="settingsMenu">'), html.indexOf('<div id="pauseMenu">'));
+  assert.match(settingsMarkup, /id="devConstructorBtn"/);
+  assert.doesNotMatch(html.slice(0, html.indexOf('<div id="settingsMenu">')), /id="devConstructorBtn"/);
 
+  for (const search of ['', '?dev=1', '?dev=0']) {
+    const harness = createHarness(search);
+    assert.equal(harness.getElement('devConstructorBtn').hidden, false);
+    assert.equal(harness.getElement('devAuthOverlay').hidden, true);
+    assert.equal(harness.window.devSandboxToolsEnabled, false);
+    assert.equal(harness.loadedPresets.length, 0);
+  }
+});
+
+test('F8 does not open or enable dev tools; F9 remains registered for sandbox return', () => {
   const harness = createHarness('?dev=1');
-  assert.equal(harness.getElement('devConstructorBtn').hidden, false);
+  assert.equal(harness.windowListeners.get('keydown'), undefined);
+  const documentKeydown = harness.documentListeners.get('keydown');
+  assert.equal(typeof documentKeydown, 'function');
+  documentKeydown({ code: 'F8', target: null, preventDefault() {} });
+  assert.equal(harness.getElement('devAuthOverlay').hidden, true);
+  assert.equal(harness.window.devSandboxToolsEnabled, false);
+});
+
+test('the settings entry button opens the password gate without enabling tools', () => {
+  const harness = createHarness();
+  harness.getElement('devConstructorBtn').click();
   assert.equal(harness.getElement('devAuthOverlay').hidden, false);
   assert.equal(harness.window.devSandboxToolsEnabled, false);
   assert.equal(harness.loadedPresets.length, 0);
 });
 
-test('F8 opens the password gate instead of enabling dev tools directly', () => {
-  const harness = createHarness('?dev=0');
-  const keydown = harness.windowListeners.get('keydown');
-
-  keydown({ code: 'F8', target: null, preventDefault() {} });
-  assert.equal(harness.getElement('devConstructorBtn').hidden, false);
-  assert.equal(harness.getElement('devAuthOverlay').hidden, false);
-  assert.equal(harness.window.devSandboxToolsEnabled, false);
-});
-
 test('three consecutive incorrect attempts lock input until a fresh page session', async () => {
   const harness = createHarness('?dev=1');
+  harness.getElement('devConstructorBtn').click();
   const input = harness.getElement('devPasswordInput');
   const submit = harness.getElement('devAuthSubmit');
 
@@ -236,21 +249,25 @@ test('three consecutive incorrect attempts lock input until a fresh page session
   assert.equal(harness.getElement('devConstructorBtn').hidden, false);
   assert.equal(harness.window.devSandboxToolsEnabled, false);
 
+  harness.getElement('devAuthCancel').click();
   harness.getElement('devConstructorBtn').click();
   assert.equal(harness.getElement('devAuthOverlay').hidden, false);
   assert.equal(input.disabled, true);
 
   const reloadedPage = createHarness('?dev=1');
   assert.equal(reloadedPage.getElement('devPasswordInput').disabled, false);
+  reloadedPage.getElement('devConstructorBtn').click();
   assert.match(reloadedPage.getElement('devAuthStatus').textContent, /Осталось попыток: 3/);
   assert.equal(reloadedPage.window.devSandboxToolsEnabled, false);
 });
 
 test('a correct password unlocks the existing constructor and presets', async () => {
   const harness = createHarness('?dev=1');
+  harness.getElement('devConstructorBtn').click();
   await unlockDevTools(harness);
   assert.equal(harness.getElement('devAuthOverlay').hidden, true);
   assert.equal(harness.getElement('devConstructorBtn').hidden, false);
+  assert.match(harness.getElement('devConstructorBtn').textContent, /ТЕСТОВУЮ КАРТУ/);
   assert.deepEqual(harness.renderedTabs, ['devmap']);
 
   harness.getElement('devConstructorBtn').click();
@@ -270,6 +287,7 @@ test('a correct password unlocks the existing constructor and presets', async ()
 
 test('failed attempts do not persist the password or attempt count in localStorage', async () => {
   const harness = createHarness('?dev=1');
+  harness.getElement('devConstructorBtn').click();
   await submitPassword(harness, 'wrong-password');
   await submitPassword(harness, 'test-correct-password');
   assert.equal(harness.window.devSandboxToolsEnabled, true);
@@ -277,10 +295,13 @@ test('failed attempts do not persist the password or attempt count in localStora
 
   const source = fs.readFileSync(path.join(projectRoot, 'js/08-level-sandbox.js'), 'utf8');
   assert.doesNotMatch(source, /localStorage\.(?:setItem|getItem)\([^\n]*(?:password|attempt)/i);
+  assert.doesNotMatch(source, /URLSearchParams|search\).*dev|e\.code==='F8'/);
+  assert.doesNotMatch(source, /devAccessRequested/);
 });
 
 test('P3, P4 and P5 do not call the runtime loader or change the active scene', async () => {
   const harness = createHarness('?dev=1');
+  harness.getElement('devConstructorBtn').click();
   await unlockDevTools(harness);
   await harness.presetButtons[1].click();
   assert.equal(harness.window.BB_ACTIVE_DUNGEON_PRESET, 2);

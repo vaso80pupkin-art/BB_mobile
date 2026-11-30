@@ -36,7 +36,7 @@ Preset 2 is a separate deterministic gameplay layout. Regenerate only its JSON w
 python3 tools/levelgen/generate_preset2.py
 ```
 
-It uses seed `8042027`, keeps the same `(-135, -54)` origin, 6-unit cells, 5×2 rooms per floor, elevations `0/17`, three staircases and one lift, while changing room graphs, maze masks and both locked shortcut links. The game loads it only through the `?dev=1` preset selector; the campaign continues to use seed `8042026`.
+It uses seed `8042027`, keeps the same `(-135, -54)` origin, 6-unit cells, 5×2 rooms per floor, elevations `0/17`, three staircases and one lift, while changing room graphs, maze masks and both locked shortcut links. The game exposes this preset in its settings menu after successful dev-password authentication; the campaign continues to use seed `8042026`.
 
 ## Outputs
 

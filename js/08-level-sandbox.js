@@ -1,6 +1,6 @@
 /* ========================================================================
    DEV MAP SANDBOX — отдельный адаптер MAP.html -> игровая сцена.
-   Не изменяет сюжетный формат/прогресс; требуется ?dev=1 или F8.
+   Не изменяет сюжетный формат/прогресс; вход доступен из меню настроек.
    ======================================================================== */
 (function(){
   const EDITOR_KEY='bb-map-editor-v1';
@@ -19,7 +19,6 @@
     {location:2,name:'Локация 3',floorIds:['f3'],wingIds:['wing3']},
     {location:3,name:'Локация 4',floorIds:['f4'],wingIds:['wing4a','wing4b']}
   ];
-  let devAccessRequested=new URLSearchParams(window.location.search).get('dev')==='1';
   let toolsEnabled=false,devAuthenticatedThisPage=false,devPasswordAttempts=0,devPasswordLocked=false,devPasswordVerificationPending=false;
   let editorData=null,gameData=null,sourceLabel='',statusMessage='Карта не загружена.',applyInProgress=false;
   let mapRuntime=null,snapshot=null,unlockedFloor=1,lastSpawnCheck=0;
@@ -739,7 +738,7 @@
     document.querySelector('#devSandboxSettingsTab')?.click();
   }
   function requestDevAccess(){
-    devAccessRequested=true;updateToolAvailability();
+    updateToolAvailability();
     if(devPasswordLocked){showDevAuthDialog();return;}
     if(devAuthenticatedThisPage){toolsEnabled=true;updateToolAvailability();openDevToolsPanel();return;}
     showDevAuthDialog();
@@ -748,8 +747,7 @@
     window.devSandboxToolsEnabled=toolsEnabled;
     const constructorButton=$('devConstructorBtn');
     if(constructorButton){
-      constructorButton.hidden=!devAccessRequested;
-      constructorButton.textContent=toolsEnabled?'🛠 ПРЕСЕТЫ':'🔐 ВХОД В DEV';
+      constructorButton.textContent=toolsEnabled?'🛠 ОТКРЫТЬ ТЕСТОВУЮ КАРТУ':'🔐 ВХОД В DEV';
       constructorButton.setAttribute('aria-label',toolsEnabled?'Открыть конструктор и переключение пресетов':'Войти в dev-инструменты');
     }
     let tab=$('devSandboxSettingsTab');
@@ -779,7 +777,7 @@
           }
           return;
         }
-        devAuthenticatedThisPage=true;toolsEnabled=true;devAccessRequested=true;
+        devAuthenticatedThisPage=true;toolsEnabled=true;
         $('devAuthOverlay').hidden=true;updateToolAvailability();openDevToolsPanel();
         if(typeof notify==='function')notify('DEV-ИНСТРУМЕНТЫ ВКЛЮЧЕНЫ');
       }catch(error){
@@ -790,20 +788,12 @@
       }
     });
     $('devAuthCancel')?.addEventListener('click',()=>{$('devAuthOverlay').hidden=true;});
-    window.addEventListener('keydown',e=>{
-      if(e.code==='F8'&&!isTextEntryTarget(e.target)){
-        e.preventDefault();devAccessRequested=true;
-        if(toolsEnabled){toolsEnabled=false;updateToolAvailability();if(typeof notify==='function')notify('DEV-ИНСТРУМЕНТЫ СКРЫТЫ');}
-        else requestDevAccess();
-      }
-    });
     window.addEventListener('storage',e=>{
       if(e.key!==EDITOR_KEY||!e.newValue)return;
       try{const parsed=JSON.parse(e.newValue);validateEditorMap(parsed);editorData=parsed;gameData=toGameJSON(parsed);sourceLabel='MAP.html · обновлено в другой вкладке';statusMessage='Редактор сохранил новую версию. Нажмите «Применить», чтобы обновить сцену.';if($('settingsContent')&&document.querySelector('.settings-tab.active')?.dataset.stab==='devmap')renderSandboxSettings();}
       catch(err){statusMessage='Сохранение редактора отклонено: '+err.message;}
     });
     document.addEventListener('keydown',e=>{if(toolsEnabled&&e.code==='F9'&&!isTextEntryTarget(e.target)){e.preventDefault();if(window.devSandboxActive)exitSandbox(true);else{openSettingsMenu();updateToolAvailability();document.querySelector('#devSandboxSettingsTab')?.click();}}});
-    if(devAccessRequested)showDevAuthDialog();
   }
   window.toGameJSON=toGameJSON;
   window.buildLevelFromJSON=buildLevelFromJSON;
