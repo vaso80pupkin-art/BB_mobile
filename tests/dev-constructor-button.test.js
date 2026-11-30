@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const { TextDecoder, TextEncoder } = require('node:util');
 
 const projectRoot = path.resolve(__dirname, '..');
+const baseEditorMap = JSON.parse(fs.readFileSync(path.join(projectRoot, 'level.json'), 'utf8'));
 const sandboxSource = fs.readFileSync(
   path.join(projectRoot, 'js/08-level-sandbox.js'),
   'utf8',
@@ -27,6 +28,7 @@ function createHarness(search = '') {
   let settingsOpened = 0;
   const renderedTabs = [];
   const loadedPresets = [];
+  const builtEditorMaps = [];
 
   function getElement(id) {
     return elements.get(id) || null;
@@ -143,6 +145,10 @@ function createHarness(search = '') {
       renderedTabs.push(tab);
       if (tab === 'devmap') window.renderSandboxSettings();
     },
+    async fetch() {
+      return { ok: true, async json() { return JSON.parse(JSON.stringify(baseEditorMap)); } };
+    },
+    buildLevelFromJSON(data) { builtEditorMaps.push(data); return true; },
     notify() {},
     updateHUD() {},
     isTextEntryTarget() { return false; },
@@ -180,6 +186,7 @@ function createHarness(search = '') {
     get settingsOpened() { return settingsOpened; },
     renderedTabs,
     loadedPresets,
+    builtEditorMaps,
     storageWrites,
   };
 }
@@ -299,10 +306,14 @@ test('failed attempts do not persist the password or attempt count in localStora
   assert.doesNotMatch(source, /devAccessRequested/);
 });
 
-test('P3, P4 and P5 do not call the runtime loader or change the active scene', async () => {
+test('P3, P4 and P5 launch validated editor maps through the sandbox, not the native dungeon loader', async () => {
   const harness = createHarness('?dev=1');
   harness.getElement('devConstructorBtn').click();
   await unlockDevTools(harness);
+  harness.window.buildLevelFromJSON = (data) => {
+    harness.builtEditorMaps.push(data);
+    return true;
+  };
   await harness.presetButtons[1].click();
   assert.equal(harness.window.BB_ACTIVE_DUNGEON_PRESET, 2);
 
@@ -312,10 +323,20 @@ test('P3, P4 and P5 do not call the runtime loader or change the active scene', 
     );
     await button.click();
     assert.deepEqual(harness.loadedPresets, [2]);
-    assert.equal(harness.window.BB_ACTIVE_DUNGEON_PRESET, 2);
-    assert.match(
-      harness.getElement('devMapStatus').textContent,
-      new RegExp(`Preset ${id}.*P2 не изменена`),
-    );
+    assert.equal(harness.builtEditorMaps.length, id - 2);
+    assert.ok(harness.builtEditorMaps.at(-1).rooms.length > 0);
+    assert.match(harness.getElement('devMapStatus').textContent, new RegExp(`Редакторский слот P${id} запущен`));
   }
+});
+
+test('game settings expose the embedded MAP editor and per-slot storage bridge', () => {
+  const sandbox = fs.readFileSync(path.join(projectRoot, 'js/08-level-sandbox.js'), 'utf8');
+  const map = fs.readFileSync(path.join(projectRoot, 'MAP.html'), 'utf8');
+  assert.match(sandbox, /id="devMapEditorFrame"/);
+  assert.match(sandbox, /MAP\.html\?embedded=1/);
+  assert.match(sandbox, /bb-map-editor-slot-v1-P/);
+  assert.match(sandbox, /BB_MAP_EDITOR_APPLY/);
+  assert.match(map, /data-editor-slot="5"/);
+  assert.match(map, /id="apply-editor-map"/);
+  assert.match(map, /BB_MAP_EDITOR_SAVE/);
 });

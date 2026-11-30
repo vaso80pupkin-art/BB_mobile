@@ -524,4 +524,13 @@ html.desktop-input-available #lanternPrompt.show::after,html.desktop-input-avail
 .dev-map-actions button.primary{border-color:#779478;background:linear-gradient(180deg,#293c30,#142219);color:#d1e2c7}
 .dev-map-actions button:active{transform:translateY(1px);filter:brightness(1.18)}
 .dev-map-note{margin:12px 0 0;color:#8e9696;font:11px/1.45 Arial,sans-serif}
+.settings-panel.dev-editor-expanded{width:min(96vw,1440px);max-width:1440px;height:90vh;max-height:94vh;padding:14px;overflow:auto}
+.settings-panel.dev-editor-expanded #settingsContent{min-height:0}
+.settings-panel.dev-editor-expanded .dev-map-panel{max-width:none;margin:0;padding:12px}
+.dev-map-editor-frame-wrap{margin-top:10px;border:1px solid rgba(176,142,74,.68);background:#090d10;overflow:hidden}
+.dev-map-editor-frame-wrap[hidden]{display:none}
+#devMapEditorFrame{display:block;width:100%;height:min(64vh,820px);min-height:440px;border:0;background:#0d1317}
+.dev-map-legacy{margin-top:12px;border-top:1px solid rgba(176,142,74,.35);padding-top:8px;color:#c4b485;font:11px Arial,sans-serif}
+.dev-map-legacy summary{cursor:pointer;padding:7px 0}
 @media (max-width:600px){.dev-map-panel{padding:13px}.dev-map-title{font-size:12px}.dev-map-actions{grid-template-columns:1fr}.dev-map-actions button{font-size:11px}}
+@media (max-width:800px){.settings-panel.dev-editor-expanded{width:98vw;height:92vh;max-height:96vh;padding:8px}#devMapEditorFrame{height:68vh;min-height:360px}}

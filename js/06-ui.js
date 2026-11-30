@@ -800,6 +800,7 @@ function closeSettingsMenu(){
 }
 function renderSettingsTab(tab){
   const c = $('settingsContent');
+  document.querySelector('.settings-panel')?.classList.toggle('dev-editor-expanded',tab==='devmap');
   if(tab==='devmap'){
     if(window.devSandboxToolsEnabled&&typeof renderSandboxSettings==='function') renderSandboxSettings();
     return;

@@ -4,6 +4,7 @@
    ======================================================================== */
 (function(){
   const EDITOR_KEY='bb-map-editor-v1';
+  const EDITOR_SLOT_KEY_PREFIX='bb-map-editor-slot-v1-P';
   const DEV_PROGRESS_KEY='bb-dev-room-progress-v1';
   const DEV_PASSWORD_SALT='211703a384db442cc3ae07e513dd683f';
   const DEV_PASSWORD_HASH='eee1efed0f8fdf2dc32c6ae5c80754fc115150d32de836889e11535d10a13ac2';
@@ -20,7 +21,7 @@
     {location:3,name:'Локация 4',floorIds:['f4'],wingIds:['wing4a','wing4b']}
   ];
   let toolsEnabled=false,devAuthenticatedThisPage=false,devPasswordAttempts=0,devPasswordLocked=false,devPasswordVerificationPending=false;
-  let editorData=null,gameData=null,sourceLabel='',statusMessage='Карта не загружена.',applyInProgress=false;
+  let editorData=null,gameData=null,sourceLabel='',statusMessage='Карта не загружена.',applyInProgress=false,selectedEditorSlot=1;
   let mapRuntime=null,snapshot=null,unlockedFloor=1,lastSpawnCheck=0;
   let devMaterials=new Map(),devSharedBoxGeometry=null,devSharedFloorGeometry=null;
   window.devSandboxActive=false;
@@ -210,6 +211,51 @@
       const parsed=await response.json();validateEditorMap(parsed);editorData=parsed;sourceLabel='level.json';gameData=toGameJSON(editorData);
       statusMessage=(storageError?'Сохранение localStorage повреждено; ':'')+'Загружена базовая карта level.json. Нажмите «Применить».';return;
     }catch(error){throw new Error('Не удалось загрузить карту из localStorage или level.json. '+(storageError?'localStorage: '+storageError+'; ':'')+'level.json: '+error.message);}
+  }
+  function editorSlotKey(slot){
+    const id=Number(slot);if(!Number.isInteger(id)||id<1||id>5)throw new Error('Слот редактора должен быть P1–P5.');
+    return EDITOR_SLOT_KEY_PREFIX+id;
+  }
+  function readEditorSlotMap(slot){
+    const raw=localStorage.getItem(editorSlotKey(slot));if(!raw)return null;
+    const parsed=JSON.parse(raw);validateEditorMap(parsed);return parsed;
+  }
+  function saveEditorSlotMap(slot,map){
+    validateEditorMap(map);localStorage.setItem(editorSlotKey(slot),JSON.stringify(map));
+    selectedEditorSlot=Number(slot);editorData=cloneJSON(map);gameData=toGameJSON(editorData);
+    sourceLabel='Встроенный редактор · P'+selectedEditorSlot;
+    statusMessage='Редакторский слот P'+selectedEditorSlot+' сохранён. Нажмите «Применить в игре» для тестового запуска.';
+  }
+  function sendEditorSlotInit(frame,slot){
+    if(!frame||!frame.contentWindow)return;
+    let map=null;
+    try{map=readEditorSlotMap(slot);}catch(error){statusMessage='Слот P'+slot+' повреждён: '+error.message;}
+    frame.contentWindow.postMessage({channel:'bb-map-editor',type:'BB_MAP_EDITOR_INIT',slot:Number(slot),map},window.location.origin);
+  }
+  async function applyEditorSlot(slot,mapFromEditor=null){
+    const id=Number(slot);
+    if(!Number.isInteger(id)||id<1||id>5)throw new Error('Выберите слот P1–P5.');
+    if(player.isDead)throw new Error('Дождитесь завершения восстановления после смерти перед запуском редакторской карты.');
+    let map=mapFromEditor;
+    if(map){saveEditorSlotMap(id,map);}
+    else{
+      map=readEditorSlotMap(id);
+      if(!map){
+        const response=await fetch('./level.json',{cache:'no-store'});if(!response.ok)throw new Error('Не удалось загрузить базовую карту для нового слота (HTTP '+response.status+').');
+        map=await response.json();validateEditorMap(map);
+      }
+      selectedEditorSlot=id;editorData=cloneJSON(map);gameData=toGameJSON(editorData);sourceLabel='Редакторский слот P'+id+(readEditorSlotMap(id)?'':' · шаблон level.json');
+    }
+    validateEditorMap(map);editorData=cloneJSON(map);gameData=toGameJSON(editorData);
+    sourceLabel='Редакторский слот P'+id;statusMessage='Запускаю редакторский слот P'+id+'…';
+    if(!snapshot)snapshot=captureCampaignState();
+    window.buildLevelFromJSON(gameData);
+    statusMessage='Редакторский слот P'+id+' запущен в песочнице. Возврат: F9.';
+    const status=$('devMapStatus');if(status)status.textContent=statusMessage+(sourceLabel?' Источник: '+sourceLabel+'.':'');
+    if($('settingsMenu'))$('settingsMenu').classList.remove('active');
+    if(typeof updateHUD==='function')updateHUD();
+    if(typeof notify==='function')notify('РЕДАКТОРСКИЙ СЛОТ P'+id+' ЗАПУЩЕН · F9 ДЛЯ ВОЗВРАТА');
+    return true;
   }
   function getMaterial(color,roughness=0.9){
     const key=color+':'+roughness;if(!devMaterials.has(key))devMaterials.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness:0.035}));return devMaterials.get(key);
@@ -672,6 +718,12 @@
   }
   async function selectDungeonPreset(presetId){
     const id=Number(presetId);
+    if(!Number.isInteger(id)||id<1||id>5){statusMessage='Неизвестный игровой слот. Доступны P1–P5.';renderSandboxSettings();return;}
+    if(id>=3){
+      try{await applyEditorSlot(id);}
+      catch(error){statusMessage='Не удалось запустить редакторский слот P'+id+': '+error.message;renderSandboxSettings();}
+      return;
+    }
     if(id<3){
       if(player.isDead){statusMessage='Дождитесь завершения восстановления после смерти перед запуском пресета.';renderSandboxSettings();return;}
       try{
@@ -690,20 +742,46 @@
       }
       return;
     }
-    const active=Number(window.BB_ACTIVE_DUNGEON_PRESET)||0;
-    statusMessage=`Preset ${id} пока не подключён. Текущая сцена${active?` P${active}`:''} не изменена; доступны только P1 и P2.`;
-    renderSandboxSettings();
   }
   function renderSandboxSettings(){
     const c=$('settingsContent');if(!c)return;
     const activePreset=Number(window.BB_ACTIVE_DUNGEON_PRESET)||0;
-    c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus"></p><div class="dev-map-title" style="margin-top:14px">ПРЕСЕТЫ ИГРОВОЙ КАРТЫ · ПАУЧИЙ ЗАМОК</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · КАНОНИЧЕСКИЙ</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · АЛЬТЕРНАТИВНЫЙ</button><button type="button" data-dev-dungeon-preset="3">P3 · ЗАГОТОВКА</button><button type="button" data-dev-dungeon-preset="4">P4 · ЗАГОТОВКА</button><button type="button" data-dev-dungeon-preset="5">P5 · ЗАГОТОВКА</button></div>'+(activePreset?'<div class="dev-map-actions" style="margin-top:8px"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ</button></div>':'')+'<p class="dev-map-note">P1/P2 загружают игровую локацию 3; при первом запуске состояние кампании сохраняется только в памяти и восстанавливается F9 или кнопкой возврата (доступна и на мобильном устройстве). P3–P5 пока являются редакторскими слотами. Ниже остаётся legacy-адаптер MAP.html.</p><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button></div><p class="dev-map-note">Приоритет legacy-загрузки: сохранение MAP.html в localStorage, затем level.json. Для выхода из тестовой карты нажмите F9. Сюжетные сохранения и прогресс во время теста не записываются.</p></section>';
+    const existing=c.querySelector&&c.querySelector('#devMapStatus');
+    if(!existing){
+      c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus" role="status" aria-live="polite"></p><div class="dev-map-title" style="margin-top:14px">ШТАТНЫЕ ПРЕСЕТЫ ПАУЧЬЕГО ЗАМКА</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · ИГРОВОЙ КАНОН</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · ИГРОВОЙ МАРШРУТ</button></div><p class="dev-map-note">P1/P2 — встроенные runtime-карты Паучьего замка. Они не перезаписываются редактором.</p><div class="dev-map-title" style="margin-top:14px">РЕДАКТОРСКИЕ СЛОТЫ P1–P5</div><p class="dev-map-note">MAP.html открывается внутри игры. Каждый редакторский слот хранится отдельно и запускается как тестовая 3D-карта; редакторские данные не изменяют штатные runtime-файлы P1/P2.</p><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="3">P3 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="4">P4 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="5">P5 · РЕДАКТОР</button></div><div class="dev-map-actions"><button type="button" id="devMapEditorToggle" class="primary">ОТКРЫТЬ РЕДАКТОР КАРТЫ</button><button type="button" id="devMapEditorApply">ПРИМЕНИТЬ РЕДАКТОРСКИЙ P1</button></div><div id="devMapEditorWrap" class="dev-map-editor-frame-wrap" hidden><iframe id="devMapEditorFrame" title="Встроенный редактор карт Bloodborne" loading="lazy" referrerpolicy="same-origin"></iframe></div><div class="dev-map-actions" style="margin-top:10px"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ · F9</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button></div><details class="dev-map-legacy"><summary>Legacy-адаптер · импорт старых данных</summary><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button></div><p class="dev-map-note">Для совместимости читается bb-map-editor-v1 или level.json; новые карты сохраняются раздельно по слотам P1–P5.</p></details></section>';
+      document.querySelector('.settings-panel')?.classList.add('dev-editor-expanded');
+      c.querySelectorAll('[data-dev-dungeon-preset]').forEach(button=>button.addEventListener('click',()=>selectDungeonPreset(button.dataset.devDungeonPreset)));
+      $('devDungeonExit')?.addEventListener('click',()=>exitSandbox(true));
+      $('devMapClearProgress')?.addEventListener('click',clearDevRoomProgress);
+      $('devMapLoad')?.addEventListener('click',async()=>{try{statusMessage='Загружаю legacy-карту…';renderSandboxSettings();await loadEditorMap();renderSandboxSettings();}catch(e){statusMessage='Ошибка загрузки: '+e.message;renderSandboxSettings();}});
+      $('devMapApply')?.addEventListener('click',()=>{try{if(!gameData)throw new Error('Сначала загрузите карту.');applyInProgress=true;buildLevelFromJSON(gameData);}catch(e){statusMessage='Ошибка сборки: '+e.message;console.error('[BB dev map]',e);renderSandboxSettings();}finally{applyInProgress=false;}});
+      $('devMapEditorToggle')?.addEventListener('click',()=>{
+        const wrap=$('devMapEditorWrap'),frame=$('devMapEditorFrame');if(!wrap||!frame)return;
+        wrap.hidden=!wrap.hidden;
+        if(!wrap.hidden&&!frame.dataset.loaded){frame.addEventListener('load',()=>{frame.dataset.loaded='true';sendEditorSlotInit(frame,selectedEditorSlot);},{once:true});frame.src='./MAP.html?embedded=1';}
+      });
+      $('devMapEditorApply')?.addEventListener('click',async()=>{try{await applyEditorSlot(selectedEditorSlot);}catch(error){statusMessage='Ошибка применения редакторского P'+selectedEditorSlot+': '+error.message;renderSandboxSettings();}});
+      window.addEventListener('message',event=>{
+        const frame=$('devMapEditorFrame');if(!frame||event.source!==frame.contentWindow||event.origin!==window.location.origin)return;
+        const message=event.data;if(!message||message.channel!=='bb-map-editor')return;
+        if(message.type==='BB_MAP_EDITOR_READY'){sendEditorSlotInit(frame,selectedEditorSlot);return;}
+        if(message.type==='BB_MAP_EDITOR_SELECT_SLOT'||message.type==='BB_MAP_EDITOR_REQUEST_SLOT'){
+          const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
+          selectedEditorSlot=slot;const apply=$('devMapEditorApply');if(apply)apply.textContent='ПРИМЕНИТЬ РЕДАКТОРСКИЙ P'+slot;
+          sendEditorSlotInit(frame,slot);return;
+        }
+        if(message.type==='BB_MAP_EDITOR_SAVE'){
+          try{saveEditorSlotMap(message.slot,message.map);const apply=$('devMapEditorApply');if(apply)apply.textContent='ПРИМЕНИТЬ РЕДАКТОРСКИЙ P'+selectedEditorSlot;const status=$('devMapStatus');if(status)status.textContent=statusMessage+' Источник: '+sourceLabel+'.';}
+          catch(error){statusMessage='Сохранение редакторского слота отклонено: '+error.message;const status=$('devMapStatus');if(status)status.textContent=statusMessage;}
+          return;
+        }
+        if(message.type==='BB_MAP_EDITOR_APPLY'){
+          applyEditorSlot(message.slot,message.map).catch(error=>{statusMessage='Ошибка запуска редакторского слота: '+error.message;renderSandboxSettings();});
+        }
+      });
+    }
     const status=$('devMapStatus');if(status)status.textContent=statusMessage+(sourceLabel?' Источник: '+sourceLabel+'.':'');
-    c.querySelectorAll('[data-dev-dungeon-preset]').forEach(button=>button.addEventListener('click',()=>selectDungeonPreset(button.dataset.devDungeonPreset)));
-    $('devDungeonExit')?.addEventListener('click',()=>exitSandbox(true));
-    $('devMapLoad').addEventListener('click',async()=>{try{statusMessage='Загружаю карту…';renderSandboxSettings();await loadEditorMap();renderSandboxSettings();}catch(e){statusMessage='Ошибка загрузки: '+e.message;renderSandboxSettings();}});
-    $('devMapApply').addEventListener('click',()=>{try{if(!gameData)throw new Error('Сначала нажмите «Загрузить тестовый уровень».');applyInProgress=true;buildLevelFromJSON(gameData);}catch(e){statusMessage='Ошибка сборки: '+e.message;console.error('[BB dev map]',e);renderSandboxSettings();}finally{applyInProgress=false;}});
-    $('devMapClearProgress').addEventListener('click',clearDevRoomProgress);
+    const apply=$('devMapEditorApply');if(apply)apply.textContent='ПРИМЕНИТЬ РЕДАКТОРСКИЙ P'+selectedEditorSlot;
   }
   function hexBytes(hex){
     const bytes=new Uint8Array(hex.length/2);

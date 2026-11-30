@@ -79,6 +79,19 @@ textarea{resize:vertical;min-height:46px}
 @media(max-width:760px){main{padding:14px 10px}.stamp{display:none}.toolbar .hint{width:100%;margin-left:0}.frame{overflow:auto}svg{min-width:1600px}}
 .preset-dashboard{border:1px solid #40515a;background:linear-gradient(135deg,#172126,#10171b);padding:16px;margin:12px 0 18px;box-shadow:0 14px 42px #0006;border-radius:4px}.preset-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.preset-heading h2{font:600 22px/1.1 Georgia,serif;color:#eee1c2;margin:0}.preset-heading p{font:12px/1.5 system-ui;color:#9fadae;max-width:860px;margin:6px 0 0}.preset-coordinate{color:#cfb77f;font:700 10px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase}.preset-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.preset-buttons button{background:#111a1f;border:1px solid #40515a;color:#d5d9d4;padding:9px 12px;border-radius:4px;font:700 11px/1.2 system-ui;cursor:pointer}.preset-buttons button:hover,.preset-buttons button[aria-pressed="true"]{background:#344147;border-color:#d5bd87;color:#fff1d2}.preset-status{min-height:34px;color:#b5c1be;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;padding:5px 2px}.preset-map-frame{overflow:auto;border:1px solid #33434a;background:#0b1013;border-radius:3px}.preset-map-canvas{display:block;width:100%;min-width:1120px;height:auto}.preset-map-legend{display:flex;gap:14px;flex-wrap:wrap;color:#9fadae;font:10px system-ui;margin-top:9px}.preset-map-legend span{display:flex;align-items:center;gap:5px}.preset-map-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}.preset-map-note{color:#89979a;font:10.5px/1.5 system-ui;margin:8px 0 0}.legacy-editor{margin:16px 0;border:1px solid #34434b;background:#11191d}.legacy-editor>summary{padding:12px 14px;color:#d5c59f;font:700 12px system-ui;cursor:pointer;letter-spacing:.04em}.legacy-editor[open]>summary{border-bottom:1px solid #34434b}.legacy-editor>nav,.legacy-editor>.frame,.legacy-editor>.foot{margin-left:12px;margin-right:12px}.legacy-editor>.foot{padding-bottom:12px}
 @media(max-width:760px){.preset-dashboard{padding:12px}.preset-heading h2{font-size:19px}.preset-map-canvas{min-width:1080px}}
+.embedded-slot-tools{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:0;padding:10px 12px;border-bottom:1px solid #34434b;background:#141d21;position:sticky;top:0;z-index:20}
+.embedded-slot-tools button{background:#172126;border:1px solid #40515a;color:#d5d9d4;padding:8px 11px;border-radius:3px;font:700 11px system-ui;cursor:pointer;touch-action:manipulation}
+.embedded-slot-tools button[aria-pressed="true"],.embedded-slot-tools button.primary{border-color:#d5bd87;background:#344147;color:#fff1d2}
+.embedded-slot-status{flex:1;min-width:200px;color:#a7b1b3;font:11px/1.4 system-ui}
+body.embedded-mode{overflow:auto}body.embedded-mode main{max-width:none;margin:0;padding:0}
+body.embedded-mode>main>header,body.embedded-mode .preset-dashboard,body.embedded-mode>main>.foot{display:none}
+body.embedded-mode .embedded-slot-tools{display:flex}
+body.embedded-mode .legacy-editor{display:block;margin:0;border:0;background:transparent}
+body.embedded-mode .legacy-editor>summary{display:none}
+body.embedded-mode .legacy-editor>nav,body.embedded-mode .legacy-editor>.frame,body.embedded-mode .legacy-editor>.foot{margin-left:10px;margin-right:10px}
+body.embedded-mode .legacy-editor>.frame{min-height:62vh}
+body.embedded-mode #editor{position:fixed;z-index:80}
+@media(max-width:760px){body.embedded-mode .toolbar .hint{width:auto;margin-left:0}.embedded-slot-status{width:100%;flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -96,7 +109,13 @@ textarea{resize:vertical;min-height:46px}
  <p class="preset-map-note">Отдельного «забора арены босса» в исходниках игры нет; карта показывает реальные ограждения лестниц и площадок, коллайдеры стен/мостов и ворота шорткатов. P3–P5 зарезервированы как пустые слоты с тем же координатным контрактом.</p>
 </section>
 
-<details id="legacy-map-editor" class="legacy-editor"><summary>Открыть старый редактор условной схемы (не является координатной картой игрового мира)</summary>
+<details id="legacy-map-editor" class="legacy-editor"><summary>Открыть редактор планировки тестовой карты</summary>
+<nav id="embedded-slot-tools" class="embedded-slot-tools" aria-label="Слоты встроенного редактора">
+ <span class="label">СЛОТ:</span>
+ <button type="button" data-editor-slot="1" aria-pressed="true">P1</button><button type="button" data-editor-slot="2" aria-pressed="false">P2</button><button type="button" data-editor-slot="3" aria-pressed="false">P3</button><button type="button" data-editor-slot="4" aria-pressed="false">P4</button><button type="button" data-editor-slot="5" aria-pressed="false">P5</button>
+ <button type="button" id="apply-editor-map" class="primary">▶ Применить в игре</button>
+ <span id="embedded-slot-status" class="embedded-slot-status" role="status" aria-live="polite">Выберите слот, редактируйте, сохраните и примените тестовую карту.</span>
+</nav>
 
 <nav class="toolbar" aria-label="Фильтр прогрессии"><span class="label">ПОКАЗАТЬ:</span><span id="stage-buttons" style="display:contents"></span><span class="hint">На узком экране прокручивайте схему по горизонтали; нажмите этаж для подробностей.</span></nav>
 <nav class="toolbar" aria-label="Фильтр типов комнат"><span class="label">ТИП КОМНАТ:</span><span id="kind-buttons" style="display:contents"></span><span class="hint" id="kind-summary">Показаны все комнаты</span></nav>
@@ -368,8 +387,55 @@ let activeStage='all',activeKind='all';
 let selection=null;
 let editMode=false;
 let justDragged=false;
+const embeddedMode=new URLSearchParams(window.location.search).get('embedded')==='1'&&window.parent!==window;
+const EDITOR_SLOT_PREFIX='bb-map-editor-slot-v1-P';
+let embeddedSlot=1;
+let STORAGE_KEY=embeddedMode?EDITOR_SLOT_PREFIX+'1':'bb-map-editor-v1';
+let lastSavedStateJSON='';
 
-const STORAGE_KEY='bb-map-editor-v1';
+function cloneEditorState(value){return JSON.parse(JSON.stringify(value));}
+function postToGame(type,extra={}){
+  if(!embeddedMode)return;
+  window.parent.postMessage(Object.assign({channel:'bb-map-editor',type,slot:embeddedSlot},extra),window.location.origin);
+}
+function updateEmbeddedSlotButtons(){
+  document.querySelectorAll('[data-editor-slot]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.editorSlot)===embeddedSlot)));
+  const status=$('embedded-slot-status');if(status)status.textContent='Редакторский слот P'+embeddedSlot+' · отдельная тестовая карта; сохранение не меняет штатный layout игры.';
+}
+function renderEditorState(){
+  selection=null;activeStage='all';activeKind='all';
+  if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
+  if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
+  renderStageButtons();renderKindButtons();renderEditorLists();render();selectFloor(state.floors[0].id);renderObjectEditor();
+}
+function initializeEmbeddedEditor(){
+  if(!embeddedMode)return;
+  document.body.classList.add('embedded-mode');
+  const details=$('legacy-map-editor');if(details)details.open=true;
+  window.addEventListener('message',event=>{
+    if(event.source!==window.parent||event.origin!==window.location.origin)return;
+    const message=event.data;if(!message||message.channel!=='bb-map-editor')return;
+    if(message.type==='BB_MAP_EDITOR_INIT'){
+      const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
+      embeddedSlot=slot;STORAGE_KEY=EDITOR_SLOT_PREFIX+slot;
+      if(message.map&&Array.isArray(message.map.floors)&&Array.isArray(message.map.wings))state=cloneEditorState(message.map);
+      else if(!loadState())state=defaultState();
+      renderEditorState();lastSavedStateJSON=JSON.stringify(state);updateEmbeddedSlotButtons();
+      const save=$('save-state');if(save)save.textContent='Редакторский слот P'+slot+' · изменения сохраняются отдельно';
+      return;
+    }
+    if(message.type==='BB_MAP_EDITOR_REQUEST_SLOT'){
+      const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
+      if(lastSavedStateJSON&&JSON.stringify(state)!==lastSavedStateJSON&&!window.confirm('В текущем слоте есть несохранённые изменения. Переключиться без сохранения?'))return;
+      postToGame('BB_MAP_EDITOR_SELECT_SLOT',{slot});return;
+    }
+  });
+  document.querySelectorAll('[data-editor-slot]').forEach(button=>button.addEventListener('click',()=>{
+    const slot=Number(button.dataset.editorSlot);if(slot!==embeddedSlot)postToGame('BB_MAP_EDITOR_REQUEST_SLOT',{slot});
+  }));
+  $('apply-editor-map')?.addEventListener('click',()=>postToGame('BB_MAP_EDITOR_APPLY',{map:cloneEditorState(state)}));
+  postToGame('BB_MAP_EDITOR_READY');
+}
 
 /* ================= SVG ХЕЛПЕРЫ ================= */
 function el(tag,attrs,parent){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n}
@@ -887,7 +953,9 @@ function toast(msg){
 function saveState(){
   try{
     localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+    lastSavedStateJSON=JSON.stringify(state);
     $('save-state').textContent='Сохранено в браузере · '+new Date().toLocaleTimeString();
+    postToGame('BB_MAP_EDITOR_SAVE',{map:cloneEditorState(state)});
     toast('Сохранено');
   }catch(e){
     $('save-state').textContent='Хранилище недоступно — используйте экспорт JSON';
@@ -1312,6 +1380,7 @@ function boot(){
   render();
   selectFloor(state.floors[0].id);
   renderObjectEditor();
+  lastSavedStateJSON=JSON.stringify(state);
 }
 
 document.querySelectorAll('button[data-stage]').forEach(()=>{}); // заглушка, кнопки создаются динамически
@@ -1359,6 +1428,7 @@ $('reset-btn').addEventListener('click',()=>{
   renderStageButtons();renderKindButtons();renderEditorLists();
   render();selectFloor(state.floors[0].id);renderObjectEditor();
   $('save-state').textContent='Исходная схема';
+  if(embeddedMode)saveState();
   toast('Сброшено к оригиналу');
 });
 
@@ -1372,7 +1442,7 @@ document.addEventListener('click',e=>{
     if(f)selectFloor(f.id);
   }
 },true);
-
+initializeEmbeddedEditor();
 boot();
 window.selectFloor=selectFloor;
 window.selectRoom=selectRoom;
