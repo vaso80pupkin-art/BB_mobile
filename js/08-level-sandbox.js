@@ -5,6 +5,9 @@
 (function(){
   const EDITOR_KEY='bb-map-editor-v1';
   const DEV_PROGRESS_KEY='bb-dev-room-progress-v1';
+  const DEV_PASSWORD_SALT='211703a384db442cc3ae07e513dd683f';
+  const DEV_PASSWORD_HASH='eee1efed0f8fdf2dc32c6ae5c80754fc115150d32de836889e11535d10a13ac2';
+  const DEV_PASSWORD_ITERATIONS=150000,DEV_MAX_PASSWORD_ATTEMPTS=3;
   const ROOM_SIZE=18, ROOM_STEP=26, WALL_HEIGHT=6.8, WALL_THICKNESS=0.72, DOOR_WIDTH=5.4;
   const DEV_MAX_ACTIVE_ENEMIES=24;
   const LEVEL_Y=[0,17,34,51,68];
@@ -16,7 +19,8 @@
     {location:2,name:'Локация 3',floorIds:['f3'],wingIds:['wing3']},
     {location:3,name:'Локация 4',floorIds:['f4'],wingIds:['wing4a','wing4b']}
   ];
-  let toolsEnabled=new URLSearchParams(window.location.search).get('dev')==='1';
+  let devAccessRequested=new URLSearchParams(window.location.search).get('dev')==='1';
+  let toolsEnabled=false,devAuthenticatedThisPage=false,devPasswordAttempts=0,devPasswordLocked=false,devPasswordVerificationPending=false;
   let editorData=null,gameData=null,sourceLabel='',statusMessage='Карта не загружена.',applyInProgress=false;
   let mapRuntime=null,snapshot=null,unlockedFloor=1,lastSpawnCheck=0;
   let devMaterials=new Map(),devSharedBoxGeometry=null,devSharedFloorGeometry=null;
@@ -702,10 +706,52 @@
     $('devMapApply').addEventListener('click',()=>{try{if(!gameData)throw new Error('Сначала нажмите «Загрузить тестовый уровень».');applyInProgress=true;buildLevelFromJSON(gameData);}catch(e){statusMessage='Ошибка сборки: '+e.message;console.error('[BB dev map]',e);renderSandboxSettings();}finally{applyInProgress=false;}});
     $('devMapClearProgress').addEventListener('click',clearDevRoomProgress);
   }
+  function hexBytes(hex){
+    const bytes=new Uint8Array(hex.length/2);
+    for(let i=0;i<bytes.length;i++)bytes[i]=parseInt(hex.slice(i*2,i*2+2),16);
+    return bytes;
+  }
+  async function verifyDevPassword(password){
+    const subtle=window.crypto&&window.crypto.subtle;
+    if(!subtle)throw new Error('Проверка пароля недоступна в этом браузере.');
+    const key=await subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+    const derived=await subtle.deriveBits({name:'PBKDF2',salt:hexBytes(DEV_PASSWORD_SALT),iterations:DEV_PASSWORD_ITERATIONS,hash:'SHA-256'},key,256);
+    const actual=Array.from(new Uint8Array(derived),byte=>byte.toString(16).padStart(2,'0')).join('');
+    let difference=actual.length^DEV_PASSWORD_HASH.length;
+    for(let i=0;i<Math.max(actual.length,DEV_PASSWORD_HASH.length);i++)difference|=(actual.charCodeAt(i)||0)^(DEV_PASSWORD_HASH.charCodeAt(i)||0);
+    return difference===0;
+  }
+  function showDevAuthDialog(){
+    const overlay=$('devAuthOverlay'),input=$('devPasswordInput'),submit=$('devAuthSubmit'),status=$('devAuthStatus');
+    if(!overlay||!input||!submit||!status){if(typeof notify==='function')notify('ОШИБКА: НЕ НАЙДЕНО ОКНО ВХОДА DEV');return;}
+    overlay.hidden=false;
+    if(devPasswordLocked){
+      input.value='';input.disabled=true;submit.disabled=true;
+      status.textContent='ВХОД ЗАБЛОКИРОВАН ДО ПЕРЕЗАГРУЗКИ СТРАНИЦЫ.';
+    }else{
+      input.disabled=false;submit.disabled=devPasswordVerificationPending;
+      status.textContent='Введите пароль. Осталось попыток: '+(DEV_MAX_PASSWORD_ATTEMPTS-devPasswordAttempts)+'.';
+      if(!devPasswordVerificationPending)input.focus();
+    }
+  }
+  function openDevToolsPanel(){
+    openSettingsMenu();updateToolAvailability();
+    document.querySelector('#devSandboxSettingsTab')?.click();
+  }
+  function requestDevAccess(){
+    devAccessRequested=true;updateToolAvailability();
+    if(devPasswordLocked){showDevAuthDialog();return;}
+    if(devAuthenticatedThisPage){toolsEnabled=true;updateToolAvailability();openDevToolsPanel();return;}
+    showDevAuthDialog();
+  }
   function updateToolAvailability(){
     window.devSandboxToolsEnabled=toolsEnabled;
     const constructorButton=$('devConstructorBtn');
-    if(constructorButton)constructorButton.hidden=!toolsEnabled;
+    if(constructorButton){
+      constructorButton.hidden=!devAccessRequested;
+      constructorButton.textContent=toolsEnabled?'🛠 ПРЕСЕТЫ':'🔐 ВХОД В DEV';
+      constructorButton.setAttribute('aria-label',toolsEnabled?'Открыть конструктор и переключение пресетов':'Войти в dev-инструменты');
+    }
     let tab=$('devSandboxSettingsTab');
     if(toolsEnabled&&!tab){tab=document.createElement('button');tab.id='devSandboxSettingsTab';tab.type='button';tab.className='settings-tab';tab.dataset.stab='devmap';tab.textContent='🧪 ТЕСТОВАЯ КАРТА';document.querySelector('.settings-tabs')?.appendChild(tab);tab.addEventListener('click',()=>{document.querySelectorAll('.settings-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderSettingsTab('devmap');});}
     if(tab)tab.hidden=!toolsEnabled;
@@ -715,13 +761,41 @@
     const constructorButton=$('devConstructorBtn');
     constructorButton?.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();
-      if(!toolsEnabled)return;
-      openSettingsMenu();
-      updateToolAvailability();
-      document.querySelector('#devSandboxSettingsTab')?.click();
+      requestDevAccess();
     });
+    $('devAuthForm')?.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(devPasswordLocked||devPasswordVerificationPending)return;
+      const input=$('devPasswordInput'),submit=$('devAuthSubmit'),status=$('devAuthStatus');
+      const password=input.value;input.value='';submit.disabled=true;devPasswordVerificationPending=true;
+      try{
+        if(!await verifyDevPassword(password)){
+          devPasswordAttempts++;
+          if(devPasswordAttempts>=DEV_MAX_PASSWORD_ATTEMPTS){
+            devPasswordLocked=true;input.disabled=true;
+            status.textContent='ВХОД ЗАБЛОКИРОВАН ДО ПЕРЕЗАГРУЗКИ СТРАНИЦЫ.';
+          }else{
+            status.textContent='Неверный пароль. Осталось попыток: '+(DEV_MAX_PASSWORD_ATTEMPTS-devPasswordAttempts)+'.';
+          }
+          return;
+        }
+        devAuthenticatedThisPage=true;toolsEnabled=true;devAccessRequested=true;
+        $('devAuthOverlay').hidden=true;updateToolAvailability();openDevToolsPanel();
+        if(typeof notify==='function')notify('DEV-ИНСТРУМЕНТЫ ВКЛЮЧЕНЫ');
+      }catch(error){
+        status.textContent=error.message||'Не удалось проверить пароль.';
+      }finally{
+        devPasswordVerificationPending=false;
+        if(!devPasswordLocked)submit.disabled=false;
+      }
+    });
+    $('devAuthCancel')?.addEventListener('click',()=>{$('devAuthOverlay').hidden=true;});
     window.addEventListener('keydown',e=>{
-      if(e.code==='F8'&&!isTextEntryTarget(e.target)){e.preventDefault();toolsEnabled=!toolsEnabled;updateToolAvailability();if(typeof notify==='function')notify(toolsEnabled?'DEV-ИНСТРУМЕНТЫ ВКЛЮЧЕНЫ':'DEV-ИНСТРУМЕНТЫ СКРЫТЫ');}
+      if(e.code==='F8'&&!isTextEntryTarget(e.target)){
+        e.preventDefault();devAccessRequested=true;
+        if(toolsEnabled){toolsEnabled=false;updateToolAvailability();if(typeof notify==='function')notify('DEV-ИНСТРУМЕНТЫ СКРЫТЫ');}
+        else requestDevAccess();
+      }
     });
     window.addEventListener('storage',e=>{
       if(e.key!==EDITOR_KEY||!e.newValue)return;
@@ -729,6 +803,7 @@
       catch(err){statusMessage='Сохранение редактора отклонено: '+err.message;}
     });
     document.addEventListener('keydown',e=>{if(toolsEnabled&&e.code==='F9'&&!isTextEntryTarget(e.target)){e.preventDefault();if(window.devSandboxActive)exitSandbox(true);else{openSettingsMenu();updateToolAvailability();document.querySelector('#devSandboxSettingsTab')?.click();}}});
+    if(devAccessRequested)showDevAuthDialog();
   }
   window.toGameJSON=toGameJSON;
   window.buildLevelFromJSON=buildLevelFromJSON;

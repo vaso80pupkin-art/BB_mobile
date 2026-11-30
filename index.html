@@ -99,6 +99,19 @@
   <div class="perfect-dodge" id="perfectDodge"></div>
 </div>
 
+<div class="dev-auth-overlay" id="devAuthOverlay" role="dialog" aria-modal="true" aria-labelledby="devAuthTitle" aria-describedby="devAuthStatus" hidden>
+  <form class="dev-auth-card" id="devAuthForm" novalidate>
+    <h2 id="devAuthTitle">ВХОД В DEV-ИНСТРУМЕНТЫ</h2>
+    <p id="devAuthStatus" class="dev-auth-status" role="status" aria-live="polite">Введите пароль.</p>
+    <label for="devPasswordInput">Пароль</label>
+    <input id="devPasswordInput" name="devPassword" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <div class="dev-auth-actions">
+      <button type="button" id="devAuthCancel">ОТМЕНА</button>
+      <button type="submit" id="devAuthSubmit">ВОЙТИ</button>
+    </div>
+  </form>
+</div>
+
 <div class="stage-plan-overlay" id="stagePlanOverlay" aria-hidden="true">
   <div class="stage-plan-card">
     <button class="stage-plan-close" id="stagePlanClose" aria-label="Закрыть схему">×</button>

@@ -500,7 +500,7 @@ window.restoreCanonicalDungeonPreset=()=>{
   window.BB_ACTIVE_DUNGEON_PRESET=0;
 };
 window.startDungeonDevPreset=async presetId=>{
-  if(window.devSandboxToolsEnabled!==true)throw new Error('Игровые пресеты доступны только при ?dev=1.');
+  if(window.devSandboxToolsEnabled!==true)throw new Error('Игровые пресеты доступны только после входа в dev-инструменты.');
   const id=Number(presetId);
   if(id!==1&&id!==2)throw new Error('Игровые карты подключены только для пресетов 1 и 2.');
   let layout=CANONICAL_DUNGEON_LAYOUT;
