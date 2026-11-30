@@ -687,7 +687,8 @@
       }
       return;
     }
-    statusMessage=`Preset ${id} — заготовка без runtime-геометрии; игровая сцена не менялась.`;
+    const active=Number(window.BB_ACTIVE_DUNGEON_PRESET)||0;
+    statusMessage=`Preset ${id} пока не подключён. Текущая сцена${active?` P${active}`:''} не изменена; доступны только P1 и P2.`;
     renderSandboxSettings();
   }
   function renderSandboxSettings(){
@@ -703,12 +704,22 @@
   }
   function updateToolAvailability(){
     window.devSandboxToolsEnabled=toolsEnabled;
+    const constructorButton=$('devConstructorBtn');
+    if(constructorButton)constructorButton.hidden=!toolsEnabled;
     let tab=$('devSandboxSettingsTab');
     if(toolsEnabled&&!tab){tab=document.createElement('button');tab.id='devSandboxSettingsTab';tab.type='button';tab.className='settings-tab';tab.dataset.stab='devmap';tab.textContent='🧪 ТЕСТОВАЯ КАРТА';document.querySelector('.settings-tabs')?.appendChild(tab);tab.addEventListener('click',()=>{document.querySelectorAll('.settings-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderSettingsTab('devmap');});}
     if(tab)tab.hidden=!toolsEnabled;
   }
   function initializeLevelSandboxUI(){
     updateToolAvailability();
+    const constructorButton=$('devConstructorBtn');
+    constructorButton?.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      if(!toolsEnabled)return;
+      openSettingsMenu();
+      updateToolAvailability();
+      document.querySelector('#devSandboxSettingsTab')?.click();
+    });
     window.addEventListener('keydown',e=>{
       if(e.code==='F8'&&!isTextEntryTarget(e.target)){e.preventDefault();toolsEnabled=!toolsEnabled;updateToolAvailability();if(typeof notify==='function')notify(toolsEnabled?'DEV-ИНСТРУМЕНТЫ ВКЛЮЧЕНЫ':'DEV-ИНСТРУМЕНТЫ СКРЫТЫ');}
     });

@@ -536,6 +536,7 @@ function setupCameraSwipe(){
       el.closest('.pause-btn') ||
       el.closest('.fullscreen-btn') ||
       el.closest('.settings-btn') ||
+      el.closest('.dev-constructor-btn') ||
       el.closest('.dream-panel') ||
       el.closest('.pause-panel') ||
       el.closest('.settings-panel') ||
