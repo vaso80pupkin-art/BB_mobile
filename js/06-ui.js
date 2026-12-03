@@ -357,7 +357,7 @@ function setupStick(el,knob,data,maxRadius,isMove){
 }
 
 function updateCombinedMovement(){
-  const canMove=(gameMode===GameMode.PLAYING||gameMode===GameMode.DREAM)&&!player.isDead&&!stairFallAnimation;
+  const canMove=(gameMode===GameMode.PLAYING||gameMode===GameMode.DREAM)&&!player.isDead&&!stairFallAnimation&&(!window.Tutorial||Tutorial.isInputAllowed('move'));
   const keys=keyboardInput.keys;
   const keyX=canMove?((keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)):0;
   const keyY=canMove?((keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)):0;
@@ -371,6 +371,7 @@ function updateCombinedMovement(){
   const keyboardMoving=keyX!==0||keyY!==0;
   const sprintHeld=keys.has('ShiftLeft')||keys.has('ShiftRight');
   moveData.sprinting=moveData.active&&(touchMagnitude>0.75||(keyboardMoving&&sprintHeld));
+  if(moveData.active&&window.Tutorial)Tutorial.onAction('move',magnitude);
 }
 
 function getPointerLockedElement(){
@@ -455,6 +456,8 @@ function setupDesktopControls(beginAttack,endAttack){
   document.addEventListener('webkitpointerlockerror',pointerLockFailed);
   document.addEventListener('mousemove',e=>{
     if(!desktopInputAvailable||!isLocked()||gameMode!==GameMode.PLAYING)return;
+    if(window.Tutorial&&!Tutorial.isInputAllowed('camera'))return;
+    if(window.Tutorial)Tutorial.onAction('camera',Math.hypot(e.movementX||0,e.movementY||0));
     cameraAngle-=(e.movementX||0)*MOUSE_LOOK_SENSITIVITY*camSensitivity*horizontalCamSensitivity;
     const movementY=e.movementY||0;
     const yDir=invertY?movementY:-movementY;
@@ -546,6 +549,7 @@ function setupCameraSwipe(){
 
   const start = (cx, cy, target, pointerId) => {
     if(gameMode !== GameMode.PLAYING || stairFallAnimation){ lastTapTime=0; return; }
+    if(window.Tutorial&&!Tutorial.isInputAllowed('camera')){lastTapTime=0;return;}
     if(isInteractive(target)){ lastTapTime=0; return; }
     if(getPointerLockedElement()){ lastTapTime=0; return; }
     if(cameraPointerId !== null){ lastTapTime=0; return; }
@@ -557,9 +561,11 @@ function setupCameraSwipe(){
 
   const move = (cx, cy, pointerId) => {
     if(cameraPointerId !== pointerId) return;
+    if(window.Tutorial&&!Tutorial.isInputAllowed('camera')){cameraPointerId=null;lastTapTime=0;return;}
     if(stairFallAnimation){ cameraPointerId=null;lastTapTime=0;return; }
     const dx = cx - lastX;
     const dy = cy - lastY;
+    if(window.Tutorial)Tutorial.onAction('camera',Math.hypot(dx,dy));
     if(Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
     cameraAngle -= dx * 0.005 * camSensitivity * horizontalCamSensitivity;
     const yDir = invertY ? dy : -dy;
@@ -571,6 +577,7 @@ function setupCameraSwipe(){
   const end = (cx, cy, pointerId, allowDoubleTapDodge=true) => {
     if(cameraPointerId !== pointerId) return;
     cameraPointerId = null;
+    if(window.Tutorial&&!Tutorial.isInputAllowed('dodge')){lastTapTime=0;return;}
     if(!moved){
       if(!allowDoubleTapDodge){lastTapTime=0;return;}
       const now = Date.now();
@@ -618,6 +625,8 @@ function setupButtons(){
   const atkDown = (e)=>{
     e.preventDefault();e.stopPropagation();
     if(gameMode!==GameMode.PLAYING || stairFallAnimation) return;
+    if(window.Tutorial&&!Tutorial.isInputAllowed('attack'))return;
+    if(window.Tutorial)Tutorial.onAction('attack');
     initAudio();
     if(player.isAttacking){ player.attackBuffer = true; return; }
     if(player.isDodging){ player.dodgeBuffer = true; return; }
@@ -1108,6 +1117,7 @@ const TRICK_WEAPON_PROFILES = [
 ];
 let weaponComboIndex=0, weaponComboLastTime=-Infinity;
 function performAttack(chargeDur=0){
+  if(window.Tutorial&&!Tutorial.isInputAllowed('attack'))return;
   if(stairFallAnimation || player.isAttacking || player.stamina < 18) return;
   if(player.weaponDurability <= 0){ notify('ОРУЖИЕ СЛОМАНО — ПОЧИНИТЕ В МАСТЕРСКОЙ'); return; }
   const running = moveData.sprinting;
@@ -1310,6 +1320,7 @@ function killEnemy(enemy){
   SaveSystem.save();
 }
 function performDodge(){
+  if(window.Tutorial&&!Tutorial.isInputAllowed('dodge'))return;
   if(stairFallAnimation||player.isDodging||player.stamina<25) return;
   const moving = moveData.active && (Math.abs(moveData.x)>0.1 || Math.abs(moveData.y)>0.1);
   player.isDodging = true; player.dodgeTime = 0;

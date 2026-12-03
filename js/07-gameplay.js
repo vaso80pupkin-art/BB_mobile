@@ -811,6 +811,7 @@ function startGame(loadSave){
     loadLocation(currentLocation);
     updateHUD();
     startAmbient();
+    if(window.Tutorial)Tutorial.startIfNeeded();
     
   } catch(err){
     console.error('[BB] startGame error:', err);
