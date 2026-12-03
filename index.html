@@ -73,7 +73,7 @@
     <div class="echoes-box" aria-label="Отголоски крови"><span class="icon">💀</span><span class="num" id="echoesNum">0</span></div>
     <div class="insight-box" aria-label="Прозрение"><span class="icon">👁</span><span class="num" id="insightNum">0</span></div>
     <div class="shards-box" aria-label="Осколки крови"><span class="icon">💎</span><span class="num" id="shardsNum">0</span></div>
-    <div class="vial-box" aria-label="Флаконы крови"><span class="icon">🩸</span><span class="num" id="vialNum">10</span></div>
+    <div class="vial-box" aria-label="Общее количество флаконов крови"><span class="icon">🩸</span><span class="num" id="vialNum">5</span></div>
     <div class="bullet-box" aria-label="Пули"><span class="icon">🔫</span><span class="num" id="bulletNum">20</span></div>
     <div class="durability-box" id="durabilityBox" aria-label="Прочность оружия"><span class="icon">⚒</span><span class="num" id="durabilityNum">100%</span></div>
   </div>
@@ -161,7 +161,7 @@
         <svg class="target-lock-icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7V2zm2 0v8h8a10 10 0 0 0-8-8z"/></svg>
       </div>
     </div>
-    <div class="vial-btn" id="btnVial" aria-label="Флаконы крови: 10"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v3c2 0 4 2 4 4v9c0 1-1 2-2 2H8c-1 0-2-1-2-2v-9c0-2 2-4 4-4V4H9V2z"/></svg><span class="vial-btn-count" id="vialBtnCount">10</span></div>
+  <div class="vial-btn" id="btnVial" aria-label="Флаконы крови в инвентаре: 5"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v3c2 0 4 2 4 4v9c0 1-1 2-2 2H8c-1 0-2-1-2-2v-9c0-2 2-4 4-4V4H9V2z"/></svg><span class="vial-btn-count" id="vialBtnCount">5</span></div>
   </div>
 </div>
 
@@ -176,6 +176,7 @@
       <button class="dream-action" id="btnLevelSkl">МАС +1</button>
       <button class="dream-action" id="btnLevelBlt">КРВ +1</button>
       <button class="dream-action" id="btnOpenWeapon">⚒ МАСТЕРСКАЯ</button>
+      <button class="dream-action" id="btnOpenStorage">📦 СКЛАД</button>
       <button class="dream-action" id="btnOpenGems">💎 САМОЦВЕТЫ</button>
       <button class="dream-action" id="btnOpenTeleport">🕯 ПУТЕВОДНЫЙ КАМЕНЬ</button>
       <button class="dream-action primary" id="btnLeave">ПОКИНУТЬ СОН</button>
@@ -210,6 +211,26 @@
     <button class="dream-action primary" id="btnUpgradeWeapon">⚒ УЛУЧШИТЬ ОРУЖИЕ</button>
     <button class="dream-action" id="btnRepairWeapon">⚒ ПОЧИНИТЬ ОРУЖИЕ</button>
     <button class="dream-action" id="btnCloseWeapon">НАЗАД</button>
+  </div>
+</div></div>
+
+<div id="storageMenu"><div class="lantern-panel storage-panel">
+  <div class="lantern-header">📦 СКЛАД ОХОТНИКА 📦</div>
+  <div class="dream-stats" id="storageStats">
+    <div class="stat-row"><span class="label">ПЕРЕНОСИМЫЕ ФЛАКОНЫ</span><span class="value" id="storageCarry">5 / 5</span></div>
+    <div class="stat-row"><span class="label">ФЛАКОНЫ НА СКЛАДЕ</span><span class="value" id="storageVials">0 / 99</span></div>
+    <div class="stat-row"><span class="label">ВСЕГО ФЛАКОНОВ</span><span class="value" id="storageTotal">5</span></div>
+  </div>
+  <div class="storage-item-row">
+    <span class="storage-item-name">🩸 ФЛАКОН КРОВИ</span>
+    <span class="storage-item-note">ячейка расширяема для будущих предметов</span>
+  </div>
+  <div class="dream-actions">
+    <button class="dream-action" id="btnTakeVial1">ЗАБРАТЬ 1</button>
+    <button class="dream-action" id="btnTakeVial5">ЗАБРАТЬ 5</button>
+    <button class="dream-action" id="btnTakeVialsAll">ЗАБРАТЬ ДО ЛИМИТА</button>
+    <button class="dream-action" id="btnStoreVial1">ПОЛОЖИТЬ 1</button>
+    <button class="dream-action primary" id="btnCloseStorage">ЗАКРЫТЬ</button>
   </div>
 </div></div>
 

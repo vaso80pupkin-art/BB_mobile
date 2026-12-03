@@ -197,13 +197,16 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 #lanternPrompt.show,#dollPrompt.show,#worldInteractPrompt.show{opacity:1;display:block;animation:lanternPulse 1.6s infinite}
 @keyframes lanternPulse{0%,100%{box-shadow:0 0 30px rgba(200,140,40,0.7)}50%{box-shadow:0 0 50px rgba(220,180,60,1)}}
 
-#lanternMenu,#weaponMenu,#teleportMenu,#gemMenu,#pauseMenu,#settingsMenu{position:absolute;top:0;left:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.82);z-index:35;padding:10px;overflow-y:auto}
-#lanternMenu.active,#weaponMenu.active,#teleportMenu.active,#gemMenu.active,#pauseMenu.active,#settingsMenu.active{display:flex}
+#lanternMenu,#weaponMenu,#storageMenu,#teleportMenu,#gemMenu,#pauseMenu,#settingsMenu{position:absolute;top:0;left:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.82);z-index:35;padding:10px;overflow-y:auto}
+#lanternMenu.active,#weaponMenu.active,#storageMenu.active,#teleportMenu.active,#gemMenu.active,#pauseMenu.active,#settingsMenu.active{display:flex}
 .lantern-panel,.pause-panel,.settings-panel{background:linear-gradient(180deg,rgba(18,10,5,0.98),rgba(8,4,2,0.99));border:2px solid #a88838;border-radius:10px;padding:20px;max-width:640px;width:94%;box-shadow:0 0 60px rgba(160,110,40,0.4);max-height:88vh;overflow-y:auto}
 .settings-panel{position:relative}
 .settings-panel #btnCloseSettings{position:absolute;top:10px;right:10px;z-index:1}
 .lantern-header{font-family:'Cinzel Decorative',serif;color:#ddb858;font-size:18px;font-weight:700;letter-spacing:4px;text-align:center;margin-bottom:16px;text-transform:uppercase}
 .tp-btn{min-width:260px;padding:12px 20px}
+.storage-item-row{display:flex;flex-direction:column;gap:4px;background:rgba(0,0,0,.55);border-left:3px solid #8a3838;padding:10px 12px;margin-bottom:14px}
+.storage-item-name{color:#ddb858;font-weight:700;letter-spacing:2px}
+.storage-item-note{color:#8a7858;font-size:10px;letter-spacing:1px}
 .weapon-name{text-align:center;font-family:'Cinzel Decorative',serif;font-size:22px;color:#ddb858;letter-spacing:3px;margin-bottom:12px}
 .weapon-plus{color:#55dd77;font-weight:900}
 .weapon-bar{height:16px;background:#141418;border:1px solid #333;border-radius:4px;overflow:hidden;margin:8px 0;position:relative}

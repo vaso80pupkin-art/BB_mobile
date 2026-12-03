@@ -117,6 +117,36 @@ function updateDreamUI(){
   const cost = levelCost();
   ['btnLevelVig','btnLevelEnd','btnLevelStr','btnLevelSkl','btnLevelBlt'].forEach(id=>{ $(id).disabled = player.echoes < cost; });
 }
+function updateStorageUI(){
+  normalizeVialStorage();
+  const carry=$('storageCarry'), stored=$('storageVials'), total=$('storageTotal');
+  if(carry) carry.textContent=player.vials+' / '+MAX_VIAL_CARRY;
+  if(stored) stored.textContent=player.storage.vials+' / '+MAX_VIAL_STORAGE;
+  if(total) total.textContent=getTotalVials();
+  const takeButtons=['btnTakeVial1','btnTakeVial5','btnTakeVialsAll'];
+  takeButtons.forEach(id=>{const button=$(id);if(button)button.disabled=player.storage.vials<=0||player.vials>=MAX_VIAL_CARRY;});
+  const storeButton=$('btnStoreVial1');
+  if(storeButton)storeButton.disabled=player.vials<=0||player.storage.vials>=MAX_VIAL_STORAGE;
+}
+function openStorageMenu(){
+  normalizeVialStorage();
+  $('storageMenu').classList.add('active');
+  updateStorageUI();
+  sfx('menu');
+}
+function closeStorageMenu(){ $('storageMenu').classList.remove('active'); }
+function transferVialsToInventory(amount){
+  const moved=takeVialsFromStorage(amount);
+  if(!moved) notify(player.vials>=MAX_VIAL_CARRY?'ИНВЕНТАРЬ ПОЛОН':'НА СКЛАДЕ НЕТ ФЛАКОНОВ');
+  else notify('ЗАБРАНО СО СКЛАДА: '+moved+' ФЛАК.');
+  updateStorageUI(); updateHUD(); SaveSystem.save(); sfx('pickup');
+}
+function transferVialToStorage(){
+  const moved=storeVials(1);
+  if(!moved) notify(player.storage.vials>=MAX_VIAL_STORAGE?'СКЛАД ПОЛОН':'В ИНВЕНТАРЕ НЕТ ФЛАКОНОВ');
+  else notify('ПОЛОЖЕНО НА СКЛАД: 1 ФЛАК.');
+  updateStorageUI(); updateHUD(); SaveSystem.save(); sfx('pickup');
+}
 function updateLanternUI(){
   $('lanternStats').innerHTML = statRowsHTML(true);
   const cost = levelCost();
@@ -687,6 +717,12 @@ function setupButtons(){
   $('btnCloseLantern').addEventListener('click',closeLanternMenu);
   $('btnOpenWeapon').addEventListener('click',openWeaponMenu);
   $('btnCloseWeapon').addEventListener('click',closeWeaponMenu);
+  $('btnOpenStorage').addEventListener('click',openStorageMenu);
+  $('btnCloseStorage').addEventListener('click',closeStorageMenu);
+  $('btnTakeVial1').addEventListener('click',()=>transferVialsToInventory(1));
+  $('btnTakeVial5').addEventListener('click',()=>transferVialsToInventory(5));
+  $('btnTakeVialsAll').addEventListener('click',()=>transferVialsToInventory(MAX_VIAL_CARRY));
+  $('btnStoreVial1').addEventListener('click',transferVialToStorage);
   $('btnUpgradeWeapon').addEventListener('click',upgradeWeapon);
   $('btnRepairWeapon').addEventListener('click',repairWeapon);
   $('btnOpenGems').addEventListener('click',openGemMenu);
@@ -1316,7 +1352,12 @@ function killEnemy(enemy){
   updateHUD();
   if(enemy.type==='boss'){ showSpecialMessage('PREY SLAUGHTERED', 3500); sfx('roar'); }
   else notify('ВРАГ УБИТ');
-  if(Math.random()<0.3 && enemy.type!=='boss'){ player.vials++; updateHUD(); }
+  if(Math.random()<0.3 && enemy.type!=='boss'){
+    const vialGain=addVials(1);
+    if(vialGain.rejected) notify('СКЛАД ПЕРЕПОЛНЕН — ФЛАКОН НЕ ПРИНЯТ');
+    else if(vialGain.stored) notify('+1 ФЛАКОН · НА СКЛАД');
+    updateHUD();
+  }
   if(player.lockedTarget===enemy){ player.lockedTarget = null; }
   if(enemy.type==='boss'){
     $('bossWrap').classList.remove('show');

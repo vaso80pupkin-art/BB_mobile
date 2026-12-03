@@ -648,7 +648,11 @@
       const target=mapRuntime.nodes.get(item.targetId);if(target){hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;player.respawnPoint={x:target.x,y:target.y,z:target.z,loc:0,floor:target.floorIndex,floorIndex:target.floorIndex,roomId:target.id};updateDevSandboxLocationLabel(true);notify('ПЕРЕХОД ОТКРЫТ: '+target.name);}return true;
     }
     if(item.type==='devItem'){
-      if(item.item.type==='vial')player.vials+=item.item.amount;
+      if(item.item.type==='vial'){
+        const vialGain=addVials(item.item.amount);
+        if(vialGain.rejected)notify('СКЛАД ПЕРЕПОЛНЕН — ЧАСТЬ ФЛАКОНОВ НЕ ПРИНЯТА');
+        else if(vialGain.stored)notify('ПОДОБРАНО: '+item.item.label+' · '+vialGain.stored+' НА СКЛАД');
+      }
       else if(item.item.type==='bullet')player.bullets=Math.min(player.maxBullets,player.bullets+item.item.amount);
       else player.bloodShards+=item.item.amount;
       scene.remove(item.mesh);disposeTransientEffectResources(item.mesh);

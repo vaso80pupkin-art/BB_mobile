@@ -81,11 +81,12 @@ function updateHUD(){
   $('echoesNum').textContent = player.echoes;
   $('insightNum').textContent = player.insight;
   $('shardsNum').textContent = player.bloodShards;
-  $('vialNum').textContent = player.vials;
+  const totalVials = getTotalVials();
+  $('vialNum').textContent = totalVials;
   const vialButton = $('btnVial');
   const vialButtonCount = $('vialBtnCount');
   if(vialButtonCount) vialButtonCount.textContent = player.vials;
-  if(vialButton) vialButton.setAttribute('aria-label', 'Флаконы крови: ' + player.vials);
+  if(vialButton) vialButton.setAttribute('aria-label', 'Флаконы крови в инвентаре: ' + player.vials);
   $('bulletNum').textContent = player.bullets;
   $('levelBox').textContent = 'LV '+player.level + (player.ngPlus > 0 ? ' • NG+'+player.ngPlus : '');
   const dur = player.weaponDurability;

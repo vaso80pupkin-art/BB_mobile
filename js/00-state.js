@@ -35,6 +35,8 @@ function detectInitialGraphicsQuality(){
 }
 let graphicsQuality = detectInitialGraphicsQuality();
 let stairFallAnimation = null;
+const MAX_VIAL_CARRY = 5;
+const MAX_VIAL_STORAGE = 99;
 
 /* === ИЗМЕНЕНИЕ: Аудио объект для фоновой музыки === */
 let musicAudio = new Audio();
@@ -43,7 +45,8 @@ let musicActive = false;
 
 const player = {
   hp:100, maxHp:100, stamina:100, maxStamina:100,
-  level:10, echoes:0, vials:10, bullets:20, maxBullets:20,
+  level:10, echoes:0, vials:5, bullets:20, maxBullets:20,
+  storage: { vials: 0 },
   insight: 0, bloodShards: 0, weaponLevel: 0,
   weaponDurability: 100, maxWeaponDurability: 100,
   stats:{vig:10,end:10,str:10,skl:10,blt:10},
@@ -63,6 +66,45 @@ const player = {
   tools: { molotov: 3, knife: 5, firepaper: 2 },
   unlockedLocations: 1, bestKills: 0, maxCombo: 0
 };
+
+function normalizeVialStorage(){
+  if(!player.storage || typeof player.storage !== 'object') player.storage = {};
+  const rawCarry = Math.max(0, Number.isFinite(Number(player.vials)) ? Math.floor(Number(player.vials)) : 0);
+  const rawStorage = Math.max(0, Number.isFinite(Number(player.storage.vials)) ? Math.floor(Number(player.storage.vials)) : 0);
+  const overflow = Math.max(0, rawCarry - MAX_VIAL_CARRY);
+  player.vials = Math.min(MAX_VIAL_CARRY, rawCarry);
+  player.storage.vials = Math.min(MAX_VIAL_STORAGE, rawStorage + overflow);
+}
+function getTotalVials(){
+  normalizeVialStorage();
+  return player.vials + player.storage.vials;
+}
+function addVials(amount){
+  normalizeVialStorage();
+  const requested = Math.max(0, Math.floor(Number(amount) || 0));
+  const carried = Math.min(requested, MAX_VIAL_CARRY - player.vials);
+  player.vials += carried;
+  const remaining = requested - carried;
+  const stored = Math.min(remaining, MAX_VIAL_STORAGE - player.storage.vials);
+  player.storage.vials += stored;
+  return {requested, carried, stored, rejected: remaining - stored};
+}
+function takeVialsFromStorage(amount){
+  normalizeVialStorage();
+  const requested = Math.max(0, Math.floor(Number(amount) || 0));
+  const moved = Math.min(requested, player.storage.vials, MAX_VIAL_CARRY - player.vials);
+  player.storage.vials -= moved;
+  player.vials += moved;
+  return moved;
+}
+function storeVials(amount){
+  normalizeVialStorage();
+  const requested = Math.max(0, Math.floor(Number(amount) || 0));
+  const moved = Math.min(requested, player.vials, MAX_VIAL_STORAGE - player.storage.vials);
+  player.vials -= moved;
+  player.storage.vials += moved;
+  return moved;
+}
 
 let bloodStain = null;
 const WEAPON_SHARD_COSTS = [1,1,2,2,3,3,4,5,6,8];
@@ -426,7 +468,7 @@ const SaveSystem = {
       const data = {
         player: {
           hp: player.hp, maxHp: player.maxHp, stamina: player.stamina, maxStamina: player.maxStamina,
-          level: player.level, echoes: player.echoes, vials: player.vials, bullets: player.bullets,
+          level: player.level, echoes: player.echoes, vials: player.vials, storage: {...player.storage}, bullets: player.bullets,
           maxBullets: player.maxBullets, insight: player.insight, bloodShards: player.bloodShards,
           weaponLevel: player.weaponLevel, weaponDurability: player.weaponDurability,
           stats: {...player.stats}, weaponMode: player.weaponMode,
@@ -435,7 +477,7 @@ const SaveSystem = {
           tools: {...player.tools}, unlockedLocations: player.unlockedLocations,
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
-        settings: { version: 5, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
+        settings: { version: 6, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
         currentLocation, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
@@ -452,6 +494,7 @@ const SaveSystem = {
       player.bloodGems = d.player.bloodGems || [null,null,null];
       player.availableGems = d.player.availableGems || [];
       player.tools = d.player.tools || {molotov:3, knife:5, firepaper:2};
+      normalizeVialStorage();
       player.seenBosses = d.player.seenBosses || {};
       if(d.settings){
         const savedSettings=d.settings;

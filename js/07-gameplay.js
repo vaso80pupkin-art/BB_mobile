@@ -242,7 +242,12 @@ function updateEnemies(dt,time){
       c.opened = true;
       sfx('chest');
       const loot = c.loot;
-      if(loot.type==='vial'){ player.vials += loot.amount; notify('+'+loot.amount+' ЗЕЛИЙ'); }
+      if(loot.type==='vial'){
+        const vialGain=addVials(loot.amount);
+        if(vialGain.rejected) notify('СКЛАД ПЕРЕПОЛНЕН — ЧАСТЬ ФЛАКОНОВ НЕ ПРИНЯТА');
+        else if(vialGain.stored) notify('+'+loot.amount+' ЗЕЛИЙ · '+vialGain.stored+' НА СКЛАД');
+        else notify('+'+loot.amount+' ЗЕЛИЙ');
+      }
       else if(loot.type==='bullet'){ player.bullets += loot.amount; notify('+'+loot.amount+' ПАТРОНОВ'); }
       else if(loot.type==='shards'){ player.bloodShards += loot.amount; notify('+'+loot.amount+' 💎 ОСКОЛКОВ'); sfx('shard'); }
       else if(loot.type==='gem'){ player.availableGems.push(loot.gem); notify('💎 ПОЛУЧЕН САМОЦВЕТ: ' + loot.gem.name); sfx('gem'); }
@@ -784,7 +789,7 @@ function startGame(loadSave){
       player.hp = 100; player.maxHp = 100;
       player.level = 10;
       player.stats = {vig:10,end:10,str:10,skl:10,blt:10};
-      player.echoes = 0; player.vials = 10; player.bullets = 20; player.maxBullets = 20;
+      player.echoes = 0; player.vials = 5; player.storage = {vials:0}; player.bullets = 20; player.maxBullets = 20;
       player.weaponLevel = 0; player.weaponDurability = 100;
       player.insight = 0; player.bloodShards = 0;
       player.bloodGems = [null,null,null];
