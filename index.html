@@ -147,8 +147,10 @@
   <div class="left-stick" id="leftStick"><div class="stick-knob" id="leftKnob"></div></div>
   <div class="right-side">
     <div class="btn-grid">
-      <div class="act-btn" id="btnAttack" aria-label="Атака">
+      <div class="act-btn" id="btnAttack" aria-label="Атака. Прочность оружия: 100%">
         <svg viewBox="0 0 24 24"><path d="M7 2l-3 8h6l-3 12 6-10h-5l4-10z"/></svg>
+        <span class="weapon-durability-percent" id="weaponDurabilityPercent">100%</span>
+        <span class="weapon-durability-bar" aria-hidden="true"><span id="weaponDurabilityBarFill"></span></span>
         <div class="charge-indicator" id="chargeIndicator"><div class="charge-bar" id="chargeBar"></div></div>
       </div>
       <div class="act-btn" id="btnGun" aria-label="Выстрел"><svg viewBox="0 0 24 24"><path d="M2 10h12v3h-2l-1 2H8l-1-2H2v-3zm14-1h5v5h-5z"/></svg></div>

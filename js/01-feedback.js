@@ -89,7 +89,19 @@ function updateHUD(){
   $('bulletNum').textContent = player.bullets;
   $('levelBox').textContent = 'LV '+player.level + (player.ngPlus > 0 ? ' • NG+'+player.ngPlus : '');
   const dur = player.weaponDurability;
-  $('durabilityNum').textContent = Math.round(dur)+'%';
+  const durabilityPercent = Math.max(0, Math.min(100, Math.round(dur)));
+  $('durabilityNum').textContent = durabilityPercent+'%';
+  const attackButton = $('btnAttack');
+  const attackDurabilityPercent = $('weaponDurabilityPercent');
+  const attackDurabilityBarFill = $('weaponDurabilityBarFill');
+  if(attackDurabilityPercent) attackDurabilityPercent.textContent = durabilityPercent+'%';
+  if(attackDurabilityBarFill) attackDurabilityBarFill.style.width = durabilityPercent+'%';
+  if(attackButton){
+    attackButton.classList.toggle('durability-high', durabilityPercent > 60);
+    attackButton.classList.toggle('durability-medium', durabilityPercent > 25 && durabilityPercent <= 60);
+    attackButton.classList.toggle('durability-low', durabilityPercent <= 25);
+    attackButton.setAttribute('aria-label', 'Атака. Прочность оружия: ' + durabilityPercent + '%');
+  }
   if(dur < 25) $('durabilityBox').classList.add('danger'); else $('durabilityBox').classList.remove('danger');
   if(player.ngPlus > 0) $('ngBox').classList.add('show'); else $('ngBox').classList.remove('show');
 
