@@ -111,14 +111,14 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 .act-btn:active,.act-btn.pressed{transform:scale(0.92);background:radial-gradient(circle,rgba(65,65,78,0.95),rgba(30,30,40,0.95))}
 .act-btn.charging{background:radial-gradient(circle,rgba(180,70,15,0.9),rgba(100,25,0,0.95));border-color:rgba(230,130,40,0.9);box-shadow:0 0 25px rgba(220,100,0,0.8)}
 .act-btn svg{width:36px;height:36px;fill:#d0d0d0}
-#btnGun .gun-spin{transform-box:fill-box;transform-origin:center;animation:gunRotateX 3.4s linear infinite}
+#btnGun .gun-spin{transform-box:fill-box;transform-origin:center;animation:gunRotateSideToSide 3.4s linear infinite}
 .gun-slide,.gun-barrel{fill:#c5cbd0;stroke:#414950;stroke-width:.65;stroke-linejoin:round}
 .gun-frame{fill:#79818a;stroke:#343a40;stroke-width:.6;stroke-linejoin:round}
 .gun-grip{fill:#684632;stroke:#30231b;stroke-width:.65;stroke-linejoin:round}
 .gun-hammer{fill:#aeb5bb;stroke:#414950;stroke-width:.55;stroke-linejoin:round}
 .gun-trigger{fill:none;stroke:#353b41;stroke-width:.9;stroke-linecap:round}
 .gun-muzzle{fill:#242a30;stroke:#e0e4e7;stroke-width:.35}
-@keyframes gunRotateX{from{transform:perspective(180px) rotate3d(1,0,0,0deg)}to{transform:perspective(180px) rotate3d(1,0,0,360deg)}}
+@keyframes gunRotateSideToSide{from{transform:perspective(180px) rotate3d(0,1,0,0deg)}to{transform:perspective(180px) rotate3d(0,1,0,360deg)}}
 #btnAttack .attack-sword-spin{transform-box:fill-box;transform-origin:center;animation:attackSwordRotateY 3.5s linear infinite}
 .attack-sword-blade{fill:#d8e4ef;stroke:#596b7a;stroke-width:.55;stroke-linejoin:round}
 .attack-sword-ridge{fill:#fff4d3;opacity:.92}
