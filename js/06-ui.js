@@ -495,7 +495,7 @@ function setupDesktopControls(beginAttack,endAttack){
       e.preventDefault();initAudio();useVial();
     }else if(gameMode===GameMode.PLAYING&&e.code==='KeyF'){
       e.preventDefault();initAudio();performTransform();
-    }else if(gameMode===GameMode.PLAYING&&e.code==='KeyG'){
+    }else if(gameMode===GameMode.PLAYING&&e.code==='KeyC'){
       e.preventDefault();initAudio();toggleLockOn();
     }else if(gameMode===GameMode.PLAYING&&['Digit1','Digit2','Digit3'].includes(e.code)){
       e.preventDefault();initAudio();useToolItem(({Digit1:'molotov',Digit2:'knife',Digit3:'firepaper'})[e.code]);
@@ -870,6 +870,31 @@ function renderSettingsTab(tab){
         <div class="sr-label" style="margin-bottom:0"><b>💡 ПОДСКАЗКА</b></div>
         <div style="color:#8a7858;font-size:11px;line-height:1.5;margin-top:4px">200% — середина шкалы. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
       </div>
+    `;
+    document.querySelectorAll('.graphics-quality-btn').forEach(button=>button.addEventListener('click',()=>{
+      setGraphicsMode(button.dataset.mode);
+      sfx('menu');
+    }));
+    updateGraphicsQualityControls();
+    $('skySlider').addEventListener('input', e => {
+      skyBrightness = e.target.value / 100;
+      $('skyVal').textContent = e.target.value + '%';
+      applyBrightness();
+    });
+    $('gameSlider').addEventListener('input', e => {
+      gameBrightness = e.target.value / 100;
+      $('gameVal').textContent = e.target.value + '%';
+      applyBrightness();
+    });
+  } else if(tab === 'control'){
+    c.innerHTML = `
+      <div class="settings-row">
+        <label class="sr-label auto-lock-row" for="autoLockOnCheck">
+          <b>🎯 ЗАХВАТ ЦЕЛИ АВТОМАТИЧЕСКИ</b>
+          <input type="checkbox" id="autoLockOnCheck" aria-label="Захват цели автоматически" ${autoLockOnEnabled?'checked':''}>
+        </label>
+        <div class="settings-help">При включении ближайший враг в радиусе захвата выбирается автоматически. Нажмите <b>C</b> или кнопку цели, чтобы временно приостановить автозахват; нажмите ещё раз, чтобы возобновить.</div>
+      </div>
       <div class="settings-row">
         <div class="sr-label"><b>🎥 ЧУВСТВИТЕЛЬНОСТЬ КАМЕРЫ</b><span class="val" id="camVal">${Math.round(camSensitivity*100)}%</span></div>
         <input type="range" id="camSlider" min="50" max="200" value="${Math.round(camSensitivity*100)}">
@@ -886,20 +911,12 @@ function renderSettingsTab(tab){
         <div class="sr-label"><b>⬇ ИНВЕРСИЯ Y</b><input type="checkbox" id="invertCheck" style="transform:scale(1.4)" ${invertY?'checked':''}></div>
       </div>
     `;
-    document.querySelectorAll('.graphics-quality-btn').forEach(button=>button.addEventListener('click',()=>{
-      setGraphicsMode(button.dataset.mode);
-      sfx('menu');
-    }));
-    updateGraphicsQualityControls();
-    $('skySlider').addEventListener('input', e => {
-      skyBrightness = e.target.value / 100;
-      $('skyVal').textContent = e.target.value + '%';
-      applyBrightness();
-    });
-    $('gameSlider').addEventListener('input', e => {
-      gameBrightness = e.target.value / 100;
-      $('gameVal').textContent = e.target.value + '%';
-      applyBrightness();
+    $('autoLockOnCheck').addEventListener('change', e => {
+      autoLockOnEnabled = e.target.checked;
+      autoLockOnSuspended = false;
+      player.lockedTarget = null;
+      SaveSystem.save();
+      updateLockOnButton();
     });
     $('camSlider').addEventListener('input', e => {
       camSensitivity = e.target.value / 100;
@@ -1438,9 +1455,10 @@ function updateLockOnButton(){
   const button=$('btnLockOn');
   if(!button) return;
   if(gameMode!==GameMode.PLAYING||!hunter){
-    button.classList.remove('is-visible','target-available','locked');
+    button.classList.remove('is-visible','target-available','locked','auto-suspended');
     button.setAttribute('aria-pressed','false');
     button.setAttribute('aria-label','Захват цели');
+    button.title='Захват цели';
     return;
   }
   const target=player.lockedTarget;
@@ -1448,15 +1466,31 @@ function updateLockOnButton(){
     Math.abs(target.mesh.position.y-hunter.position.y)<=FLOOR_HEIGHT*0.4&&
     hunter.position.distanceTo(target.mesh.position)<25);
   if(target&&!targetInRange) player.lockedTarget=null;
+  if(autoLockOnEnabled&&!autoLockOnSuspended&&!player.lockedTarget){
+    player.lockedTarget=getNearestLockOnTarget();
+  }
   const hasTarget=!!getNearestLockOnTarget();
   const locked=!!player.lockedTarget;
-  button.classList.toggle('is-visible',hasTarget||locked);
+  const autoSuspended=autoLockOnEnabled&&autoLockOnSuspended;
   button.classList.toggle('target-available',hasTarget);
   button.classList.toggle('locked',locked);
-  button.setAttribute('aria-pressed',locked?'true':'false');
-  button.setAttribute('aria-label',locked?'Снять захват цели':'Захват цели');
+  button.classList.toggle('auto-suspended',autoSuspended);
+  button.classList.toggle('is-visible',hasTarget||locked||autoSuspended);
+  button.setAttribute('aria-pressed',autoLockOnEnabled?(autoSuspended?'true':'false'):(locked?'true':'false'));
+  const buttonLabel=autoLockOnEnabled
+    ?(autoSuspended?'Возобновить автозахват цели':'Приостановить автозахват цели')
+    :(locked?'Снять захват цели':'Захват цели');
+  button.setAttribute('aria-label',buttonLabel);
+  button.title=buttonLabel;
 }
 function toggleLockOn(){
+  if(autoLockOnEnabled){
+    autoLockOnSuspended=!autoLockOnSuspended;
+    if(autoLockOnSuspended) player.lockedTarget=null;
+    notify(autoLockOnSuspended?'🎯 АВТОЗАХВАТ ПРИОСТАНОВЛЕН':'🎯 АВТОЗАХВАТ ВОЗОБНОВЛЁН');
+    updateLockOnButton();
+    return;
+  }
   if(player.lockedTarget){
     player.lockedTarget = null;
     notify('🎯 ЗАХВАТ СНЯТ');

@@ -107,6 +107,7 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 .target-lock-btn{display:none}
 .target-lock-btn.is-visible{display:flex}
 .target-lock-btn.locked{border-color:rgba(220,175,90,0.9);box-shadow:0 0 14px rgba(220,160,70,0.45)}
+.target-lock-btn.auto-suspended{border-color:rgba(125,145,170,.8);box-shadow:0 0 12px rgba(90,115,145,.35)}
 .act-btn:active,.act-btn.pressed{transform:scale(0.92);background:radial-gradient(circle,rgba(65,65,78,0.95),rgba(30,30,40,0.95))}
 .act-btn.charging{background:radial-gradient(circle,rgba(180,70,15,0.9),rgba(100,25,0,0.95));border-color:rgba(230,130,40,0.9);box-shadow:0 0 25px rgba(220,100,0,0.8)}
 .act-btn svg{width:36px;height:36px;fill:#d0d0d0}
@@ -534,3 +535,8 @@ html.desktop-input-available #lanternPrompt.show::after,html.desktop-input-avail
 .dev-map-legacy summary{cursor:pointer;padding:7px 0}
 @media (max-width:600px){.dev-map-panel{padding:13px}.dev-map-title{font-size:12px}.dev-map-actions{grid-template-columns:1fr}.dev-map-actions button{font-size:11px}}
 @media (max-width:800px){.settings-panel.dev-editor-expanded{width:98vw;height:92vh;max-height:96vh;padding:8px}#devMapEditorFrame{height:68vh;min-height:360px}}
+.auto-lock-row{gap:12px}
+.auto-lock-row b{flex:1;line-height:1.4}
+.auto-lock-row input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;transform:scale(1.2);accent-color:#ddb858;cursor:pointer}
+.settings-help{color:#9a8a70;font:11px/1.5 Arial,sans-serif;letter-spacing:0}
+@media (max-width:600px){.settings-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.settings-tab{min-width:0;padding:6px 4px;font-size:9px;letter-spacing:.7px;line-height:1.25}}
