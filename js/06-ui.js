@@ -925,6 +925,7 @@ function renderSettingsTab(tab){
           <input type="checkbox" id="tutorialStartCheck" style="transform:scale(1.4)" ${window.Tutorial?.isShowOnStart()!==false?'checked':''}>
         </label>
         <div class="settings-help">Туториал запускается при начале охоты, если он ещё не был завершён. Настройка сохраняется на этом устройстве.</div>
+        <button type="button" class="dream-action tutorial-repeat-btn" id="tutorialRepeatBtn">ПРОЙТИ ТУТОРИАЛ ЗАНОВО</button>
       </div>
     `;
     $('autoLockOnCheck').addEventListener('change', e => {
@@ -949,6 +950,11 @@ function renderSettingsTab(tab){
     $('invertCheck').addEventListener('change', e => { invertY = e.target.checked; });
     $('tutorialStartCheck').addEventListener('change', e => {
       if(window.Tutorial)Tutorial.setShowOnStart(e.target.checked);
+      sfx('menu');
+    });
+    $('tutorialRepeatBtn').addEventListener('click', () => {
+      if(window.Tutorial)Tutorial.resetCompletion();
+      notify('ТУТОРИАЛ СБРОШЕН — НАЧНЁТСЯ ПРИ СЛЕДУЮЩЕМ СТАРТЕ');
       sfx('menu');
     });
   } else if(tab === 'about'){

@@ -199,6 +199,11 @@
     if(status){status.style.opacity='0';status.style.display='none';}
   }
   function skip(){finish();}
+  function resetCompletion(){
+    try{localStorage.removeItem(STORAGE_KEY);}catch(error){console.warn('[BB] Не удалось сбросить прохождение туториала:',error);}
+    state.started=false;state.step=0;state.cameraMotion=0;
+    if(state.active)cancel();
+  }
   function completeAction(action){
     if(!state.active||state.adapting||currentAction()!==action)return;
     if(action==='lockon'){finish();return;}
@@ -233,6 +238,7 @@
       const show=!!enabled;writeShowOnStart(show);
       if(!show&&state.active)cancel();
     },
+    resetCompletion,
     isInputAllowed:allowed,
     onAction(action,amount=1){
       if(!state.active||state.adapting||currentAction()!==action)return;
