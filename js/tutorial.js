@@ -133,11 +133,13 @@
       const el=document.querySelector('.hp-wrap .hp-bg')||document.getElementById('hpFill');
       if(el)rect=el.getBoundingClientRect();label='ЗДОРОВЬЕ';
     }else if(state.step===4){
-      const el=document.getElementById('btnVial');if(el)rect=el.getBoundingClientRect();label=mobile?'КНОПКА ЛЕЧЕНИЯ':'Q · ЛЕЧЕНИЕ';
+      const el=mobile?document.getElementById('btnVial'):document.querySelector('#desktopControlsHint .desktop-hint-line:nth-child(2)');
+      if(el)rect=el.getBoundingClientRect();label=mobile?'КНОПКА ЛЕЧЕНИЯ':'Q · ЛЕЧЕНИЕ';
     }else if(state.step===5){
       const el=document.getElementById('minimapCanvas');if(el)rect=el.getBoundingClientRect();label=mobile?'МИНИ-КАРТА':'КЛИКНИТЕ ПО МИНИ-КАРТЕ';
     }else{
-      const el=document.getElementById('btnLockOn');if(el)rect=el.getBoundingClientRect();label=mobile?'ЗАХВАТ ЦЕЛИ':'C · ЗАХВАТ ЦЕЛИ';
+      const el=mobile?document.getElementById('btnLockOn'):document.querySelector('#desktopControlsHint .desktop-hint-line:nth-child(2)');
+      if(el)rect=el.getBoundingClientRect();label=mobile?'ЗАХВАТ ЦЕЛИ':'C · ЗАХВАТ ЦЕЛИ';
     }
     return {rect,label};
   }
