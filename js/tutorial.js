@@ -2,8 +2,8 @@
 (()=>{
   'use strict';
   const STORAGE_KEY='bb_tutorial_completed_v1';
-  const STEP_ACTIONS=['move','camera','attack'];
-  const state={active:false,adapting:false,step:0,cameraMotion:0,timer:null,started:false};
+  const STEP_ACTIONS=['move','camera','attack',null,'heal','map','lockon'];
+  const state={active:false,adapting:false,step:0,cameraMotion:0,timer:null,started:false,mapOpened:false};
   let overlay,card,focus,headline,detail,status,skipButton;
 
   const coarsePointer=()=>{
@@ -24,28 +24,61 @@
     if(event.cancelable)event.preventDefault();
     event.stopImmediatePropagation();
   }
+  function clearTimer(){
+    if(state.timer!==null){clearInterval(state.timer);clearTimeout(state.timer);state.timer=null;}
+  }
+  function nextStep(){
+    if(!state.active)return;
+    clearTimer();state.step+=1;renderStep();
+  }
   function installInputGate(){
     document.addEventListener('keydown',event=>{
       if(!state.active||state.adapting||isSkipTarget(event.target))return;
+      const action=currentAction();
       const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code);
-      if(currentAction()==='move'&&movement)return;
+      if(action==='move'&&movement)return;
+      if(action==='heal'&&event.code==='KeyQ'){completeAction('heal');return;}
+      if(action==='lockon'&&event.code==='KeyC'){completeAction('lockon');return;}
       stopEvent(event);
     },true);
     ['pointerdown','mousedown','touchstart','click'].forEach(type=>document.addEventListener(type,event=>{
       if(!state.active||state.adapting||isSkipTarget(event.target))return;
+      if(state.step===3){nextStep();stopEvent(event);return;}
       const action=currentAction();
-      let pass=false;
+      let pass=false,triggeredAction=null;
       if(action==='move')pass=targetIs(event.target,'#leftStick');
       else if(action==='camera')pass=stagePointAllowed(event);
       else if(action==='attack'){
         pass=targetIs(event.target,'#btnAttack') ||
           (targetIs(event.target,'#canvas-container')&&event.button===0&&event.pointerType!=='touch');
+      }else if(action==='heal'){
+        pass=targetIs(event.target,'#btnVial');if(pass)triggeredAction='heal';
+      }else if(action==='map'){
+        if(state.mapOpened){
+          const mapOverlay=document.getElementById('stagePlanOverlay');
+          pass=targetIs(event.target,'#stagePlanClose')||!!(mapOverlay&&event.target===mapOverlay);
+        }else pass=targetIs(event.target,'#minimapCanvas');
+      }else if(action==='lockon'){
+        pass=targetIs(event.target,'#btnLockOn');if(pass)triggeredAction='lockon';
       }
-      if(!pass)stopEvent(event);
+      if(!pass){stopEvent(event);return;}
+      if(triggeredAction)completeAction(triggeredAction);
     },true));
     document.addEventListener('contextmenu',event=>{
       if(state.active&&!state.adapting)stopEvent(event);
     },true);
+  }
+
+  function watchStagePlan(){
+    const mapOverlay=document.getElementById('stagePlanOverlay');
+    if(!mapOverlay||typeof MutationObserver==='undefined')return;
+    state.mapOpened=mapOverlay.classList.contains('show');
+    const observer=new MutationObserver(()=>{
+      const isOpen=mapOverlay.classList.contains('show');
+      const wasOpen=state.mapOpened;state.mapOpened=isOpen;
+      if(wasOpen&&!isOpen&&state.active&&state.step===5&&!state.adapting)completeAction('map');
+    });
+    observer.observe(mapOverlay,{attributes:true,attributeFilter:['class']});
   }
 
   function ensureUi(){
@@ -81,6 +114,7 @@
     skipButton.addEventListener('click',skip);
     window.addEventListener('resize',positionFocus);
     window.addEventListener('orientationchange',positionFocus);
+    watchStagePlan();
   }
 
   function focusBox(){
@@ -92,9 +126,18 @@
     }else if(state.step===1){
       if(mobile){rect={left:window.innerWidth*.72-70,top:window.innerHeight*.52-65,width:140,height:130};label='ОБЗОР: ПРОВЕДИТЕ СПРАВА';}
       else{rect={left:window.innerWidth*.76-78,top:window.innerHeight*.48-58,width:156,height:116};label='ПОВЕРНИТЕ МЫШЬ';}
-    }else{
+    }else if(state.step===2){
       if(mobile){const el=document.getElementById('btnAttack');if(el)rect=el.getBoundingClientRect();label='АТАКА';}
       else{rect={left:window.innerWidth*.5-80,top:window.innerHeight*.68,width:160,height:94};label='ЛКМ';}
+    }else if(state.step===3){
+      const el=document.querySelector('.hp-wrap .hp-bg')||document.getElementById('hpFill');
+      if(el)rect=el.getBoundingClientRect();label='ЗДОРОВЬЕ';
+    }else if(state.step===4){
+      const el=document.getElementById('btnVial');if(el)rect=el.getBoundingClientRect();label=mobile?'КНОПКА ЛЕЧЕНИЯ':'Q · ЛЕЧЕНИЕ';
+    }else if(state.step===5){
+      const el=document.getElementById('minimapCanvas');if(el)rect=el.getBoundingClientRect();label=mobile?'МИНИ-КАРТА':'КЛИКНИТЕ ПО МИНИ-КАРТЕ';
+    }else{
+      const el=document.getElementById('btnLockOn');if(el)rect=el.getBoundingClientRect();label=mobile?'ЗАХВАТ ЦЕЛИ':'C · ЗАХВАТ ЦЕЛИ';
     }
     return {rect,label};
   }
@@ -117,15 +160,23 @@
     const content=[
       {title:'Движение',body:mobile?'Используйте левый стик, чтобы начать идти.':'Используйте WASD, чтобы начать идти.'},
       {title:'Обзор',body:mobile?'Проведите пальцем по правой части экрана.':'Поверните камеру мышью.'},
-      {title:'Атака',body:mobile?'Нажмите кнопку атаки.':'Нажмите ЛКМ.'}
+      {title:'Атака',body:mobile?'Нажмите кнопку атаки.':'Нажмите ЛКМ.'},
+      {title:'Здоровье',body:'Следите за уровнем жизни в бою.'},
+      {title:'Лечение',body:mobile?'Нажмите кнопку лечения, чтобы восстановить здоровье.':'Нажмите Q, чтобы восстановить здоровье.'},
+      {title:'Карта',body:mobile?'Нажмите на мини-карту, чтобы ориентироваться на местности.':'Кликните по мини-карте, чтобы ориентироваться на местности.'},
+      {title:'Захват цели',body:mobile?'Нажмите кнопку захвата цели, чтобы зафиксировать камеру на враге.':'Нажмите C, чтобы зафиксировать камеру на враге.'}
     ][state.step];
     headline.textContent=`${content.title}. ${content.body}`;
-    detail.textContent=`Шаг ${state.step+1} из 3 · Выполните действие, чтобы продолжить`;
-    status.textContent='';skipButton.style.display='';positionFocus();
+    if(state.step===3){
+      detail.textContent='Шаг 4 из 7 · коснитесь экрана или дождитесь перехода';
+      status.style.display='block';status.style.opacity='1';status.textContent='Продолжим автоматически через 3 секунды.';
+      state.timer=setTimeout(nextStep,3000);
+    }else detail.textContent=`Шаг ${state.step+1} из 7 · Выполните действие, чтобы продолжить`;
+    skipButton.style.display='';positionFocus();
     requestAnimationFrame(positionFocus);
   }
   function finish(){
-    state.active=false;state.adapting=false;state.started=true;clearInterval(state.timer);state.timer=null;
+    state.active=false;state.adapting=false;state.started=true;clearTimer();
     clearHeldInput();
     try{localStorage.setItem(STORAGE_KEY,'1');}catch(error){}
     if(overlay){overlay.classList.remove('adapting');overlay.classList.remove('active');}
@@ -134,16 +185,16 @@
   function skip(){finish();}
   function completeAction(action){
     if(!state.active||state.adapting||currentAction()!==action)return;
-    if(action==='attack'){finish();return;}
+    if(action==='lockon'){finish();return;}
     state.adapting=true;state.cameraMotion=0;overlay.classList.add('adapting');overlay.classList.remove('active');
     status.style.display='block';status.style.opacity='1';
     const deadline=Date.now()+3000;
     let remaining=3;
     status.textContent=`Свободная практика · следующий шаг через ${remaining.toFixed(1)} сек.`;
-    clearInterval(state.timer);
+    clearTimer();
     state.timer=setInterval(()=>{
       remaining=Math.max(0,(deadline-Date.now())/1000);
-      if(remaining<=0){clearInterval(state.timer);state.timer=null;state.step+=1;renderStep();return;}
+      if(remaining<=0){clearTimer();state.step+=1;renderStep();return;}
       status.textContent=`Свободная практика · следующий шаг через ${remaining.toFixed(1)} сек.`;
     },50);
   }
