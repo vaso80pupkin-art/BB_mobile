@@ -919,6 +919,13 @@ function renderSettingsTab(tab){
       <div class="settings-row">
         <div class="sr-label"><b>⬇ ИНВЕРСИЯ Y</b><input type="checkbox" id="invertCheck" style="transform:scale(1.4)" ${invertY?'checked':''}></div>
       </div>
+      <div class="settings-row">
+        <label class="sr-label" for="tutorialStartCheck">
+          <b>📖 ПОКАЗЫВАТЬ ТУТОРИАЛ ПРИ СТАРТЕ</b>
+          <input type="checkbox" id="tutorialStartCheck" style="transform:scale(1.4)" ${window.Tutorial?.isShowOnStart()!==false?'checked':''}>
+        </label>
+        <div class="settings-help">Туториал запускается при начале охоты, если он ещё не был завершён. Настройка сохраняется на этом устройстве.</div>
+      </div>
     `;
     $('autoLockOnCheck').addEventListener('change', e => {
       autoLockOnEnabled = e.target.checked;
@@ -940,6 +947,10 @@ function renderSettingsTab(tab){
       $('verticalCamVal').textContent = e.target.value + '%';
     });
     $('invertCheck').addEventListener('change', e => { invertY = e.target.checked; });
+    $('tutorialStartCheck').addEventListener('change', e => {
+      if(window.Tutorial)Tutorial.setShowOnStart(e.target.checked);
+      sfx('menu');
+    });
   } else if(tab === 'about'){
     c.innerHTML = `
       <div class="about-text">

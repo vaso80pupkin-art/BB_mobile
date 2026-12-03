@@ -2,6 +2,7 @@
 (()=>{
   'use strict';
   const STORAGE_KEY='bb_tutorial_completed_v1';
+  const SHOW_ON_START_KEY='bb_tutorial_show_on_start_v1';
   const STEP_ACTIONS=['move','camera','attack',null,'heal','map','lockon'];
   const state={active:false,adapting:false,step:0,cameraMotion:0,timer:null,started:false,mapOpened:false};
   let overlay,card,focus,headline,detail,status,skipButton;
@@ -26,6 +27,14 @@
   }
   function clearTimer(){
     if(state.timer!==null){clearInterval(state.timer);clearTimeout(state.timer);state.timer=null;}
+  }
+  function readShowOnStart(){
+    try{return localStorage.getItem(SHOW_ON_START_KEY)!=='0';}
+    catch(error){return true;}
+  }
+  function writeShowOnStart(enabled){
+    try{localStorage.setItem(SHOW_ON_START_KEY,enabled?'1':'0');}
+    catch(error){console.warn('[BB] Не удалось сохранить настройку туториала:',error);}
   }
   function nextStep(){
     if(!state.active)return;
@@ -100,7 +109,7 @@
       .tutorial-proxy-label{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:700 14px 'Cinzel',serif;letter-spacing:2px;color:#ffe8a8;text-shadow:0 2px 8px #000;white-space:nowrap}
       #tutorialOverlay.adapting .tutorial-proxy-label{opacity:0}
       @keyframes tutorialPulse{0%,100%{filter:brightness(.9);box-shadow:0 0 16px rgba(255,190,75,.65),0 0 0 150vmax rgba(0,0,0,.58)}50%{filter:brightness(1.18);box-shadow:0 0 28px rgba(255,214,110,.96),0 0 0 150vmax rgba(0,0,0,.58)}}
-      @media(max-width:700px){#tutorialCard{top:max(10px,3vh);padding:12px 14px 10px}#tutorialDetail{font-size:12px}#tutorialSkip{padding:8px 13px}}
+      @media(max-width:700px),(pointer:coarse){#tutorialCard{top:max(8px,2vh);width:min(280px,calc(100vw - 20px));padding:8px 9px 7px}#tutorialHeadline{font-size:clamp(11px,4vw,14px);letter-spacing:.7px}#tutorialDetail{margin-top:4px;font-size:10px;line-height:1.3}#tutorialStatus{min-height:12px;margin-top:5px;font-size:9px;letter-spacing:.6px}#tutorialSkip{margin-top:5px;padding:5px 8px;font-size:8px;letter-spacing:.8px}}
       @media(prefers-reduced-motion:reduce){#tutorialOverlay,#tutorialOverlay *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
     `;
     document.head.appendChild(style);
@@ -184,6 +193,11 @@
     if(overlay){overlay.classList.remove('adapting');overlay.classList.remove('active');}
     if(status){status.style.opacity='0';window.setTimeout(()=>{if(status)status.style.display='none';},300);}
   }
+  function cancel(){
+    state.active=false;state.adapting=false;clearTimer();clearHeldInput();
+    if(overlay){overlay.classList.remove('adapting');overlay.classList.remove('active');}
+    if(status){status.style.opacity='0';status.style.display='none';}
+  }
   function skip(){finish();}
   function completeAction(action){
     if(!state.active||state.adapting||currentAction()!==action)return;
@@ -209,9 +223,15 @@
   const api={
     startIfNeeded(){
       if(state.started||state.active||gameMode!==GameMode.PLAYING)return;
+      if(!readShowOnStart()){state.started=true;return;}
       let completed=false;try{completed=localStorage.getItem(STORAGE_KEY)==='1';}catch(error){}
       if(completed){state.started=true;return;}
       state.started=true;state.step=0;ensureUi();renderStep();
+    },
+    isShowOnStart:readShowOnStart,
+    setShowOnStart(enabled){
+      const show=!!enabled;writeShowOnStart(show);
+      if(!show&&state.active)cancel();
     },
     isInputAllowed:allowed,
     onAction(action,amount=1){
