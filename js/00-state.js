@@ -271,7 +271,7 @@ const SFX_TYPES={
   perfect:['parry',0.68,0.36],lantern:['lantern',0.58,0.28],weaponup:['transform',0.65,0.34],shard:['pickup',0.42,0.24],
   insight:['pickup',0.54,0.35],waystone:['pickup',0.48,0.38],doll:['pickup',0.35,0.28],parry:['parry',0.8,0.42],
   beast:['growl',0.64,0.24],gem:['pickup',0.50,0.28],frenzy:['growl',0.65,0.16],molotov:['swingHeavy',0.42,0.12],
-  throw:['swingLight',0.38,0.08],firepaper:['transform',0.40,0.12],ach:['pickup',0.72,0.4],bloop:['menu',0.26,0.03],lock:['menu',0.32,0.04],
+  throw:['swingLight',0.38,0.08],empty:['dryFire',0.45,0.02],firepaper:['transform',0.40,0.12],ach:['pickup',0.72,0.4],bloop:['menu',0.26,0.03],lock:['menu',0.32,0.04],
   enemyAttack:['enemyAttack',0.58,0.08],lever:['lever',0.64,0.18],liftStart:['liftStart',0.66,0.14],liftStop:['liftStop',0.58,0.2]
 };
 const SFX_SYNTH={
@@ -279,7 +279,7 @@ const SFX_SYNTH={
   step3:['triangle',126,54,0.08,0.40,0.09,620],step4:['triangle',102,46,0.10,0.42,0.11,500],
   swingLight:['sawtooth',470,105,0.19,0.28,0.30,1500],swingHeavy:['sawtooth',230,42,0.36,0.38,0.40,850],
   impact:['sine',145,48,0.17,0.62,0.55,800],impactHeavy:['sine',96,30,0.31,0.72,0.62,520],
-  parry:['triangle',1380,460,0.24,0.46,0.16,3200],pistol:['square',180,52,0.16,0.48,0.74,1300],
+  parry:['triangle',1380,460,0.24,0.46,0.16,3200],pistol:['square',180,52,0.16,0.48,0.74,1300],dryFire:['square',700,180,0.055,0.24,0.15,3600],
   dodge:['sawtooth',560,110,0.22,0.20,0.38,1800],growl:['sawtooth',92,38,0.44,0.34,0.18,420],
   menu:['sine',620,380,0.08,0.26,0.02,1800],pickup:['triangle',480,980,0.24,0.35,0.05,2400],
   lantern:['triangle',1120,540,0.30,0.40,0.10,3200],wood:['triangle',205,82,0.22,0.28,0.28,620],

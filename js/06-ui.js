@@ -1420,7 +1420,7 @@ function performDodge(){
 }
 function performGunshot(){
   if(stairFallAnimation||player.stamina<12) return;
-  if(player.bullets <= 0){ notify('НЕТ ПАТРОНОВ'); return; }
+  if(player.bullets <= 0){ sfx('empty'); notify('НЕТ ПАТРОНОВ'); return; }
   player.stamina -= 12; player.bullets--; updateHUD();
   startHunterRigAction('shoot',0.3);
   player.gunRecoil=0.22;

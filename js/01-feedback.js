@@ -88,6 +88,15 @@ function updateHUD(){
   if(vialButtonCount) vialButtonCount.textContent = player.vials;
   if(vialButton) vialButton.setAttribute('aria-label', 'Флаконы крови в инвентаре: ' + player.vials);
   $('bulletNum').textContent = player.bullets;
+  const gunButton = $('btnGun');
+  const gunAmmoCount = $('gunAmmoCount');
+  const bulletsRemaining = player.bullets;
+  const lowAmmoThreshold = Math.max(1, Math.ceil((player.maxBullets || 20) * 0.25));
+  if(gunAmmoCount) gunAmmoCount.textContent = bulletsRemaining;
+  if(gunButton){
+    gunButton.classList.toggle('ammo-low', bulletsRemaining <= lowAmmoThreshold);
+    gunButton.setAttribute('aria-label', 'Выстрел. Патронов: ' + bulletsRemaining);
+  }
   $('levelBox').textContent = 'LV '+player.level + (player.ngPlus > 0 ? ' • NG+'+player.ngPlus : '');
   const dur = player.weaponDurability;
   const durabilityPercent = Math.max(0, Math.min(100, Math.round(dur)));
