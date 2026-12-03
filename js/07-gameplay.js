@@ -417,12 +417,12 @@ function dtGlobal(){
   return Math.min(d, 0.1);
 }
 function updateRain(dt){
-  if(!window._rainMesh) return;
+  if(!window._rainMesh||!window._rainMesh.visible) return;
   const rainGeo = window._rainMesh.geometry;
   const pos = rainGeo.attributes.position;
   const centerX=hunter?hunter.position.x:0,centerZ=hunter?hunter.position.z:0;
-  const previousCenter=window._rainCenter||{x:centerX,z:centerZ};
-  const shiftX=centerX-previousCenter.x,shiftZ=centerZ-previousCenter.z;
+  const previousCenter=window._rainCenter;
+  const shiftX=centerX-(previousCenter?previousCenter.x:centerX),shiftZ=centerZ-(previousCenter?previousCenter.z:centerZ);
   for(let i=0;i<rainDrops.length;i++){
     const k = i*6;
     pos.array[k]+=shiftX;pos.array[k+2]+=shiftZ;pos.array[k+3]+=shiftX;pos.array[k+5]+=shiftZ;
@@ -437,10 +437,16 @@ function updateRain(dt){
       pos.array[k+3] = x+0.08; pos.array[k+4] = y-rainDrops[i].length; pos.array[k+5] = z+0.03;
     }
   }
-  window._rainCenter={x:centerX,z:centerZ};
+  if(previousCenter){previousCenter.x=centerX;previousCenter.z=centerZ;}
+  else window._rainCenter={x:centerX,z:centerZ};
   rainGeo.attributes.position.needsUpdate = true;
 }
 let _rafStarted = false;
+const _gameplayCameraLookTarget=new THREE.Vector3();
+const _gameplayDesiredCamera=new THREE.Vector3();
+const _gameplaySafeCamera=new THREE.Vector3();
+const _gameplaySmoothedCamera=new THREE.Vector3();
+const _gameplayFinalCamera=new THREE.Vector3();
 function animate(){ if(_rafStarted) return; _rafStarted = true; loop(); }
 function loop(){
   requestAnimationFrame(loop);
@@ -511,10 +517,9 @@ function loop(){
     const dreamRigStartX=hunter.position.x,dreamRigStartZ=hunter.position.z;
     if(moveData.active){
       const speed = 0.1;
-      const fwd = new THREE.Vector3(-Math.sin(cameraAngle),0,-Math.cos(cameraAngle));
-      const right = new THREE.Vector3(Math.cos(cameraAngle),0,-Math.sin(cameraAngle));
-      const mx = (right.x*moveData.x + fwd.x*(-moveData.y))*speed;
-      const mz = (right.z*moveData.x + fwd.z*(-moveData.y))*speed;
+      const sinAngle=Math.sin(cameraAngle),cosAngle=Math.cos(cameraAngle);
+      const mx=(cosAngle*moveData.x+sinAngle*moveData.y)*speed;
+      const mz=(-sinAngle*moveData.x+cosAngle*moveData.y)*speed;
       hunter.position.x = Math.max(-22,Math.min(22,hunter.position.x+mx));
       hunter.position.z = Math.max(-22,Math.min(22,hunter.position.z+mz));
       hunter.position.y=0;
@@ -557,10 +562,9 @@ function loop(){
     let speedGemBonus = 1.0;
     player.bloodGems.forEach(gem => { if(gem && gem.id === 'speed') speedGemBonus = 1.3; });
     speed *= speedGemBonus;
-    const fwd = new THREE.Vector3(-Math.sin(cameraAngle),0,-Math.cos(cameraAngle));
-    const right = new THREE.Vector3(Math.cos(cameraAngle),0,-Math.sin(cameraAngle));
-    const mx = (right.x*moveData.x + fwd.x*(-moveData.y))*speed;
-    const mz = (right.z*moveData.x + fwd.z*(-moveData.y))*speed;
+    const sinAngle=Math.sin(cameraAngle),cosAngle=Math.cos(cameraAngle);
+    const mx=(cosAngle*moveData.x+sinAngle*moveData.y)*speed;
+    const mz=(-sinAngle*moveData.x+cosAngle*moveData.y)*speed;
     const nx = hunter.position.x+mx;
     const nz = hunter.position.z+mz;
     if(!checkWall(nx,hunter.position.z,0.6,hunter.position.y,Math.min(8.6,hunterVisualHeight))) hunter.position.x = nx;
@@ -728,8 +732,9 @@ function loop(){
       continue;
     }
     for(const e of enemies){
-      const d = e.mesh.position.distanceTo(p.mesh.position);
-      if(d < e.radius + 0.3){
+      const dx=e.mesh.position.x-p.mesh.position.x,dy=e.mesh.position.y-p.mesh.position.y,dz=e.mesh.position.z-p.mesh.position.z;
+      const hitRadius=e.radius+0.3;
+      if(dx*dx+dy*dy+dz*dz < hitRadius*hitRadius){
         if(p.type === 'knife'){
           e.hp -= 25;
           spawnDmg(e.mesh.position.clone().setY(2), 25, 'normal');
@@ -762,19 +767,19 @@ function loop(){
   player.screenShake *= 0.88;
   if(player.screenShake < 0.005) player.screenShake = 0;
   const camDistance=Math.max(CAMERA_MIN_DISTANCE,cameraDistance);
-  const lookTarget=new THREE.Vector3(hunter.position.x,hunter.position.y+Math.max(2.4,hunterVisualHeight*0.55),hunter.position.z);
-  const desiredCamera=new THREE.Vector3(
+  const lookTarget=_gameplayCameraLookTarget.set(hunter.position.x,hunter.position.y+Math.max(2.4,hunterVisualHeight*0.55),hunter.position.z);
+  const desiredCamera=_gameplayDesiredCamera.set(
     hunter.position.x+Math.sin(cameraAngle)*camDistance+shakeX,
     hunter.position.y+cameraHeight+shakeY,
     hunter.position.z+Math.cos(cameraAngle)*camDistance+shakeX
   );
-  const safeCamera=getCameraSafePosition(lookTarget,desiredCamera);
-  const smoothedCamera=new THREE.Vector3(
+  const safeCamera=getCameraSafePosition(lookTarget,desiredCamera,_gameplaySafeCamera);
+  const smoothedCamera=_gameplaySmoothedCamera.set(
     lerp(camera.position.x,safeCamera.x,0.18),
     lerp(camera.position.y,safeCamera.y,0.15),
     lerp(camera.position.z,safeCamera.z,0.18)
   );
-  camera.position.copy(getCameraSafePosition(lookTarget,smoothedCamera));
+  camera.position.copy(getCameraSafePosition(lookTarget,smoothedCamera,_gameplayFinalCamera));
   camera.lookAt(lookTarget);
   renderGameFrame();
 }

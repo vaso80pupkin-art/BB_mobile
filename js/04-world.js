@@ -1051,30 +1051,51 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
     const exteriorFloor=getCathedralExteriorFloorAt(x,z,currentY);
     if(exteriorFloor!==null)return exteriorFloor;
   }
-  const inLowerVoid=currentLocation===2&&mountainFloorVoids.some(hole=>x>=hole.x0&&x<=hole.x1&&z>=hole.z0&&z<=hole.z1);
-  const stairCandidates=stairs.filter(stair=>{
-    const side=Math.abs(x-stair.x),along=z-stair.z;
-    return side<=stair.width/2+0.8&&along>=-1&&along<=stair.run+1;
-  });
-  const reachable=FLOOR_LEVELS.filter(y=>
-    y<=currentY+0.6&&y>=currentY-1.35&&!(y===0&&inLowerVoid)&&
-    !stairCandidates.some(stair=>Math.abs(y-stair.upperY)<0.001)
-  );
-  for(const stair of stairCandidates){
-    const along=z-stair.z;
+  let inLowerVoid=false;
+  if(currentLocation===2){
+    for(let i=0;i<mountainFloorVoids.length;i++){
+      const hole=mountainFloorVoids[i];
+      if(x>=hole.x0&&x<=hole.x1&&z>=hole.z0&&z<=hole.z1){inLowerVoid=true;break;}
+    }
+  }
+  let hasReachable=false,highestReachable=-Infinity;
+  for(let i=0;i<FLOOR_LEVELS.length;i++){
+    const y=FLOOR_LEVELS[i];
+    if(y>currentY+0.6||y<currentY-1.35||(y===0&&inLowerVoid))continue;
+    let excludedByStair=false;
+    for(let j=0;j<stairs.length;j++){
+      const stair=stairs[j],side=Math.abs(x-stair.x),along=z-stair.z;
+      if(side<=stair.width/2+0.8&&along>=-1&&along<=stair.run+1&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
+    }
+    if(!excludedByStair&&(!hasReachable||y>highestReachable)){hasReachable=true;highestReachable=y;}
+  }
+  for(let i=0;i<stairs.length;i++){
+    const stair=stairs[i],side=Math.abs(x-stair.x),along=z-stair.z;
+    if(side>stair.width/2+0.8||along< -1||along>stair.run+1)continue;
     const previousAlong=previousZ-stair.z;
     const t=Math.max(0,Math.min(1,along/stair.run));
     const stairY=stair.lowerY+(stair.upperY-stair.lowerY)*t;
-    if(stairY<=currentY+0.6&&stairY>=currentY-1.35&&(stairY<=currentY+0.0001||along>previousAlong+0.0001)) reachable.push(stairY);
-    else if(stairY<currentY-1.35) reachable.push(stairY);
+    if((stairY<=currentY+0.6&&stairY>=currentY-1.35&&(stairY<=currentY+0.0001||along>previousAlong+0.0001))||stairY<currentY-1.35){
+      if(!hasReachable||stairY>highestReachable){hasReachable=true;highestReachable=stairY;}
+    }
   }
-  if(currentLocation===2) mountainWalkableSurfaces.forEach(surface=>{
-    if(x>=surface.minX&&x<=surface.maxX&&z>=surface.minZ&&z<=surface.maxZ&&surface.y<=currentY+0.6&&surface.y>=currentY-1.35) reachable.push(surface.y);
-  });
-  if(reachable.length) return Math.max(...reachable);
+  if(currentLocation===2){
+    for(let i=0;i<mountainWalkableSurfaces.length;i++){
+      const surface=mountainWalkableSurfaces[i];
+      if(x>=surface.minX&&x<=surface.maxX&&z>=surface.minZ&&z<=surface.maxZ&&surface.y<=currentY+0.6&&surface.y>=currentY-1.35&&(!hasReachable||surface.y>highestReachable)){
+        hasReachable=true;highestReachable=surface.y;
+      }
+    }
+  }
+  if(hasReachable)return highestReachable;
   if(inLowerVoid&&currentY>=-0.6) return -0.7;
   if(currentLocation===2&&currentY<0) return currentY;
-  return FLOOR_LEVELS.reduce((closest,y)=>Math.abs(y-currentY)<Math.abs(closest-currentY)?y:closest,FLOOR_LEVELS[0]);
+  let closest=FLOOR_LEVELS[0],closestDistance=Math.abs(closest-currentY);
+  for(let i=1;i<FLOOR_LEVELS.length;i++){
+    const y=FLOOR_LEVELS[i],distance=Math.abs(y-currentY);
+    if(distance<closestDistance){closest=y;closestDistance=distance;}
+  }
+  return closest;
 }
 
 function updateHunterFloor(previousZ){
@@ -1109,12 +1130,14 @@ function updateHunterFloor(previousZ){
   }
   const x=hunter.position.x,z=hunter.position.z,previousY=hunter.position.y;
   const floorY=getFloorHeightAt(x,z,previousY,Number.isFinite(previousZ)?previousZ:z);
-  const landedOnStair=stairs.some(stair=>{
+  let landedOnStair=false;
+  for(let i=0;i<stairs.length;i++){
+    const stair=stairs[i];
     const along=z-stair.z,side=Math.abs(x-stair.x);
-    if(side>stair.width/2+0.8||along<0.25||along>stair.run+0.8) return false;
+    if(side>stair.width/2+0.8||along<0.25||along>stair.run+0.8)continue;
     const stairY=stair.lowerY+(stair.upperY-stair.lowerY)*Math.max(0,Math.min(1,along/stair.run));
-    return stairY>stair.lowerY+0.15&&Math.abs(floorY-stairY)<0.2;
-  });
+    if(stairY>stair.lowerY+0.15&&Math.abs(floorY-stairY)<0.2){landedOnStair=true;break;}
+  }
   if(previousY-floorY>1.35&&!stairFallAnimation){
     const damageOnLanding = previousY>=FLOOR_LEVELS[1]-1.35
       && Math.abs(floorY-FLOOR_LEVELS[0])<0.05 && !landedOnStair;
@@ -1650,46 +1673,61 @@ let _wallCheckFrame = 0;
 let worldTutorialTimers=[];
 let chainTarget=null;
 let breakableBarriers=[];
+const _cameraSafeOffsetScratch=new THREE.Vector3();
 function segmentAabbEntry(start,end,box,padding=0){
-  if(!box||![box.minX,box.maxX,box.minY,box.maxY,box.minZ,box.maxZ].every(Number.isFinite)) return null;
-  let tMin=0,tMax=1;
-  const axes=[
-    [start.x,end.x-start.x,box.minX-padding,box.maxX+padding],
-    [start.y,end.y-start.y,box.minY-padding,box.maxY+padding],
-    [start.z,end.z-start.z,box.minZ-padding,box.maxZ+padding]
-  ];
-  for(const [origin,delta,min,max] of axes){
-    if(Math.abs(delta)<1e-8){if(origin<min||origin>max)return null;continue;}
-    const a=(min-origin)/delta,b=(max-origin)/delta;
-    tMin=Math.max(tMin,Math.min(a,b));tMax=Math.min(tMax,Math.max(a,b));
-    if(tMin>tMax)return null;
-  }
+  if(!box||!Number.isFinite(box.minX)||!Number.isFinite(box.maxX)||!Number.isFinite(box.minY)||!Number.isFinite(box.maxY)||!Number.isFinite(box.minZ)||!Number.isFinite(box.maxZ))return null;
+  let tMin=0,tMax=1,origin,delta,a,b;
+  const minX=box.minX-padding,maxX=box.maxX+padding,minY=box.minY-padding,maxY=box.maxY+padding,minZ=box.minZ-padding,maxZ=box.maxZ+padding;
+  origin=start.x;delta=end.x-start.x;
+  if(Math.abs(delta)<1e-8){if(origin<minX||origin>maxX)return null;}
+  else{a=(minX-origin)/delta;b=(maxX-origin)/delta;tMin=Math.max(tMin,Math.min(a,b));tMax=Math.min(tMax,Math.max(a,b));if(tMin>tMax)return null;}
+  origin=start.y;delta=end.y-start.y;
+  if(Math.abs(delta)<1e-8){if(origin<minY||origin>maxY)return null;}
+  else{a=(minY-origin)/delta;b=(maxY-origin)/delta;tMin=Math.max(tMin,Math.min(a,b));tMax=Math.min(tMax,Math.max(a,b));if(tMin>tMax)return null;}
+  origin=start.z;delta=end.z-start.z;
+  if(Math.abs(delta)<1e-8){if(origin<minZ||origin>maxZ)return null;}
+  else{a=(minZ-origin)/delta;b=(maxZ-origin)/delta;tMin=Math.max(tMin,Math.min(a,b));tMax=Math.min(tMax,Math.max(a,b));if(tMin>tMax)return null;}
   if(tMax<0||tMin>1)return null;
   return Math.max(0,tMin);
 }
-function getCameraSafePosition(target,desired){
-  const offset=desired.clone().sub(target),distance=offset.length();
-  if(distance<1e-6)return desired.clone();
+function getCameraSafePosition(target,desired,out=new THREE.Vector3()){
+  const offset=_cameraSafeOffsetScratch.copy(desired).sub(target),distance=offset.length();
+  if(distance<1e-6)return out.copy(desired);
   let safeDistance=distance;
-  wallColliders.forEach(box=>{
+  const cameraWallCandidates=wallCollisionCandidates;
+  cameraWallCandidates.clear();
+  if(wallCollisionGrid.size){
+    const minCellX=Math.floor(Math.min(target.x,desired.x)/WALL_GRID_SIZE),maxCellX=Math.floor(Math.max(target.x,desired.x)/WALL_GRID_SIZE);
+    const minCellZ=Math.floor(Math.min(target.z,desired.z)/WALL_GRID_SIZE),maxCellZ=Math.floor(Math.max(target.z,desired.z)/WALL_GRID_SIZE);
+    for(let cellX=minCellX;cellX<=maxCellX;cellX++)for(let cellZ=minCellZ;cellZ<=maxCellZ;cellZ++){
+      const key=wallGridKey(cellX*WALL_GRID_SIZE+WALL_GRID_SIZE/2,cellZ*WALL_GRID_SIZE+WALL_GRID_SIZE/2);
+      const bucket=wallCollisionGrid.get(key);
+      if(bucket)for(let i=0;i<bucket.length;i++)cameraWallCandidates.add(bucket[i]);
+    }
+  }else{
+    for(let i=0;i<wallColliders.length;i++)cameraWallCandidates.add(wallColliders[i]);
+  }
+  for(const box of cameraWallCandidates){
     const entry=segmentAabbEntry(target,desired,box,CAMERA_COLLISION_PADDING);
     if(entry!==null&&entry>1e-4)safeDistance=Math.min(safeDistance,Math.max(0.25,entry*distance));
-  });
+  }
+  cameraWallCandidates.clear();
   const dy=desired.y-target.y;
   if(Math.abs(dy)>1e-8){
-    floorMeshes.forEach(ceiling=>{
-      if(!ceiling.userData?.isCeiling) return;
+    for(let i=0;i<floorMeshes.length;i++){
+      const ceiling=floorMeshes[i];
+      if(!ceiling.userData?.isCeiling)continue;
       const t=(ceiling.position.y-target.y)/dy;
-      if(t<=1e-4||t>=1) return;
+      if(t<=1e-4||t>=1)continue;
       const x=target.x+(desired.x-target.x)*t,z=target.z+(desired.z-target.z)*t;
       const width=ceiling.geometry?.parameters?.width||0,depth=ceiling.geometry?.parameters?.height||0;
-      if(Math.abs(x-ceiling.position.x)>width/2+CAMERA_COLLISION_PADDING||Math.abs(z-ceiling.position.z)>depth/2+CAMERA_COLLISION_PADDING)return;
+      if(Math.abs(x-ceiling.position.x)>width/2+CAMERA_COLLISION_PADDING||Math.abs(z-ceiling.position.z)>depth/2+CAMERA_COLLISION_PADDING)continue;
       const safeY=ceiling.position.y+(dy>0?-CAMERA_COLLISION_PADDING:CAMERA_COLLISION_PADDING);
       const safeT=(safeY-target.y)/dy;
       if(safeT>0)safeDistance=Math.min(safeDistance,safeT*distance);
-    });
+    }
   }
-  return target.clone().addScaledVector(offset.normalize(),Math.max(0.25,safeDistance));
+  return out.copy(target).addScaledVector(offset.normalize(),Math.max(0.25,safeDistance));
 }
 function updateWallTransparency(){
   _wallCheckFrame++;
