@@ -161,7 +161,19 @@
         <span class="weapon-durability-bar" aria-hidden="true"><span id="weaponDurabilityBarFill"></span></span>
         <div class="charge-indicator" id="chargeIndicator"><div class="charge-bar" id="chargeBar"></div></div>
       </div>
-      <div class="act-btn" id="btnGun" aria-label="Выстрел"><svg viewBox="0 0 24 24"><path d="M2 10h12v3h-2l-1 2H8l-1-2H2v-3zm14-1h5v5h-5z"/></svg></div>
+      <div class="act-btn" id="btnGun" aria-label="Выстрел">
+        <svg class="gun-icon" viewBox="0 0 28 28" aria-hidden="true">
+          <g class="gun-spin">
+            <path class="gun-slide" d="M3.1 8.1h14.7l2.2 1.55h4v2.8h-5l-1.8 1.2H4.2l-1.1-1.4V9.3Z"/>
+            <path class="gun-barrel" d="M18.3 9.55h5.1v1.35h-5.1z"/>
+            <path class="gun-frame" d="M4.1 12.3h14.3l-1.5 2.15H6.1l-2-1.05z"/>
+            <path class="gun-grip" d="M7.1 13.6h8.2l-.95 6.45-2.2 2.35H8.9l-2.2-2.1z"/>
+            <path class="gun-hammer" d="M4.2 8.2V6.35h2.4l.45 1.85z"/>
+            <path class="gun-trigger" d="M12.7 14.15v1.45c0 1.1 1.65 1.1 1.65 0v-1.45"/>
+            <circle class="gun-muzzle" cx="23.9" cy="10.23" r=".62"/>
+          </g>
+        </svg>
+      </div>
       <div class="act-btn transform" id="btnTransform" aria-label="Смена формы оружия">
         <svg class="weapon-switch-icon" viewBox="0 0 24 24"><path d="M4 4l6 6-2 2L2 6l2-2zm14 14l2-2 6 6-2 2-6-6zM8 4h4v2H8V4zm8 12h2v4h-2v-4z"/></svg>
       </div>
