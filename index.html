@@ -36,7 +36,6 @@
 <script defer src="js/08-level-sandbox.js"></script>
 <script defer src="js/tutorial.js"></script>
 <script defer src="js/07-gameplay.js"></script>
-<script defer src="js/09-weapon-previews.js?v=1"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -147,18 +146,6 @@
 <div class="controls" id="controls">
   <div class="left-stick" id="leftStick"><div class="stick-knob" id="leftKnob"></div></div>
   <div class="right-side">
-    <div class="weapon-selector" id="weaponSelector" role="group" aria-label="Выбор активного оружия">
-      <button type="button" class="weapon-choice" id="weaponSelectMusket" data-weapon="musket" aria-label="Выбрать мушкет" aria-pressed="false" title="Мушкет: выстрел">
-        <canvas width="68" height="68" aria-hidden="true"></canvas><span class="weapon-choice-label">МУШКЕТ</span>
-      </button>
-      <button type="button" class="weapon-choice sword-choice selected" id="weaponSelectSword" data-weapon="sword" aria-label="Выбрать меч" aria-pressed="true" title="Меч: ближняя атака">
-        <svg class="weapon-stamina-ring" viewBox="0 0 72 72" aria-hidden="true"><circle class="weapon-stamina-track" cx="36" cy="36" r="21"></circle><circle class="weapon-stamina-fill" id="swordStaminaFill" cx="36" cy="36" r="21"></circle></svg>
-        <canvas width="78" height="78" aria-hidden="true"></canvas><span class="weapon-choice-label">МЕЧ</span><span class="weapon-stamina-value" id="weaponStaminaValue">⚡ 100%</span>
-      </button>
-      <button type="button" class="weapon-choice" id="weaponSelectDagger" data-weapon="dagger" aria-label="Выбрать кинжал" aria-pressed="false" title="Кинжал: метательный нож">
-        <canvas width="68" height="68" aria-hidden="true"></canvas><span class="weapon-choice-label">КИНЖАЛ</span>
-      </button>
-    </div>
     <div class="btn-grid">
       <div class="act-btn" id="btnAttack" aria-label="Атака. Прочность оружия: 100%">
         <svg viewBox="0 0 24 24"><path d="M7 2l-3 8h6l-3 12 6-10h-5l4-10z"/></svg>

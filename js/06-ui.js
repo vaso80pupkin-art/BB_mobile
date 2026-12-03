@@ -658,13 +658,6 @@ function setupButtons(){
     if(window.Tutorial&&!Tutorial.isInputAllowed('attack'))return;
     if(window.Tutorial)Tutorial.onAction('attack');
     initAudio();
-    const selectedCombatWeapon=typeof window.getSelectedCombatWeapon==='function'?window.getSelectedCombatWeapon():'sword';
-    if(selectedCombatWeapon!=='sword'){
-      if(player.isAttacking||player.isDodging)return;
-      if(selectedCombatWeapon==='musket')performGunshot();
-      else if(selectedCombatWeapon==='dagger')useToolItem('knife');
-      return;
-    }
     if(player.isAttacking){ player.attackBuffer = true; return; }
     if(player.isDodging){ player.dodgeBuffer = true; return; }
     if(player.stamina < 15) return;

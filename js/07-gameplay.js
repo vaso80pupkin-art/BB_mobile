@@ -446,7 +446,6 @@ function loop(){
   requestAnimationFrame(loop);
   const rawTime = Date.now()*0.001;
   if(!renderer || !scene || !camera) return;
-  if(typeof window.updateWeaponPreviews==='function')window.updateWeaponPreviews(rawTime);
   updateGraphicsAutoQuality();
   updateAltarFire(rawTime);
   if(gameMode!==GameMode.PLAYING) updateLockOnButton();
