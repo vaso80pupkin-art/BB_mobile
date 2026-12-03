@@ -118,7 +118,7 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 .gun-hammer{fill:#aeb5bb;stroke:#414950;stroke-width:.55;stroke-linejoin:round}
 .gun-trigger{fill:none;stroke:#353b41;stroke-width:.9;stroke-linecap:round}
 .gun-muzzle{fill:#242a30;stroke:#e0e4e7;stroke-width:.35}
-@keyframes gunRotateX{from{transform:perspective(180px) rotateX(0deg)}to{transform:perspective(180px) rotateX(360deg)}}
+@keyframes gunRotateX{from{transform:perspective(180px) rotate3d(1,0,0,0deg)}to{transform:perspective(180px) rotate3d(1,0,0,360deg)}}
 #btnAttack .attack-sword-spin{transform-box:fill-box;transform-origin:center;animation:attackSwordRotateY 3.5s linear infinite}
 .attack-sword-blade{fill:#d8e4ef;stroke:#596b7a;stroke-width:.55;stroke-linejoin:round}
 .attack-sword-ridge{fill:#fff4d3;opacity:.92}
