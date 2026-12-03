@@ -148,7 +148,15 @@
   <div class="right-side">
     <div class="btn-grid">
       <div class="act-btn" id="btnAttack" aria-label="Атака. Прочность оружия: 100%">
-        <svg viewBox="0 0 24 24"><path d="M7 2l-3 8h6l-3 12 6-10h-5l4-10z"/></svg>
+        <svg class="attack-sword-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <g class="attack-sword-spin">
+            <path class="attack-sword-blade" d="M12 1.3 9.25 11.7 12 14l2.75-2.3L12 1.3Z"/>
+            <path class="attack-sword-ridge" d="M12 3.1 10.55 11.45 12 12.8V3.1Z"/>
+            <path class="attack-sword-guard" d="m6.1 13.15.8-1.05 4.05 1.25h2.1l4.05-1.25.8 1.05-.85 1.4-3.85 1.05H10.8l-3.85-1.05-.85-1.4Z"/>
+            <path class="attack-sword-grip" d="M10.85 15.1h2.3v5.2h-2.3z"/>
+            <path class="attack-sword-pommel" d="m12 19.8 2.05 2.05L12 23.35l-2.05-1.5L12 19.8Z"/>
+          </g>
+        </svg>
         <span class="weapon-durability-percent" id="weaponDurabilityPercent">100%</span>
         <span class="weapon-durability-bar" aria-hidden="true"><span id="weaponDurabilityBarFill"></span></span>
         <div class="charge-indicator" id="chargeIndicator"><div class="charge-bar" id="chargeBar"></div></div>
