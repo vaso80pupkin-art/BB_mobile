@@ -544,6 +544,7 @@ function loadGeneratedDungeonArt(){
     wallColliders=wallColliders.filter(box=>!legacyColliders.has(box));
     wallColliders.push(...getGeneratedDungeonWallColliders(layout));
     const root=gltf.scene;
+    root.rotation.x=Math.PI/2; // Restore game Y-up after Blender's GLTF axis conversion.
     root.traverse(object=>{
       if(object.name&&object.name.indexOf('Locked_Shortcut_Gates')>=0){object.visible=false;return;}
       if(object.isMesh){object.castShadow=graphicsQuality==='ultra';object.receiveShadow=true;}
@@ -668,11 +669,6 @@ function loadLocation(idx,options={}){
   buildCampaignTargets(idx,ox,oz);
   if(idx===2){
     buildMountainRoute(ox,oz);loadCathedralHallSlice(gothicLayout.centerX,0,gothicLayout.lowerZ,2,1.0);
-    floorMeshes.forEach(object=>{
-      const material=object.material;
-      const color=material&&material.color;
-      if(object.isMesh&&color&&object.position.y<=0.25&&color.r>0.82&&color.g>0.82&&color.b>0.82)object.visible=false;
-    });
   }
   buildRegionalVisuals(idx,floorRooms,ox,oz);
   if(idx===1) loadCathedralGroundSlice(floorRooms[0]&&floorRooms[0][0]);

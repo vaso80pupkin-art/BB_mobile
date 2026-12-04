@@ -1738,20 +1738,21 @@ function updateWallTransparency(){
   const hCenter = new THREE.Vector3(hBase.x, hBase.y + Math.max(2.4,hunterVisualHeight*0.55), hBase.z);
   const hunterDist = cPos.distanceTo(hCenter);
   const mainDir = hCenter.clone().sub(cPos).normalize();
+  const mountainStage=currentLocation===2;
   wallMeshes.forEach(wall => {
     if(wall.isDeco) return;
     let target = 1.0;
     const candidates=wall.userData.colliders||[wall.userData];
     for(const box of candidates){
       if(hunter.position.y+2.2<box.minY || hunter.position.y+2.2>box.maxY+2) continue;
-      if(segmentAabbEntry(hCenter,cPos,box)!==null){target=wall.userData.isRoomBatch?0.48:0.34;break;}
+      if(segmentAabbEntry(hCenter,cPos,box)!==null){target=wall.userData.isRoomBatch?(mountainStage?0.7:0.48):(mountainStage?0.6:0.34);break;}
       const dx=box.cx-cPos.x,dy=box.cy-cPos.y,dz=box.cz-cPos.z;
       const distToCam=Math.sqrt(dx*dx+dy*dy+dz*dz);
-      if(distToCam<2.8){ target=wall.userData.isRoomBatch?0.82:0.58; break; }
+      if(distToCam<2.8){ target=wall.userData.isRoomBatch?(mountainStage?0.9:0.82):(mountainStage?0.78:0.58); break; }
       const proj=dx*mainDir.x+dy*mainDir.y+dz*mainDir.z;
       if(proj>0&&proj<hunterDist+1){
         const ox=dx-mainDir.x*proj,oy=dy-mainDir.y*proj,oz=dz-mainDir.z*proj;
-        if(ox*ox+oy*oy+oz*oz<4.84){ target=wall.userData.isRoomBatch?0.74:0.42; break; }
+        if(ox*ox+oy*oy+oz*oz<4.84){ target=wall.userData.isRoomBatch?(mountainStage?0.82:0.74):(mountainStage?0.68:0.42); break; }
       }
     }
     wall.userData.targetOpacity = target;
