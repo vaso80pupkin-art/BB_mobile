@@ -772,6 +772,7 @@ function loadLocation(idx,options={}){
   $('locName').classList.add('show');
   $('bossWrap').classList.remove('show');
   const ox=stageBounds.minX,oz=stageBounds.minZ;
+  let cathedralExteriorBossSpawn=null;
   const mountainRoute=idx===2?getMountainRouteLayout(ox,oz):null;
   const gothicLayout=idx===2?getGothicChasmLayout(ox,oz):null;
   const floorRooms=[buildStageFloor(idx,0,ox,oz),buildStageFloor(idx,1,ox,oz)];
@@ -838,7 +839,7 @@ function loadLocation(idx,options={}){
     else addWalkableStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength});
   });
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
-  addStageElevator(elevatorX,elevatorZ,FLOOR_LEVELS[0],FLOOR_LEVELS[1]);
+  addStageElevator(elevatorX,elevatorZ,FLOOR_LEVELS[0],FLOOR_LEVELS[1],idx>0);
   if(idx!==3&&idx!==2) buildGothicRoomArchitecture(floorRooms,idx,stairSpecs,elevatorX,elevatorZ);
   const shortcutX=idx===2?gothicLayout.centerX+66:ox+2.5*ROOM_WORLD_SIZE;
   const shortcutZ=idx===2?gothicLayout.lowerZ+18:oz+ROOM_WORLD_SIZE;
@@ -857,7 +858,7 @@ function loadLocation(idx,options={}){
   }
   buildRegionalVisuals(idx,floorRooms,ox,oz);
   if(idx===1) loadCathedralGroundSlice(floorRooms[0]&&floorRooms[0][0]);
-  if(idx===1) buildCathedralExteriorRoute(cathedralExitX,cathedralExitZ);
+  if(idx===1) cathedralExteriorBossSpawn=buildCathedralExteriorRoute(cathedralExitX,cathedralExitZ).bossSpawn;
   createDistantHorizon(idx);
   rebuildWallCollisionGrid();
   spawnDustMotes(60);
@@ -929,9 +930,10 @@ function loadLocation(idx,options={}){
   const bossPoint=roomSpawnPoint(bossRoom,(idx+1)*999983,{type:'boss'});
   const bx=bossPoint.x;
   const bz=bossPoint.z;
+  const bossSpawn=idx===1&&cathedralExteriorBossSpawn?cathedralExteriorBossSpawn:{x:bx,z:bz,y:FLOOR_LEVELS[1],rotationY:roomSpawnRotation(bossRoom,bossPoint)};
   stageSpawnFacingTargets[`1:${ROOMS_PER_FLOOR-1}`]={x:bx-3,z:bz};
   if(idx===3) buildCastleInterior(floorRooms,bossRoom);
-  spawnBoss(idx===3?'ПАУЧЬЯ МАТРИАРХА':(bossNames[idx]||bossNames[0]),bx,bz,FLOOR_LEVELS[1],roomSpawnRotation(bossRoom,bossPoint));
+  spawnBoss(idx===3?'ПАУЧЬЯ МАТРИАРХА':(bossNames[idx]||bossNames[0]),bossSpawn.x,bossSpawn.z,bossSpawn.y,bossSpawn.rotationY);
   if(idx<2)addCampaignExit(idx+1,bx-3,bz,FLOOR_LEVELS[1]);
   updateStageLocationLabel(true);
 

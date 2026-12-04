@@ -927,7 +927,7 @@ function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
   return gate;
 }
 
-function addStageElevator(x,z,lowerY,upperY){
+function addStageElevator(x,z,lowerY,upperY,coverUpperShaft=true){
   const group=new THREE.Group();
   const steel=new THREE.MeshStandardMaterial({color:0x34383c,metalness:0.82,roughness:0.42});
   const brass=new THREE.MeshStandardMaterial({color:0x8b6e3e,metalness:0.78,roughness:0.34});
@@ -953,9 +953,15 @@ function addStageElevator(x,z,lowerY,upperY){
     const rail=new THREE.Mesh(new THREE.BoxGeometry(axis===0?4.7:0.14,0.85,axis===0?0.14:4.7),brass);
     rail.position.set(axis===0?0:side*2.35,0.9,axis===0?side*2.35:0);cabin.add(rail);
   }
+  let topCover=null;
+  if(coverUpperShaft){
+    topCover=new THREE.Mesh(new THREE.BoxGeometry(6.5,0.14,6.5),steel);
+    topCover.position.set(x,upperY-0.07,z);topCover.castShadow=false;topCover.receiveShadow=true;
+    topCover.visible=lowerY<upperY-0.7;group.add(topCover);
+  }
   cabin.position.set(x,lowerY,z);group.add(cabin);
   scene.add(group);envObjects.push({mesh:group});
-  const elevator={x,z,lowerY,upperY,currentY:lowerY,targetY:lowerY,moving:false,rider:false,group,cabin,speed:8.5};
+  const elevator={x,z,lowerY,upperY,currentY:lowerY,targetY:lowerY,moving:false,rider:false,group,cabin,topCover,speed:8.5};
   stageElevators.push(elevator);
   const rideButton=new THREE.Group();
   const button=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.24,0.12,10),brass);button.position.y=0.64;rideButton.add(button);cabin.add(rideButton);
@@ -1018,6 +1024,8 @@ function updateStageMechanics(dt){
     }
   });
   stageElevators.forEach(elevator=>{
+    const coverVisible=!elevator.rider&&elevator.currentY<elevator.upperY-0.7;
+    if(elevator.topCover&&elevator.topCover.visible!==coverVisible)elevator.topCover.visible=coverVisible;
     if(!elevator.moving) return;
     const direction=Math.sign(elevator.targetY-elevator.currentY);
     elevator.currentY+=direction*elevator.speed*dt;
@@ -1115,6 +1123,7 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
     if(sandboxFloor!==null)return sandboxFloor;
   }
   for(const elevator of stageElevators){
+    if(elevator.topCover?.visible&&Math.abs(x-elevator.x)<=3.25&&Math.abs(z-elevator.z)<=3.25&&Math.abs(currentY-elevator.upperY)<2.8) return elevator.upperY;
     if(Math.abs(x-elevator.x)<=2.35&&Math.abs(z-elevator.z)<=2.35&&Math.abs(currentY-(elevator.currentY+0.4))<2.8) return elevator.currentY+0.4;
   }
   if(currentLocation===1&&typeof getCathedralExteriorFloorAt==='function'){

@@ -3,6 +3,7 @@ let cathedralExteriorBounds=null;
 let cathedralExteriorSurfaces=[];
 let cathedralExteriorRamps=[];
 let cathedralFatalFallZones=[];
+const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=ROOM_WORLD_SIZE/3;
 
 function getCathedralExteriorFloorAt(x,z,currentY){
   if(!cathedralExteriorBounds||x<cathedralExteriorBounds.minX||x>cathedralExteriorBounds.maxX||z<cathedralExteriorBounds.minZ||z>cathedralExteriorBounds.maxZ)return null;
@@ -28,8 +29,8 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   cathedralExteriorSurfaces=[];cathedralExteriorRamps=[];cathedralFatalFallZones=[];
   const topY=FLOOR_LEVELS[1],lowerY=FLOOR_LEVELS[0];
   const roomX=exitX-ROOM_WORLD_SIZE/2,roomMaxX=roomX+ROOM_WORLD_SIZE;
-  const wholeRoutePush=ROOM_WORLD_SIZE;
-  const platform={minX:exitX-11,maxX:exitX+11,minZ:exitZ+wholeRoutePush-1,maxZ:exitZ+wholeRoutePush+19};
+  const wholeRoutePush=ROOM_WORLD_SIZE+CATHEDRAL_EXTERIOR_OUTWARD_SHIFT;
+  const platform={minX:exitX-11,maxX:exitX+11,minZ:exitZ+wholeRoutePush-1,maxZ:exitZ+wholeRoutePush+18};
   const firstStair={axis:'z',center:exitX+4,start:exitZ+18+wholeRoutePush,end:exitZ+36+wholeRoutePush,width:4.8,startY:topY,endY:9};
   const landing={minX:firstStair.center-4.2,maxX:firstStair.center+6.2,minZ:firstStair.end-4,maxZ:firstStair.end+4};
   const secondStair={axis:'x',center:landing.maxZ-2.4,start:landing.maxX-0.2,end:landing.maxX+18.5,width:4.8,startY:9,endY:lowerY};
@@ -127,11 +128,20 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   }
   addBox(exitX,topY+10.18,facadeZ,6.5,0.46,1.08,stoneMaterial);
   // Непрерывный каменный настил связывает выход босc-комнаты с выдвинутой площадкой.
-  addSurface(platform.minX,platform.maxX,exitZ-1,platform.minZ+0.15,topY,0.9);
+  addSurface(platform.minX,platform.maxX,exitZ-1,platform.minZ+0.65,topY,0.9);
   // Выдвинутая площадка и лестничный марш перемещены вместе к уже сдвинутому нижнему маршруту.
   addSurface(platform.minX,platform.maxX,platform.minZ,platform.maxZ,topY,0.9);
   // Площадка обозрения: невысокие ограждения оставляют проход к спрятанной лестнице в дальнем углу.
-  addWall(platform.minX+0.2,topY+0.72,(exitZ+platform.maxZ)/2,0.62,1.45,platform.maxZ-exitZ-1.0,stoneMaterial);
+  // Проём в левом борту сохраняет связь с верхним обязательным коридором этапа 2.
+  const leftRailX=platform.minX+0.2,leftRailY=topY+0.72;
+  const leftRailStartZ=exitZ+0.5,leftRailEndZ=platform.maxZ-0.5;
+  const upperRouteCrossingZ=exitZ+ROOM_WORLD_SIZE/2,leftRailOpeningHalf=1.5;
+  const addLeftRailSegment=(startZ,endZ)=>{
+    if(endZ<=startZ)return;
+    addWall(leftRailX,leftRailY,(startZ+endZ)/2,0.62,1.45,endZ-startZ,stoneMaterial);
+  };
+  addLeftRailSegment(leftRailStartZ,upperRouteCrossingZ-leftRailOpeningHalf);
+  addLeftRailSegment(upperRouteCrossingZ+leftRailOpeningHalf,leftRailEndZ);
   addWall(platform.maxX-0.2,topY+0.72,(exitZ+platform.maxZ)/2,0.62,1.45,platform.maxZ-exitZ-1.0,stoneMaterial);
   addWall((platform.minX+exitX+0.8)/2,topY+0.72,platform.maxZ-0.35,exitX+0.8-platform.minX,1.45,0.62,stoneMaterial);
   addWall((exitX+8.0+platform.maxX)/2,topY+0.72,platform.maxZ-0.35,platform.maxX-exitX-8.0,1.45,0.62,stoneMaterial);
@@ -143,7 +153,7 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   // Первый марш идёт вдоль +Z, затем маршрут поворачивает вправо на второй марш вдоль +X.
   addRamp(firstStair);
   addSurface(landing.minX,landing.maxX,landing.minZ,landing.maxZ,9,0.8);
-  const gapMinX=firstStair.center-3.0,gapMaxX=firstStair.center+3.0;
+  const gapMinX=lowerPath.minX+0.39,gapMaxX=lowerPath.maxX-0.39;
   addWall((landing.minX+gapMinX)/2,9+0.72,landing.maxZ-0.32,gapMinX-landing.minX,1.44,0.64,stoneMaterial);
   addWall((gapMaxX+landing.maxX)/2,9+0.72,landing.maxZ-0.32,landing.maxX-gapMaxX,1.44,0.64,stoneMaterial);
   // На внешнем ребре поворота намеренно отсутствует бортик: это единственный смертельный пролом.
@@ -163,10 +173,13 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   addWall(courtyard.maxX-0.18,lowRailY,(courtyard.minZ+courtyard.maxZ)/2,0.42,1.56,courtyard.maxZ-courtyard.minZ,stoneMaterial);
   addWall((courtyard.minX+lowerCenterX-3.4)/2,lowRailY,courtyard.minZ+0.2,lowerCenterX-3.4-courtyard.minX,1.56,0.42,stoneMaterial);
   addWall((lowerCenterX+3.4+courtyard.maxX)/2,lowRailY,courtyard.minZ+0.2,courtyard.maxX-lowerCenterX-3.4,1.56,0.42,stoneMaterial);
-  addWall((courtyard.minX+courtyard.maxX)/2,lowRailY,courtyard.maxZ-0.2,courtyard.maxX-courtyard.minX,1.56,0.42,stoneMaterial);
+  // Каменная арка встроена в дальнюю стену площадки; оставляем проём по её внутренней ширине.
+  const archX=lowerCenterX,archZ=courtyard.maxZ-0.9,span=courtyard.maxX-courtyard.minX,innerSpan=9.4;
+  const archOpeningMinX=archX-innerSpan/2,archOpeningMaxX=archX+innerSpan/2;
+  addWall((courtyard.minX+archOpeningMinX)/2,lowRailY,archZ,archOpeningMinX-courtyard.minX,1.56,0.42,stoneMaterial);
+  addWall((archOpeningMaxX+courtyard.maxX)/2,lowRailY,archZ,courtyard.maxX-archOpeningMaxX,1.56,0.42,stoneMaterial);
 
-  // Проходимая каменная арка поперёк нижней тропы.
-  const archX=lowerCenterX,archZ=secondStair.center+21.0+lowerLocationPush,span=13.2,innerSpan=9.4;
+  // Проходимая каменная арка завершает маршрут, не перекрывая оставленный проём.
   addWall(archX-span/2+0.75,lowerY+3.1,archZ,1.5,6.2,1.8,darkStoneMaterial);
   addWall(archX+span/2-0.75,lowerY+3.1,archZ,1.5,6.2,1.8,darkStoneMaterial);
   const archShape=new THREE.Shape();
@@ -216,4 +229,5 @@ function buildCathedralExteriorRoute(exitX,exitZ){
 
   mergeCathedralRouteSurfaces(root);
   scene.add(root);envObjects.push({mesh:root});
+  return {bossSpawn:{x:lowerCenterX,z:(courtyard.minZ+courtyard.maxZ)/2,y:lowerY,rotationY:Math.PI}};
 }
