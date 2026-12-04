@@ -433,9 +433,52 @@ function buildGothicRoomArchitecture(floorRooms,locationIndex,stairSpecs,elevato
 }
 
 function applyUnifiedCathedralSurfaces(){
-  const t=createSurfaceTextures();
-  const apply=(mesh,type)=>{if(!mesh||!mesh.material)return;const ms=Array.isArray(mesh.material)?mesh.material:[mesh.material];ms.forEach(m=>{if(!m||((m.name||'').toLowerCase().includes('glass')))return;m.color.setHex(0xffffff);m.map=type==='floor'?t.floor:t.wall;m.normalMap=type==='floor'?t.floorNormal:t.wallNormal;m.roughnessMap=type==='floor'?t.floorRoughness:t.wallRoughness;m.normalScale=new THREE.Vector2(.62,.62);m.roughness=.92;m.metalness=.02;m.needsUpdate=true;});};
-  floorMeshes.forEach(m=>apply(m,'floor')); wallMeshes.forEach(m=>apply(m,'wall'));
+  const yharnamSurfacePass=currentLocation===0;
+  const t=yharnamSurfacePass?null:createSurfaceTextures();
+  const chapelMaps=yharnamSurfacePass?getChapelTextureAssets():null;
+  const apply=(mesh,type)=>{
+    if(!mesh||!mesh.material)return;
+    const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    materials.forEach(material=>{
+      if(!material||((material.name||'').toLowerCase().includes('glass')))return;
+      material.color.setHex(0xffffff);
+      if(yharnamSurfacePass){
+        material.map=type==='floor'?chapelMaps.floor:chapelMaps.wall;
+        material.normalMap=null;material.bumpMap=null;material.roughnessMap=null;material.metalnessMap=null;
+        material.roughness=0.94;material.metalness=0;
+      }else{
+        material.map=type==='floor'?t.floor:t.wall;
+        material.normalMap=type==='floor'?t.floorNormal:t.wallNormal;
+        material.roughnessMap=type==='floor'?t.floorRoughness:t.wallRoughness;
+        material.normalScale=new THREE.Vector2(.62,.62);material.roughness=.92;material.metalness=.02;
+      }
+      material.needsUpdate=true;
+    });
+  };
+  floorMeshes.forEach(mesh=>{
+    apply(mesh,'floor');
+    if(yharnamSurfacePass){
+      const positions=mesh.geometry&&mesh.geometry.attributes.position,uv=mesh.geometry&&mesh.geometry.attributes.uv;
+      if(positions&&uv){
+        for(let i=0;i<positions.count;i++){
+          const worldX=mesh.position.x+positions.getX(i),worldZ=mesh.position.z-positions.getY(i);
+          uv.setXY(i,(worldX-stageBounds.minX)/ROOM_WORLD_SIZE,(stageBounds.minZ+ROOM_WORLD_SIZE-worldZ)/ROOM_WORLD_SIZE);
+        }
+        uv.needsUpdate=true;
+      }
+      mesh.castShadow=false;mesh.receiveShadow=false;
+    }
+  });
+  wallMeshes.forEach(mesh=>{
+    apply(mesh,'wall');
+    if(yharnamSurfacePass){
+      const isStartingChapelWall=mesh.userData&&mesh.userData.isRoomBatch
+        &&Math.abs(mesh.userData.minX-stageBounds.minX)<0.01
+        &&Math.abs(mesh.userData.minZ-stageBounds.minZ)<0.01
+        &&Math.abs(mesh.userData.floorY-FLOOR_LEVELS[0])<0.01;
+      if(!isStartingChapelWall){mesh.castShadow=false;mesh.receiveShadow=false;}
+    }
+  });
 }
 
 let cathedralSliceLoadToken=0;
