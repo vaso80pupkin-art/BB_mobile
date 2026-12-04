@@ -40,13 +40,8 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   cathedralExteriorBounds={minX:exitX-14,maxX:courtyard.maxX,minZ:exitZ-2,maxZ:courtyard.maxZ};
 
   const root=new THREE.Group();
-  const textures=createSurfaceTextures();
-  const tileMap=textures.floor.clone(),tileNormal=textures.floorNormal.clone(),tileRough=textures.floorRoughness.clone();
-  [tileMap,tileNormal,tileRough].forEach(map=>{map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(4.5,4.5);map.needsUpdate=true;});
-  const floorMaterial=new THREE.MeshStandardMaterial({color:0xb8b6b4,map:tileMap,normalMap:tileNormal,roughnessMap:tileRough,normalScale:new THREE.Vector2(0.72,0.72),roughness:0.76,metalness:0.12});
-  const stoneMaterial=new THREE.MeshStandardMaterial({color:0x88878a,map:textures.wall,normalMap:textures.wallNormal,roughnessMap:textures.wallRoughness,normalScale:new THREE.Vector2(0.7,0.7),roughness:0.93,metalness:0.03});
-  const darkStoneMaterial=new THREE.MeshStandardMaterial({color:0x45464d,map:textures.wall,normalMap:textures.wallNormal,roughness:0.97,metalness:0.04});
-  const wornStoneMaterial=new THREE.MeshStandardMaterial({color:0x68656a,map:textures.wall,normalMap:textures.wallNormal,roughness:0.94,metalness:0.02});
+  const cathedralPbr=getCathedralPbrMaterials(),wallMaterial=cathedralPbr.wall,floorMaterial=cathedralPbr.floor;
+  const stoneMaterial=wallMaterial,darkStoneMaterial=wallMaterial,wornStoneMaterial=wallMaterial;
   const mossMaterial=new THREE.MeshStandardMaterial({color:0x38483d,roughness:0.98,metalness:0.01});
   const waterMaterial=new THREE.MeshStandardMaterial({color:0x495760,roughness:0.17,metalness:0.2,transparent:true,opacity:0.72,depthWrite:false});
   const ironMaterial=new THREE.MeshStandardMaterial({color:0x292c30,roughness:0.7,metalness:0.72});
@@ -54,7 +49,20 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   const boneMaterial=new THREE.MeshStandardMaterial({color:0xb4a78e,roughness:0.96});
   const boxGeometry=new THREE.BoxGeometry(1,1,1);
   const addBox=(x,y,z,w,h,d,material=stoneMaterial,cast=true)=>{
-    const mesh=new THREE.Mesh(boxGeometry,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.castShadow=cast;mesh.receiveShadow=true;root.add(mesh);return mesh;
+    let geometry=boxGeometry;
+    const cathedralSurface=material===wallMaterial||material===floorMaterial;
+    if(cathedralSurface){
+      geometry=boxGeometry.clone();const uv=geometry.attributes.uv,normals=geometry.attributes.normal;
+      for(let i=0;i<uv.count;i++){
+        const nx=Math.abs(normals.getX(i)),ny=Math.abs(normals.getY(i));
+        if(nx>.5){uv.setXY(i,uv.getX(i)*d/4.5,uv.getY(i)*h/4.5);}
+        else if(ny>.5){uv.setXY(i,uv.getX(i)*w/4.5,uv.getY(i)*d/4.5);}
+        else{uv.setXY(i,uv.getX(i)*w/4.5,uv.getY(i)*h/4.5);}
+      }
+      uv.needsUpdate=true;
+    }
+    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
+    mesh.castShadow=cathedralSurface?false:cast;mesh.receiveShadow=cathedralSurface?material===floorMaterial:true;root.add(mesh);return mesh;
   };
   const addCollider=(minX,maxX,minY,maxY,minZ,maxZ)=>wallColliders.push({minX,maxX,minY,maxY,minZ,maxZ,cx:(minX+maxX)/2,cy:(minY+maxY)/2,cz:(minZ+maxZ)/2,w:maxX-minX,h:maxY-minY,d:maxZ-minZ,floorY:minY});
   const addWall=(x,y,z,w,h,d,material=stoneMaterial)=>{
@@ -73,9 +81,8 @@ function buildCathedralExteriorRoute(exitX,exitZ){
       const t=(i+1)/count,y=ramp.startY+(ramp.endY-ramp.startY)*t;
       const along=ramp.start+(i+0.5)*tread;
       const mesh=addBox(ramp.axis==='x'?along:ramp.center,y-0.16,ramp.axis==='x'?ramp.center:along,
-        ramp.axis==='x'?tread-0.06:ramp.width,0.32,ramp.axis==='x'?ramp.width:tread-0.06,
-        i%4===0?wornStoneMaterial:stoneMaterial);
-      mesh.castShadow=true;
+        ramp.axis==='x'?tread-0.06:ramp.width,0.32,ramp.axis==='x'?ramp.width:tread-0.06,floorMaterial);
+      mesh.castShadow=false;mesh.receiveShadow=true;
     }
     const half=0.34,railHeight=2.35;
     for(const side of [-1,1]){
@@ -207,5 +214,6 @@ function buildCathedralExteriorRoute(exitX,exitZ){
     const bone=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,1.15,6),boneMaterial);bone.position.set(lowerCenterX-6+i*0.55,lowerY+0.2,courtyard.minZ+4+(i%2)*0.5);bone.rotation.z=0.18*i;bone.rotation.x=Math.PI/2;root.add(bone);
   }
 
+  mergeCathedralRouteSurfaces(root);
   scene.add(root);envObjects.push({mesh:root});
 }

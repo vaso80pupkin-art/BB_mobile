@@ -37,6 +37,18 @@ function updateAltarFire(time){
   if(altarFireLight){const flicker=0.92+Math.sin(time*8.2)*0.08+Math.sin(time*15.3+0.7)*0.045;altarFireLight.intensity=1.8*flicker;altarFireLight.position.y=altarFireLight.userData.baseY+Math.sin(time*6.5)*0.025;}
 }
 
+function splitSurfaceRegionAroundRect(region,bounds){
+  const x0=Math.max(region.x0,bounds.minX),x1=Math.min(region.x1,bounds.maxX),z0=Math.max(region.z0,bounds.minZ),z1=Math.min(region.z1,bounds.maxZ);
+  if(x0>=x1||z0>=z1)return [region];
+  const pieces=[];
+  if(z0>region.z0)pieces.push({x0:region.x0,x1:region.x1,z0:region.z0,z1:z0});
+  if(z1<region.z1)pieces.push({x0:region.x0,x1:region.x1,z0:z1,z1:region.z1});
+  if(x0>region.x0)pieces.push({x0:region.x0,x1,z0,z1});
+  if(x1<region.x1)pieces.push({x0:x1,x1:region.x1,z0,z1});
+  pieces.push({x0,x1,z0,z1,preserveCathedralEntry:true});
+  return pieces;
+}
+
 function createCobblestoneFloor(width,ox,oz,depth=width,levelY=0,holes=[],ceiling=false,segmentSpacing=3){
   if(!scene) return;
   const surfaces=createSurfaceTextures();
@@ -57,7 +69,12 @@ function createCobblestoneFloor(width,ox,oz,depth=width,levelY=0,holes=[],ceilin
     });
     regions=next;
   });
-  regions.forEach(r=>addCobblePatch(r.x1-r.x0,r.z1-r.z0,(r.x0+r.x1)/2,(r.z0+r.z1)/2,levelY,ceiling,segmentSpacing));
+  const preserveStartRoom=currentLocation===1&&((!ceiling&&Math.abs(levelY-FLOOR_LEVELS[0])<0.01)||(ceiling&&Math.abs(levelY-15.5)<0.01));
+  if(preserveStartRoom){
+    const startBounds={minX:stageBounds.minX,maxX:stageBounds.minX+ROOM_WORLD_SIZE,minZ:stageBounds.minZ,maxZ:stageBounds.minZ+ROOM_WORLD_SIZE};
+    regions=regions.flatMap(region=>splitSurfaceRegionAroundRect(region,startBounds));
+  }
+  regions.forEach(r=>addCobblePatch(r.x1-r.x0,r.z1-r.z0,(r.x0+r.x1)/2,(r.z0+r.z1)/2,levelY,ceiling,segmentSpacing,r.preserveCathedralEntry?{preserveCathedralEntry:true}:null));
 }
 
 let roomWallUnitGeometry=null;
@@ -90,7 +107,7 @@ function addRoomWallBatch(boxes,roomBounds,floorY,locationIndex=currentLocation)
   scene.add(mesh); wallMeshes.push(mesh); wallColliders.push(...boxes);
 }
 
-function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone'){
+function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',options={}){
   const rise=upperY-lowerY, count=Math.ceil(run/1.05), tread=run/count, stepRise=rise/count;
   const group=new THREE.Group();
   const isStone=style==='stone',isRope=style==='rope';
@@ -127,8 +144,10 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone'){
       wallColliders.push({minX:railX-railHalfWidth,maxX:railX+railHalfWidth,minY:lowerY,maxY:upperY+1.4,minZ:z-0.2,maxZ:z+run+0.2,cx:railX,cy:(lowerY+upperY)/2,cz:z+run/2,w:railHalfWidth*2,h:upperY-lowerY+1.4,d:run+0.4,floorY:lowerY,stairGuard:true,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run});
     }
   }
+  addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope);
   addStairSideFence(group,width,lowerY,upperY,run,fenceMaterial);
-  addStairLandingSideFence(group,x,z,width,upperY,run,fenceMaterial);
+  if(options.upperPassageFenceLength>0)addStairUpperPassageFence(x,z+run,width,upperY,options.upperPassageFenceLength);
+  else addStairLandingSideFence(group,x,z,width,upperY,run,fenceMaterial);
   group.position.set(x,0,z);scene.add(group);envObjects.push({mesh:group});
   stairs.push({x,z,lowerY,upperY,run,width,style});
   return {x0:x-width/2-0.65,x1:x+width/2+0.65,z0:z-0.8,z1:z+run+0.8};
@@ -137,12 +156,63 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone'){
 function registerGeneratedDungeonStaircase(stair){
   const {x,z,lower_y:lowerY,upper_y:upperY,run,width}=stair;
   stairs.push({x,z,lowerY,upperY,run,width,style:'stone'});
+  addStairBodyColliders(x,z,lowerY,upperY,run,width,false);
   for(const side of [-1,1]){
     const railX=x+side*(width/2+0.25),halfWidth=0.225;
     wallColliders.push({minX:railX-halfWidth,maxX:railX+halfWidth,minY:lowerY,maxY:upperY,
       minZ:z-0.2,maxZ:z+run+0.2,cx:railX,cy:(lowerY+upperY)/2,cz:z+run/2,
       w:halfWidth*2,h:upperY-lowerY,d:run+0.4,floorY:lowerY,stairGuard:true,
       stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run});
+  }
+}
+
+function addStairBodyCollider(cx,cy,cz,width,height,depth,stairData={},rotationY=0){
+  const cos=Math.abs(Math.cos(rotationY)),sin=Math.abs(Math.sin(rotationY));
+  const halfX=(width*cos+depth*sin)/2,halfZ=(width*sin+depth*cos)/2;
+  wallColliders.push({minX:cx-halfX,maxX:cx+halfX,minY:cy-height/2,maxY:cy+height/2,minZ:cz-halfZ,maxZ:cz+halfZ,
+    cx,cy,cz,w:width,h:height,d:depth,rotationY,...stairData,stairStepBody:true});
+}
+
+function addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope=false){
+  const rise=upperY-lowerY;
+  if(isRope){
+    const rungCount=Math.max(1,Math.floor(run/1.15));
+    for(let i=0;i<=rungCount;i++){
+      const t=i/rungCount,cy=lowerY+t*rise,cz=z+t*run;
+      addStairBodyCollider(x,cy,cz,width,0.24,0.24,{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:cy+0.12});
+    }
+    return;
+  }
+  const count=Math.ceil(run/1.05),tread=run/count,stepRise=rise/count;
+  for(let i=0;i<count;i++){
+    const treadY=lowerY+(i+1)*stepRise-0.1,treadZ=z+(i+0.5)*tread;
+    addStairBodyCollider(x,treadY,treadZ,width,0.2,Math.max(0.45,tread-0.08),
+      {stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:treadY+0.1});
+    const riserHeight=Math.max(0.2,stepRise-0.16),riserY=lowerY+(i+0.5)*stepRise,riserZ=z+i*tread;
+    addStairBodyCollider(x,riserY,riserZ,width,riserHeight,0.15,
+      {stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:riserY+riserHeight/2});
+  }
+}
+
+function addStairUpperPassageFence(x,startZ,width,upperY,length){
+  const group=new THREE.Group(),material=new THREE.MeshStandardMaterial({color:0x4b5860,roughness:0.48,metalness:0.78});
+  const postHeight=2.4,sideOffset=width/2+0.14,postCount=Math.max(2,Math.ceil(length/3.5));
+  const postGeometry=new THREE.BoxGeometry(0.2,postHeight,0.2),posts=new THREE.InstancedMesh(postGeometry,material,(postCount+1)*2),marker=new THREE.Object3D();
+  let postIndex=0;
+  for(const side of [-1,1])for(let i=0;i<=postCount;i++){
+    const t=i/postCount;marker.position.set(side*sideOffset,upperY+postHeight/2,t*length);marker.rotation.set(0,0,0);marker.scale.set(1,1,1);marker.updateMatrix();posts.setMatrixAt(postIndex++,marker.matrix);
+  }
+  posts.instanceMatrix.needsUpdate=true;posts.name='stair-upper-metal-passage-fence-posts';posts.castShadow=true;posts.receiveShadow=true;posts.frustumCulled=false;group.add(posts);
+  const railGeometry=new THREE.BoxGeometry(0.14,0.14,length),rails=new THREE.InstancedMesh(railGeometry,material,4);let railIndex=0;
+  for(const side of [-1,1])for(const height of [upperY+postHeight*0.48,upperY+postHeight*0.96]){
+    marker.position.set(side*sideOffset,height,length/2);marker.rotation.set(0,0,0);marker.scale.set(1,1,1);marker.updateMatrix();rails.setMatrixAt(railIndex++,marker.matrix);
+  }
+  rails.instanceMatrix.needsUpdate=true;rails.name='stair-upper-metal-passage-fence-rails';rails.castShadow=true;rails.receiveShadow=true;rails.frustumCulled=false;group.add(rails);
+  group.position.set(x,0,startZ);scene.add(group);envObjects.push({mesh:group});
+  for(const side of [-1,1]){
+    const railX=x+side*sideOffset,halfWidth=0.14;
+    wallColliders.push({minX:railX-halfWidth,maxX:railX+halfWidth,minY:upperY,maxY:upperY+postHeight,minZ:startZ,maxZ:startZ+length,
+      cx:railX,cy:upperY+postHeight/2,cz:startZ+length/2,w:halfWidth*2,h:postHeight,d:length,floorY:upperY,stairUpperPassageFence:true});
   }
 }
 
@@ -1314,9 +1384,11 @@ function addMountainSpiralStair(x,z,lowerY=-8,upperY=0){
     const t=(i+1)/steps,angle=-Math.PI/2+t*Math.PI*3,y=lowerY+(upperY-lowerY)*t;
     const px=x+Math.cos(angle)*radius,pz=z+Math.sin(angle)*radius;
     const tread=new THREE.Mesh(treadGeometry,stone);tread.position.set(px,y-0.1,pz);tread.rotation.y=-angle;tread.castShadow=true;tread.receiveShadow=true;group.add(tread);
-    mountainWalkableSurfaces.push({minX:px-1.05,maxX:px+1.05,minZ:pz-0.85,maxZ:pz+0.85,y});
+    addStairBodyCollider(px,y-0.1,pz,1.9,0.2,1.45,{stairStepTopY:y,spiralStairBody:true},-angle);
+    mountainWalkableSurfaces.push({minX:px-1.05,maxX:px+1.05,minZ:pz-0.85,maxZ:pz+0.85,y,spiralStairSurface:true});
   }
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.58,8.4,10),stone);pole.position.set(x,-3.8,z);pole.castShadow=true;group.add(pole);
+  wallColliders.push({minX:x-0.58,maxX:x+0.58,minY:lowerY,maxY:upperY,minZ:z-0.58,maxZ:z+0.58,cx:x,cy:(lowerY+upperY)/2,cz:z,w:1.16,h:upperY-lowerY,d:1.16,floorY:lowerY,stairCylinderRadius:0.58});
   scene.add(group);envObjects.push({mesh:group});
 }
 
@@ -1717,12 +1789,20 @@ function getCameraSafePosition(target,desired,out=new THREE.Vector3()){
     for(let i=0;i<floorMeshes.length;i++){
       const ceiling=floorMeshes[i];
       if(!ceiling.userData?.isCeiling)continue;
-      const t=(ceiling.position.y-target.y)/dy;
+      const ceilingY=ceiling.userData?.surfaceY??ceiling.position.y;
+      const t=(ceilingY-target.y)/dy;
       if(t<=1e-4||t>=1)continue;
       const x=target.x+(desired.x-target.x)*t,z=target.z+(desired.z-target.z)*t;
-      const width=ceiling.geometry?.parameters?.width||0,depth=ceiling.geometry?.parameters?.height||0;
-      if(Math.abs(x-ceiling.position.x)>width/2+CAMERA_COLLISION_PADDING||Math.abs(z-ceiling.position.z)>depth/2+CAMERA_COLLISION_PADDING)continue;
-      const safeY=ceiling.position.y+(dy>0?-CAMERA_COLLISION_PADDING:CAMERA_COLLISION_PADDING);
+      const bounds=ceiling.userData?.bounds;
+      const regions=ceiling.userData?.surfaceRegions|| (bounds?[bounds]:null);
+      if(regions){
+        const intersectsSurface=regions.some(region=>x>=region.minX-CAMERA_COLLISION_PADDING&&x<=region.maxX+CAMERA_COLLISION_PADDING&&z>=region.minZ-CAMERA_COLLISION_PADDING&&z<=region.maxZ+CAMERA_COLLISION_PADDING);
+        if(!intersectsSurface)continue;
+      }else{
+        const width=ceiling.geometry?.parameters?.width||0,depth=ceiling.geometry?.parameters?.height||0;
+        if(Math.abs(x-ceiling.position.x)>width/2+CAMERA_COLLISION_PADDING||Math.abs(z-ceiling.position.z)>depth/2+CAMERA_COLLISION_PADDING)continue;
+      }
+      const safeY=ceilingY+(dy>0?-CAMERA_COLLISION_PADDING:CAMERA_COLLISION_PADDING);
       const safeT=(safeY-target.y)/dy;
       if(safeT>0)safeDistance=Math.min(safeDistance,safeT*distance);
     }
@@ -1741,6 +1821,7 @@ function updateWallTransparency(){
   const mountainStage=currentLocation===2;
   wallMeshes.forEach(wall => {
     if(wall.isDeco) return;
+    if(currentLocation===1&&cathedralPbrMaterials&&wall.material===cathedralPbrMaterials.wall)return;
     let target = 1.0;
     const candidates=wall.userData.colliders||[wall.userData];
     for(const box of candidates){
@@ -1836,6 +1917,7 @@ function clearWorld(){
   removeObject(waystone);
   removeObject(bloodStainMesh);
   bloodStainMesh = null;
+  if(typeof releaseCathedralPbrSurfaceResources==='function')releaseCathedralPbrSurfaceResources();
   enemies = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; lanterns = []; envObjects = [];
   bloodParticles=[];dustMotes = []; ambientCreatures=[]; attackTrails = []; parryIndicators = []; toolProjectiles = [];
   mountainWalkableSurfaces=[];mountainFallZones=[];mountainFloorVoids=[];

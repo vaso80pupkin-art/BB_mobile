@@ -328,6 +328,32 @@ function rebuildWallCollisionGrid(){
   }
   wallCollisionGrid=grid;
 }
+function canTraverseStairBody(w,nx,nz,entityY){
+  if(!w.stairStepBody)return false;
+  if(w.spiralStairBody){
+    return mountainWalkableSurfaces.some(surface=>surface.spiralStairSurface&&nx>=surface.minX&&nx<=surface.maxX&&nz>=surface.minZ&&nz<=surface.maxZ&&
+      surface.y<=entityY+0.6&&surface.y>=entityY-1.35);
+  }
+  if(w.stairRun>0){
+    if(Math.abs(nx-w.stairX)>w.stairWidth/2+0.8)return false;
+    const along=nz-w.stairZ;
+    if(along< -0.8||along>w.stairRun+0.8)return false;
+    const t=Math.max(0,Math.min(1,along/w.stairRun));
+    const surface=w.stairLowerY+(w.stairUpperY-w.stairLowerY)*t;
+    return surface<=entityY+0.6&&surface>=entityY-1.35;
+  }
+  if(w.spiralStairBody&&Number.isFinite(w.stairStepTopY)){
+    return w.stairStepTopY<=entityY+0.6&&w.stairStepTopY>=entityY-1.35;
+  }
+  return false;
+}
+function circleIntersectsRotatedStairBox(nx,nz,radius,wall){
+  const angle=wall.rotationY||0,cos=Math.cos(angle),sin=Math.sin(angle),dx=nx-wall.cx,dz=nz-wall.cz;
+  const localX=dx*cos-dz*sin,localZ=dx*sin+dz*cos;
+  const closestX=Math.max(-wall.w/2,Math.min(wall.w/2,localX)),closestZ=Math.max(-wall.d/2,Math.min(wall.d/2,localZ));
+  const offX=localX-closestX,offZ=localZ-closestZ;
+  return offX*offX+offZ*offZ<radius*radius;
+}
 function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeight=2.2){
   const candidates=wallCollisionCandidates;
   candidates.clear();
@@ -339,13 +365,19 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
       }
   } else wallColliders.forEach(w=>candidates.add(w));
   for(const w of candidates){
+    if(canTraverseStairBody(w,nx,nz,entityY))continue;
     if(entityY+bodyHeight<w.minY || entityY>w.maxY) continue;
     if(w.stairGuard&&w.stairRun>0){
       const along=Math.max(0,Math.min(1,(nz-w.stairZ)/w.stairRun));
       const stairSurface=w.stairLowerY+(w.stairUpperY-w.stairLowerY)*along;
       if(entityY+bodyHeight<stairSurface-0.35) continue;
     }
-    if(nx+radius>w.minX && nx-radius<w.maxX && nz+radius>w.minZ && nz-radius<w.maxZ){candidates.clear();return true;}
+    const intersects=w.stairCylinderRadius
+      ?Math.hypot(nx-w.cx,nz-w.cz)<radius+w.stairCylinderRadius
+      :w.stairStepBody&&w.rotationY
+        ?circleIntersectsRotatedStairBox(nx,nz,radius,w)
+        :nx+radius>w.minX&&nx-radius<w.maxX&&nz+radius>w.minZ&&nz-radius<w.maxZ;
+    if(intersects){candidates.clear();return true;}
   }
   candidates.clear();
   return false;
