@@ -686,3 +686,15 @@ html.desktop-input-available #lanternPrompt.show::after,html.desktop-input-avail
 @media (pointer:coarse) and (orientation:landscape) and (max-width:1200px) and (max-height:260px){
   #lanternPrompt{bottom:calc(100dvh - 95px)}
 }
+
+/* Настройки: короткие шкалы и свободные боковые поля для вертикального свайпа. */
+#settingsMenu .settings-panel{
+  overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:#8a7345 rgba(8,4,2,.65);
+}
+#settingsMenu .settings-panel:not(.dev-editor-expanded){padding-inline:clamp(24px,5vw,40px)}
+#settingsMenu .settings-row input[type=range]{
+  display:block;width:75%;max-width:400px;margin:12px auto;
+  touch-action:pan-x;
+}
