@@ -6,9 +6,34 @@ const vm = require('node:vm');
 
 const projectRoot = path.resolve(__dirname, '..');
 const tutorialSource = fs.readFileSync(path.join(projectRoot, 'js/tutorial.js'), 'utf8');
+const COMPLETION_KEY = 'bb_tutorial_completed_v1';
+const ACTIONS = ['move', 'camera', 'attack', 'health', 'heal', 'map', 'lockon'];
 
 function makeRect(left, top, width, height) {
   return { left, top, width, height, right: left + width, bottom: top + height };
+}
+
+function makeStyle(element) {
+  const values = {};
+  return new Proxy(values, {
+    set(target, property, value) {
+      target[property] = String(value);
+      if (property === 'cssText') {
+        for (const declaration of String(value).split(';')) {
+          const separator = declaration.indexOf(':');
+          if (separator < 0) continue;
+          const name = declaration.slice(0, separator).trim();
+          const cssValue = declaration.slice(separator + 1).trim();
+          if (name) target[name] = cssValue;
+        }
+      }
+      element.ownerDocument.queueMutation(element);
+      return true;
+    },
+    get(target, property) {
+      return target[property];
+    },
+  });
 }
 
 class FakeElement {
@@ -17,13 +42,34 @@ class FakeElement {
     this.tagName = tagName.toUpperCase();
     this.id = id;
     this.parentNode = null;
+    this.parentElement = null;
     this.children = [];
     this.listeners = new Map();
     this.classes = new Set();
     this.attributes = new Map();
-    this.style = {};
-    this.hidden = false;
-    this.disabled = false;
+    this.style = makeStyle(this);
+    this._hidden = false;
+    this._disabled = false;
+    Object.defineProperties(this, {
+      hidden: {
+        enumerable: true,
+        get: () => this._hidden,
+        set: (value) => {
+          const next = !!value;
+          if (next !== this._hidden) this.ownerDocument.queueMutation(this);
+          this._hidden = next;
+        },
+      },
+      disabled: {
+        enumerable: true,
+        get: () => this._disabled,
+        set: (value) => {
+          const next = !!value;
+          if (next !== this._disabled) this.ownerDocument.queueMutation(this);
+          this._disabled = next;
+        },
+      },
+    });
     this.textContent = '';
     this.rect = makeRect(0, 0, 0, 0);
     this._innerHTML = '';
@@ -45,6 +91,12 @@ class FakeElement {
         if (changed) this.ownerDocument.queueMutation(this);
       },
       contains: (name) => this.classes.has(name),
+      toggle: (name, force) => {
+        const shouldHave = force === undefined ? !this.classes.has(name) : !!force;
+        if (shouldHave) this.classList.add(name);
+        else this.classList.remove(name);
+        return shouldHave;
+      },
     };
   }
 
@@ -69,20 +121,41 @@ class FakeElement {
   }
 
   setAttribute(name, value) {
-    this.attributes.set(name, String(value));
+    const stringValue = String(value);
+    this.attributes.set(name, stringValue);
     if (name === 'id') {
-      this.id = String(value);
+      this.id = stringValue;
       this.ownerDocument.index(this);
     }
     if (name === 'class') {
-      this.classes = new Set(String(value).split(/\s+/).filter(Boolean));
+      this.classes = new Set(stringValue.split(/\s+/).filter(Boolean));
     }
+    if (name === 'hidden') this._hidden = true;
+    if (name === 'disabled') this._disabled = true;
+    if (name === 'style') this.style.cssText = stringValue;
+    this.ownerDocument.queueMutation(this);
+  }
+
+  getAttribute(name) {
+    if (name === 'hidden' && this.hidden) return '';
+    if (name === 'disabled' && this.disabled) return '';
+    return this.attributes.has(name) ? this.attributes.get(name) : null;
+  }
+
+  removeAttribute(name) {
+    this.attributes.delete(name);
+    if (name === 'hidden') this._hidden = false;
+    if (name === 'disabled') this._disabled = false;
+    if (name === 'class') this.classes.clear();
+    this.ownerDocument.queueMutation(this);
   }
 
   appendChild(child) {
     child.parentNode = this;
+    child.parentElement = this;
     this.children.push(child);
     this.ownerDocument.indexTree(child);
+    this.ownerDocument.queueMutation(this);
     return child;
   }
 
@@ -118,9 +191,16 @@ class FakeElement {
   }
 
   matches(selector) {
-    if (selector.startsWith('#')) return this.id === selector.slice(1);
-    if (selector.startsWith('.')) return this.classes.has(selector.slice(1));
-    return this.tagName.toLowerCase() === selector.toLowerCase();
+    const simple = selector.trim();
+    if (simple === ':disabled') return this.disabled;
+    if (simple === ':not(:disabled)') return !this.disabled;
+    if (simple.startsWith('#')) return this.id === simple.slice(1);
+    if (simple.startsWith('.')) return this.classes.has(simple.slice(1));
+    if (simple.startsWith('[') && simple.endsWith(']')) {
+      const attribute = simple.slice(1, -1).split('=')[0].trim();
+      return this.getAttribute(attribute) !== null;
+    }
+    return this.tagName.toLowerCase() === simple.toLowerCase();
   }
 
   closest(selector) {
@@ -130,6 +210,11 @@ class FakeElement {
       node = node.parentNode;
     }
     return null;
+  }
+
+  contains(node) {
+    if (node === this) return true;
+    return this.children.some((child) => child.contains(node));
   }
 
   querySelector(selector) {
@@ -156,8 +241,13 @@ class FakeDocument {
     this.indexed = new Map();
     this.listeners = new Map();
     this.mutationQueue = [];
+    this._observers = new Set();
+    this.documentElement = new FakeElement(this, 'html');
     this.head = new FakeElement(this, 'head');
     this.body = new FakeElement(this, 'body');
+    this.documentElement.appendChild(this.head);
+    this.documentElement.appendChild(this.body);
+    this.elementFromPointOverride = null;
   }
 
   createElement(tagName) {
@@ -182,11 +272,17 @@ class FakeDocument {
     if (selector === '#desktopControlsHint .desktop-hint-line:nth-child(2)') {
       return this.getElementById('desktopHint');
     }
-    return this.body.querySelector(selector) || this.head.querySelector(selector);
+    if (selector.startsWith('#')) return this.getElementById(selector.slice(1));
+    return this.body.querySelector(selector) || this.head.querySelector(selector) ||
+      [...this.indexed.values()].find((element) => element.matches(selector)) || null;
   }
 
   querySelectorAll(selector) {
-    return [...this.body.querySelectorAll(selector), ...this.head.querySelectorAll(selector)];
+    const result = [...this.body.querySelectorAll(selector), ...this.head.querySelectorAll(selector)];
+    for (const element of this.indexed.values()) {
+      if (!result.includes(element) && element.matches(selector)) result.push(element);
+    }
+    return result;
   }
 
   addEventListener(type, callback) {
@@ -210,9 +306,38 @@ class FakeDocument {
   }
 
   queueMutation(target) {
-    for (const observer of target._observers) {
-      this.mutationQueue.push(() => observer.callback([{ target, type: 'attributes' }], observer));
+    const notified = new Set();
+    let node = target;
+    while (node) {
+      for (const observer of node._observers || []) {
+        if (node === observer.target || observer.options?.subtree) {
+          if (notified.has(observer)) continue;
+          notified.add(observer);
+          this.mutationQueue.push(() => observer.callback([{ target, type: 'attributes' }], observer));
+        }
+      }
+      node = node.parentNode;
     }
+    for (const observer of this._observers) {
+      if (observer.target === this || observer.options?.subtree) {
+        if (notified.has(observer)) continue;
+        notified.add(observer);
+        this.mutationQueue.push(() => observer.callback([{ target, type: 'attributes' }], observer));
+      }
+    }
+  }
+
+  elementFromPoint(x, y) {
+    if (typeof this.elementFromPointOverride === 'function') {
+      return this.elementFromPointOverride(x, y);
+    }
+    if (x < 0 || y < 0 || x > (this.viewportWidth ?? Infinity) || y > (this.viewportHeight ?? Infinity)) return null;
+    const button = this.getElementById('btnLockOn');
+    if (!button || !isElementVisible(button)) return null;
+    const rect = button.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
+    return button;
   }
 
   flushMutations() {
@@ -224,15 +349,18 @@ class FakeMutationObserver {
   constructor(callback) {
     this.callback = callback;
     this.target = null;
+    this.options = {};
   }
 
-  observe(target) {
+  observe(target, options = {}) {
     this.target = target;
+    this.options = options;
+    if (!target._observers) target._observers = new Set();
     target._observers.add(this);
   }
 
   disconnect() {
-    if (this.target) this.target._observers.delete(this);
+    if (this.target?._observers) this.target._observers.delete(this);
     this.target = null;
   }
 }
@@ -285,8 +413,46 @@ function makeClock() {
   };
 }
 
-function createHarness({ mobile = false, target = null } = {}) {
+function isElementVisible(element) {
+  let node = element;
+  while (node) {
+    const style = node.style || {};
+    const display = style.display;
+    const visibility = style.visibility;
+    const opacity = style.opacity;
+    const pointerEvents = style.pointerEvents;
+    if (node.hidden || node.classes?.has('hidden') || node.classes?.has('is-hidden') ||
+      node.classes?.has('d-none') || display === 'none' || visibility === 'hidden' ||
+      opacity !== undefined && Number.parseFloat(opacity) <= 0 || pointerEvents === 'none') return false;
+    node = node.parentNode;
+  }
+  return true;
+}
+
+function computedStyleFor(element) {
+  const display = element.id === 'tutorialOverlay'
+    ? (element.classes.has('active') ? 'block' : 'none')
+    : (element.hidden || element.classes.has('hidden') || element.classes.has('is-hidden') ||
+      element.classes.has('d-none') ? 'none' : (element.style.display || 'block'));
+  return {
+    display,
+    visibility: element.style.visibility || 'visible',
+    opacity: element.style.opacity === undefined ? (element.id === 'tutorialOverlay' && !element.classes.has('active') ? '0' : '1') : element.style.opacity,
+    pointerEvents: element.style.pointerEvents || 'auto',
+  };
+}
+
+function sourceWithStepActions(actions, source = tutorialSource) {
+  const replacement = `const STEP_ACTIONS=${JSON.stringify(actions)};`;
+  const updated = source.replace(/const\s+STEP_ACTIONS\s*=\s*\[[^\]]*\]\s*;/, replacement);
+  assert.notEqual(updated, source, 'source override should replace the whole-vm STEP_ACTIONS declaration');
+  return updated;
+}
+
+function createHarness({ mobile = false, target = null, sourceOverride = tutorialSource, gameMode = 'PLAYING' } = {}) {
   const document = new FakeDocument();
+  document.viewportWidth = 1000;
+  document.viewportHeight = 700;
   const clock = makeClock();
   const storageData = new Map();
   const windowListeners = new Map();
@@ -296,18 +462,19 @@ function createHarness({ mobile = false, target = null } = {}) {
     removeItem(key) { storageData.delete(key); },
   };
 
-  function addControl(id, rect, classes = []) {
+  function addControl(id, rect, classes = [], parent = document.body) {
     const element = new FakeElement(document, 'div', id);
     element.rect = rect;
     for (const className of classes) element.classes.add(className);
-    document.index(element);
+    parent.appendChild(element);
     return element;
   }
 
   const leftStick = addControl('leftStick', makeRect(30, 560, 130, 130));
   const btnAttack = addControl('btnAttack', makeRect(820, 540, 74, 74));
   const btnVial = addControl('btnVial', makeRect(730, 540, 62, 62));
-  const btnLockOn = addControl('btnLockOn', makeRect(820, 440, 58, 58));
+  const lockOnParent = addControl('lockOnParent', makeRect(0, 0, 1000, 700));
+  const btnLockOn = addControl('btnLockOn', makeRect(820, 440, 58, 58), ['is-visible'], lockOnParent);
   const minimapCanvas = addControl('minimapCanvas', makeRect(16, 16, 280, 190));
   const stagePlanOverlay = addControl('stagePlanOverlay', makeRect(0, 0, 1000, 700));
   const stagePlanClose = addControl('stagePlanClose', makeRect(930, 18, 32, 32));
@@ -319,9 +486,11 @@ function createHarness({ mobile = false, target = null } = {}) {
   let updateLockOnButtonCalls = 0;
   let resizeCalls = 0;
 
+  const getComputedStyle = (element) => computedStyleFor(element);
   const window = {
     innerWidth: 1000,
     innerHeight: 700,
+    document,
     addEventListener(type, callback) {
       const callbacks = windowListeners.get(type) || [];
       callbacks.push(callback);
@@ -332,8 +501,14 @@ function createHarness({ mobile = false, target = null } = {}) {
       for (const callback of windowListeners.get(type) || []) callback(event);
     },
     matchMedia() { return { matches: mobile }; },
+    getComputedStyle,
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
+    setInterval: clock.setInterval,
+    clearInterval: clock.clearInterval,
+    requestAnimationFrame(callback) { callback(); return 1; },
+    cancelAnimationFrame() {},
+    MutationObserver: FakeMutationObserver,
   };
 
   const context = {
@@ -343,14 +518,16 @@ function createHarness({ mobile = false, target = null } = {}) {
     localStorage: storage,
     MutationObserver: FakeMutationObserver,
     Date: { now: clock.now },
+    getComputedStyle,
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
     setInterval: clock.setInterval,
     clearInterval: clock.clearInterval,
     requestAnimationFrame(callback) { callback(); return 1; },
+    cancelAnimationFrame() {},
     console,
-    GameMode: { PLAYING: 'PLAYING' },
-    gameMode: 'PLAYING',
+    GameMode: { PLAYING: 'PLAYING', PAUSED: 'PAUSED' },
+    gameMode,
     getNearestLockOnTarget() { return nearestTarget; },
     updateLockOnButton() { updateLockOnButtonCalls += 1; },
     keyboardInput: { keys: new Set() },
@@ -358,7 +535,11 @@ function createHarness({ mobile = false, target = null } = {}) {
     touchMoveData: { cancel() {} },
   };
 
-  vm.runInNewContext(tutorialSource, context, { filename: 'js/tutorial.js' });
+  // Важно: в VM исполняется весь переданный исходник, а не вырезанный фрагмент.
+  const source = Array.isArray(sourceOverride)
+    ? sourceWithStepActions(sourceOverride)
+    : sourceOverride;
+  vm.runInNewContext(source, context, { filename: 'js/tutorial.js' });
 
   return {
     context,
@@ -371,7 +552,9 @@ function createHarness({ mobile = false, target = null } = {}) {
     stagePlanClose,
     minimapCanvas,
     btnLockOn,
+    lockOnParent,
     canvas,
+    leftStick,
     window,
     windowListeners,
     get nearestTarget() { return nearestTarget; },
@@ -380,6 +563,9 @@ function createHarness({ mobile = false, target = null } = {}) {
     get resizeCalls() { return resizeCalls; },
     getElement(id) { return document.getElementById(id); },
     flushMutations() { document.flushMutations(); },
+    setElementFromPoint(value) {
+      document.elementFromPointOverride = typeof value === 'function' ? value : () => value;
+    },
   };
 }
 
@@ -389,6 +575,10 @@ function px(value) {
 
 function focusBox(harness) {
   return harness.getElement('tutorialOverlay').querySelector('.tutorial-focus');
+}
+
+function enemy(overrides = {}) {
+  return { hp: 10, _defeated: false, ...overrides };
 }
 
 function start(harness) {
@@ -408,19 +598,47 @@ function reachStep5(harness) {
   waitNext(harness);
   harness.api.onAction('attack');
   waitNext(harness);
-  waitNext(harness); // health step advances automatically after its three-second pause.
+  waitNext(harness); // health шагает автоматически после трёхсекундной паузы.
   harness.api.onAction('heal');
   waitNext(harness);
   assert.equal(harness.api.getState().step, 5);
+  assert.equal(harness.api.getState().action, 'map');
 }
 
-function reachStep6ThroughApi(harness) {
+function reachLockOn(harness) {
   reachStep5(harness);
   harness.api.onAction('map');
   waitNext(harness);
+  assert.equal(harness.api.getState().action, 'lockon');
 }
 
-test('step 5 on an open map focuses the close cross with a compact frame, without resize', () => {
+function activateWaitingLockOn(harness) {
+  harness.clock.advance(151);
+  harness.flushMutations();
+  assert.equal(harness.api.getState().action, 'lockon');
+  assert.equal(harness.api.getState().active, true);
+}
+
+function fakeC(harness) {
+  return harness.document.dispatch('keydown', { code: 'KeyC' });
+}
+
+function assertWaiting(harness, message = '') {
+  const state = harness.api.getState();
+  assert.equal(state.action, 'lockon', message);
+  assert.equal(state.active, false, message);
+  assert.equal(state.waitingForTarget, true, message);
+  assert.equal(state.adapting, false, message);
+  const overlay = harness.getElement('tutorialOverlay');
+  assert.equal(overlay.classList.contains('active'), false, `${message} overlay active class`);
+  assert.equal(harness.context.getComputedStyle(overlay).display, 'none', `${message} overlay display`);
+  for (const action of [...ACTIONS, 'dodge']) {
+    assert.equal(harness.api.isInputAllowed(action), true, `${message} input ${action}`);
+  }
+  assert.equal(harness.storageData.has(COMPLETION_KEY), false, `${message} completion`);
+}
+
+test('step map on an open map focuses the close cross with a compact frame, without resize', () => {
   const harness = createHarness();
   reachStep5(harness);
   const focus = focusBox(harness);
@@ -439,11 +657,11 @@ test('step 5 on an open map focuses the close cross with a compact frame, withou
   assert.equal(px(focus.style.top), closeRect.top + closeRect.height / 2);
   assert.ok(px(focus.style.width) <= 80, `open-map focus width should be compact: ${focus.style.width}`);
   assert.ok(px(focus.style.height) <= 80, `open-map focus height should be compact: ${focus.style.height}`);
-  assert.equal(harness.resizeCalls, 0, 'the map mutation updates focus without a resize event');
+  assert.equal(harness.resizeCalls, 0, 'мутация карты обновляет focus без resize event');
 });
 
-test('closing the map completes step 5 and continues the tutorial', () => {
-  const harness = createHarness({ target: {} });
+test('closing the map completes the map action and continues the tutorial', () => {
+  const harness = createHarness({ target: enemy() });
   reachStep5(harness);
   harness.stagePlanOverlay.classList.add('show');
   harness.flushMutations();
@@ -454,72 +672,255 @@ test('closing the map completes step 5 and continues the tutorial', () => {
   assert.equal(harness.api.getState().adapting, true);
   waitNext(harness);
   assert.equal(harness.api.getState().active, true);
-  assert.equal(harness.api.getState().step, 6);
+  assert.equal(harness.api.getState().action, 'lockon');
 });
 
-test('entering step 6 with no target finishes, preserves completion, and releases movement/camera', () => {
+test('нет врага долго оставляет lock-on в waitingForTarget, скрывает overlay и не пишет completion', () => {
   const harness = createHarness();
-  reachStep6ThroughApi(harness);
-  harness.clock.advance(250);
-
-  assert.equal(harness.api.getState().active, false);
-  assert.equal(harness.api.isInputAllowed('move'), true);
-  assert.equal(harness.api.isInputAllowed('camera'), true);
-  assert.equal(harness.storageData.get('bb_tutorial_completed_v1'), '1');
+  reachLockOn(harness);
+  harness.clock.advance(1200);
+  assertWaiting(harness, 'нет врага');
 });
 
-test('a target disappearing during step 6 finishes the tutorial', () => {
-  const harness = createHarness({ target: {} });
-  reachStep6ThroughApi(harness);
+test('в ожидании lock-on move/camera/attack/dodge разрешены, но fake C и onAction lockon не завершают обучение', () => {
+  const harness = createHarness();
+  reachLockOn(harness);
+  assertWaiting(harness);
+
+  fakeC(harness);
+  harness.api.onAction('lockon');
+  harness.api.onAction('move', 1);
+  harness.api.onAction('camera', 20);
+  harness.api.onAction('attack');
+  assertWaiting(harness, 'ожидание после действий');
+});
+
+test('враг есть, но скрытая кнопка lock-on остаётся в ожидании', () => {
+  const harness = createHarness({ target: enemy() });
+  harness.btnLockOn.hidden = true;
+  reachLockOn(harness);
+  assertWaiting(harness, 'hidden button');
+});
+
+test('видимая кнопка без врага остаётся в ожидании', () => {
+  const harness = createHarness();
+  reachLockOn(harness);
+  assertWaiting(harness, 'visible button without target');
+});
+
+test('кнопка появляется через class mutation и активирует lock-on без updateLockOnButton', () => {
+  const harness = createHarness({ target: enemy() });
+  harness.btnLockOn.classList.add('hidden');
+  reachLockOn(harness);
+  assertWaiting(harness, 'class-hidden button');
+
+  harness.btnLockOn.classList.remove('hidden');
+  harness.flushMutations();
   assert.equal(harness.api.getState().active, true);
-  assert.equal(harness.api.getState().step, 6);
-
-  harness.setNearestTarget(null);
-  harness.clock.advance(200);
-
-  assert.equal(harness.api.getState().active, false);
-  assert.equal(harness.storageData.get('bb_tutorial_completed_v1'), '1');
+  assert.equal(harness.api.getState().waitingForTarget, false);
+  assert.equal(harness.api.getState().action, 'lockon');
+  assert.match(harness.getElement('tutorialHeadline').textContent, /Захват цели/);
+  assert.equal(harness.updateLockOnButtonCalls, 0);
 });
 
-test('a desktop target is highlighted and the C key completes step 6', () => {
-  const harness = createHarness({ target: {} });
-  reachStep6ThroughApi(harness);
-  const focus = focusBox(harness);
+test('пропавшая кнопка переводит active в waiting, а возврат кнопки снова активирует шаг', () => {
+  const harness = createHarness({ target: enemy() });
+  reachLockOn(harness);
+  activateWaitingLockOn(harness);
+  assert.equal(harness.updateLockOnButtonCalls, 0);
 
-  assert.ok(harness.api.getState().active);
-  assert.ok(harness.updateLockOnButtonCalls >= 1, 'lock-on UI is refreshed before positioning the focus');
-  assert.ok(focus.style.left && focus.style.top, 'the lock-on control is highlighted');
+  harness.btnLockOn.style.display = 'none';
+  harness.flushMutations();
+  assertWaiting(harness, 'button disappeared');
 
-  const event = harness.document.dispatch('keydown', { code: 'KeyC' });
-  assert.equal(event.defaultPrevented, undefined);
-  assert.equal(harness.api.getState().active, false);
-  assert.equal(harness.storageData.get('bb_tutorial_completed_v1'), '1');
+  harness.btnLockOn.style.display = 'block';
+  harness.flushMutations();
+  assert.equal(harness.api.getState().active, true);
+  assert.equal(harness.api.getState().waitingForTarget, false);
+  assert.equal(harness.updateLockOnButtonCalls, 0);
 });
 
-test('a mobile target is highlighted and the lock-on button completes step 6', () => {
-  const harness = createHarness({ mobile: true, target: {} });
-  reachStep6ThroughApi(harness);
-  const focus = focusBox(harness);
+for (const scenario of [
+  ['style display:none', (harness) => { harness.btnLockOn.style.display = 'none'; }],
+  ['visibility:hidden', (harness) => { harness.btnLockOn.style.visibility = 'hidden'; }],
+  ['pointer-events:none', (harness) => { harness.btnLockOn.style.pointerEvents = 'none'; }],
+  ['zero rect', (harness) => { harness.btnLockOn.rect = makeRect(820, 440, 0, 0); }],
+  ['rect outside viewport', (harness) => { harness.btnLockOn.rect = makeRect(-80, 440, 40, 40); }],
+  ['opacity:0', (harness) => { harness.btnLockOn.style.opacity = '0'; }],
+  ['hidden property', (harness) => { harness.btnLockOn.hidden = true; }],
+  ['disabled property', (harness) => { harness.btnLockOn.disabled = true; }],
+  ['невидимый предок', (harness) => { harness.lockOnParent.style.visibility = 'hidden'; }],
+  ['elementFromPoint не совпадает', (harness) => { harness.setElementFromPoint(harness.document.body); }],
+  ['dead target hp=0', (harness) => { harness.setNearestTarget(enemy({ hp: 0 })); }],
+  ['defeated target', (harness) => { harness.setNearestTarget(enemy({ _defeated: true })); }],
+]) {
+  test(`условие готовности ${scenario[0]} не активирует lock-on`, () => {
+    const harness = createHarness({ target: enemy() });
+    scenario[1](harness);
+    reachLockOn(harness);
+    harness.clock.advance(600);
+    assertWaiting(harness, scenario[0]);
+  });
+}
 
-  assert.ok(harness.api.getState().active);
-  assert.ok(harness.updateLockOnButtonCalls >= 1, 'lock-on UI is refreshed before positioning the focus');
-  assert.equal(px(focus.style.left), 849);
-  assert.equal(px(focus.style.top), 469);
+test('paused game не активирует lock-on даже при живой цели и видимой кнопке', () => {
+  const harness = createHarness({ target: enemy(), gameMode: 'PAUSED' });
+  harness.api.startIfNeeded();
+  const state = harness.api.getState();
+  assert.equal(state.active, false);
+  assert.notEqual(state.action, 'lockon');
+  assert.equal(harness.storageData.has(COMPLETION_KEY), false);
+});
+
+test('resetCompletion выключает waiting watcher и не даёт ему активироваться позже', () => {
+  const harness = createHarness();
+  reachLockOn(harness);
+  assertWaiting(harness);
+
+  harness.api.resetCompletion();
+  harness.setNearestTarget(enemy());
+  harness.clock.advance(600);
+
+  const state = harness.api.getState();
+  assert.equal(state.active, false);
+  assert.equal(state.waitingForTarget, false);
+  assert.equal(state.step, 0);
+  assert.equal(harness.storageData.has(COMPLETION_KEY), false);
+});
+
+test('настройка show-on-start выключает waiting watcher', () => {
+  const harness = createHarness();
+  reachLockOn(harness);
+  assertWaiting(harness);
+
+  harness.api.setShowOnStart(false);
+  harness.setNearestTarget(enemy());
+  harness.clock.advance(600);
+
+  const state = harness.api.getState();
+  assert.equal(state.active, false);
+  assert.equal(state.waitingForTarget, false);
+  assert.equal(harness.storageData.has(COMPLETION_KEY), false);
+});
+
+test('finish через skip выключает waiting watcher', () => {
+  const harness = createHarness({ target: enemy() });
+  reachLockOn(harness);
+  activateWaitingLockOn(harness);
+  harness.getElement('tutorialSkip').click();
+  assert.equal(harness.api.getState().active, false);
+  assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
+
+  harness.btnLockOn.style.display = 'none';
+  harness.btnLockOn.style.display = 'block';
+  harness.flushMutations();
+  harness.clock.advance(600);
+  assert.equal(harness.api.getState().active, false);
+  assert.equal(harness.api.getState().waitingForTarget, false);
+  assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
+});
+
+test('completion записывается только когда lock-on active и кнопка видима', () => {
+  const harness = createHarness({ target: enemy() });
+  reachLockOn(harness);
+  activateWaitingLockOn(harness);
+
+  harness.btnLockOn.style.display = 'none';
+  harness.flushMutations();
+  assertWaiting(harness, 'hidden before completion');
+  fakeC(harness);
+  harness.api.onAction('lockon');
+  assert.equal(harness.storageData.has(COMPLETION_KEY), false);
+
+  harness.btnLockOn.style.display = 'block';
+  harness.flushMutations();
+  assert.equal(harness.api.getState().active, true);
+  fakeC(harness);
+  assert.equal(harness.api.getState().active, false);
+  assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
+});
+
+test('desktop target highlights btnLockOn and C completes the active action', () => {
+  const harness = createHarness({ target: enemy() });
+  reachLockOn(harness);
+  activateWaitingLockOn(harness);
+  const focus = focusBox(harness);
+  const rect = harness.btnLockOn.getBoundingClientRect();
+
+  assert.match(harness.getElement('tutorialHeadline').textContent, /Захват цели/);
+  assert.equal(px(focus.style.left), rect.left + rect.width / 2);
+  assert.equal(px(focus.style.top), rect.top + rect.height / 2);
+  assert.equal(harness.updateLockOnButtonCalls, 0, 'tutorial не обновляет lock-on UI искусственно');
+
+  fakeC(harness);
+  assert.equal(harness.api.getState().active, false);
+  assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
+});
+
+test('mobile target highlights btnLockOn and the lock-on button completes the active action', () => {
+  const harness = createHarness({ mobile: true, target: enemy() });
+  reachLockOn(harness);
+  activateWaitingLockOn(harness);
+  const focus = focusBox(harness);
+  const rect = harness.btnLockOn.getBoundingClientRect();
+
+  assert.match(harness.getElement('tutorialHeadline').textContent, /Захват цели/);
+  assert.equal(px(focus.style.left), rect.left + rect.width / 2);
+  assert.equal(px(focus.style.top), rect.top + rect.height / 2);
+  assert.equal(harness.updateLockOnButtonCalls, 0);
 
   harness.btnLockOn.dispatch('click', { pointerType: 'touch' });
   assert.equal(harness.api.getState().active, false);
-  assert.equal(harness.storageData.get('bb_tutorial_completed_v1'), '1');
+  assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
 });
 
-test('skip, resetCompletion, and showOnStart remain usable through the public API', () => {
+test('lock-on на первом месте STEP_ACTIONS сразу ждёт, показывает action-контент и завершается C', () => {
+  const sourceOverride = sourceWithStepActions(['lockon', 'move', 'camera', 'attack', 'health', 'heal', 'map']);
+  const harness = createHarness({ sourceOverride });
+  harness.api.startIfNeeded();
+  assertWaiting(harness, 'lock-on first action');
+
+  harness.setNearestTarget(enemy());
+  activateWaitingLockOn(harness);
+  const focus = focusBox(harness);
+  const rect = harness.btnLockOn.getBoundingClientRect();
+  assert.equal(harness.api.getState().step, 0);
+  assert.equal(harness.api.getState().action, 'lockon');
+  assert.match(harness.getElement('tutorialHeadline').textContent, /Захват цели/);
+  assert.equal(px(focus.style.left), rect.left + rect.width / 2);
+  assert.equal(px(focus.style.top), rect.top + rect.height / 2);
+
+  fakeC(harness);
+  assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
+});
+
+test('lock-on на другой позиции определяется по action, а не по номеру шага', () => {
+  const sourceOverride = sourceWithStepActions(['move', 'lockon', 'camera', 'attack', 'health', 'heal', 'map']);
+  const harness = createHarness({ sourceOverride });
+  harness.api.startIfNeeded();
+  assert.equal(harness.api.getState().action, 'move');
+  harness.api.onAction('move', 1);
+  waitNext(harness);
+  assertWaiting(harness, 'lock-on at step 1');
+
+  harness.setNearestTarget(enemy());
+  activateWaitingLockOn(harness);
+  assert.equal(harness.api.getState().step, 1);
+  assert.equal(harness.api.getState().action, 'lockon');
+  assert.match(harness.getElement('tutorialHeadline').textContent, /Захват цели/);
+  fakeC(harness);
+  assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
+});
+
+test('skip, resetCompletion и showOnStart остаются доступны через public API', () => {
   const harness = createHarness();
   start(harness);
   harness.getElement('tutorialSkip').click();
   assert.equal(harness.api.getState().active, false);
-  assert.equal(harness.storageData.get('bb_tutorial_completed_v1'), '1');
+  assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
 
   harness.api.resetCompletion();
-  assert.equal(harness.storageData.has('bb_tutorial_completed_v1'), false);
+  assert.equal(harness.storageData.has(COMPLETION_KEY), false);
   assert.equal(harness.api.getState().step, 0);
 
   harness.api.setShowOnStart(false);
