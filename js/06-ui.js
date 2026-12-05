@@ -1206,7 +1206,6 @@ function performAttack(chargeDur=0){
   cancelMoveStickForAction();
   player.isAttacking = true; player.attackTime = 0;
   player.stamina -= cost;
-  player.weaponDurability = Math.max(0, player.weaponDurability - (isHeavy ? 2 : 1));
   const skillBonus = 1 + player.stats.skl*0.03;
   const strBonus = 1 + player.stats.str*0.03;
   let gemBonus = 1.0;
@@ -1223,6 +1222,7 @@ function performAttack(chargeDur=0){
     facingAngle:player.attackFacing, attackHand:player.attackHand,
     lungeDistance:attackType==='sprint'?0.78:comboMove.lunge,
     lungeRemaining:attackType==='sprint'?0.78:comboMove.lunge,
+    durabilityConsumed: false,
     hitEnemies: new Set(), hitEnv: new Set()
   };
   if(attackType === 'charged') sfx('heavy');
@@ -1284,6 +1284,12 @@ function resolveAttackHits(){
       else sfx('hit');
       const dmg = (25 + player.stats.str + player.stats.skl + Math.random()*10) * dmgMult * weaponBonus * insightBonus;
       enemy.hp -= dmg;
+      // Прежняя стоимость взмаха списывается только при первом попадании по врагу.
+      if(!ca.durabilityConsumed){
+        player.weaponDurability = Math.max(0, player.weaponDurability - (ca.isHeavy ? 2 : 1));
+        ca.durabilityConsumed = true;
+        updateHUD();
+      }
       player.comboCount++; player.comboTimer = 2.5; updateCombo();
       if(player.rallyHp > 0) recoverFromRally();
       player.hitStop = isVisceral||isBackstab?0.15:(ca.isHeavy?0.1:0.05);
