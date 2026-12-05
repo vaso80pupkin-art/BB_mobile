@@ -278,8 +278,33 @@ function performDodge(){
   rollSound();
   updateHUD();
 }
+// Изменение видимости вызывается только после валидного выстрела, не при загрузке мира.
+const CATHEDRAL_ROCK_BREAK_POINT=new THREE.Vector3(0,0.6,-24.1);
+function breakCathedralRockCluster(pAng){
+  if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter)return;
+  const dx=CATHEDRAL_ROCK_BREAK_POINT.x-hunter.position.x,dz=CATHEDRAL_ROCK_BREAK_POINT.z-hunter.position.z;
+  const dy=CATHEDRAL_ROCK_BREAK_POINT.y-(hunter.position.y+0.6),sin=Math.sin(pAng),cos=Math.cos(pAng);
+  const along=dx*sin+dz*cos,missX=dx-sin*along,missZ=dz-cos*along;
+  if(along<=0||along>22||missX*missX+dy*dy+missZ*missZ>2.25)return;
+  const entry=envObjects.find(item=>item.mesh?.userData?.generatedAsset==='cathedral_ground_slice.glb');
+  const root=entry&&entry.mesh;
+  if(!root||root.userData.rockClusterBroken)return;
+  root.updateMatrixWorld(true);
+  let broken=false;
+  root.traverse(object=>{
+    if(!object.isMesh||!object.visible||!/(rock|stone|boulder)/i.test(object.name||''))return;
+    if(new THREE.Box3().setFromObject(object).distanceToPoint(CATHEDRAL_ROCK_BREAK_POINT)<=1.5){object.visible=false;broken=true;}
+  });
+  if(!broken)return;
+  root.userData.rockClusterBroken=true;
+  spawnBlood(CATHEDRAL_ROCK_BREAK_POINT,12,0x68747a);
+  sfx('break');
+  spawnChest(CATHEDRAL_ROCK_BREAK_POINT.x,CATHEDRAL_ROCK_BREAK_POINT.z,0,{type:'hp',amount:10});
+  player.screenShake=Math.max(player.screenShake,0.2);
+  notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
+}
 function performGunshot(){
-  if(stairFallAnimation||player.stamina<12) return;
+  if(gameMode!==GameMode.PLAYING||stairFallAnimation||player.stamina<12) return;
   if(player.bullets <= 0){ sfx('empty'); notify('НЕТ ПАТРОНОВ'); return; }
   player.stamina -= 12; player.bullets--; updateHUD();
   startHunterRigAction('shoot',0.3);
@@ -288,6 +313,7 @@ function performGunshot(){
   hunterParts.leftArm.rotation.x = -1.1;
   setTimeout(()=>hunterParts.leftArm.rotation.x = 0,300);
   const pAng = hunter.rotation.y;
+  breakCathedralRockCluster(pAng);
   if(currentLocation===2 && !campaignProgress.castleChainShot && chainTarget){
     const dx=chainTarget.x-hunter.position.x,dz=chainTarget.z-hunter.position.z,d=Math.hypot(dx,dz);
     let diff=Math.atan2(dx,dz)-pAng;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;

@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="coordinates-20261205-2-highlight";
+const BUILD_VERSION="rock-chest-20261205-2";
 
 /* --- js/core/asset-paths.js --- */
 /* Единый каталог активных ресурсов. BUILD_VERSION задаётся tools/build.py.
@@ -6309,7 +6309,7 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
 ;
 
 /* --- js/entities/world-objects.js --- */
-function spawnChest(x,z,floorY=0){
+function spawnChest(x,z,floorY=0,lootOverride=null){
   if(!scene) return;
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({color:0x8a6828,metalness:0.85,roughness:0.4});
@@ -6329,7 +6329,7 @@ function spawnChest(x,z,floorY=0){
     {type:'gem',gem:BLOOD_GEMS[Math.floor(Math.random()*BLOOD_GEMS.length)]},
     {type:'tool',tool:['molotov','knife','firepaper'][Math.floor(Math.random()*3)],amount: 1 + Math.floor(Math.random()*2)}
   ];
-  g.userData = {opened:false, loot:loots[Math.floor(Math.random()*loots.length)]};
+  g.userData = {opened:false, loot:lootOverride||loots[Math.floor(Math.random()*loots.length)]};
   scene.add(g);
   chests.push({mesh:g,...g.userData});
 }
@@ -9054,8 +9054,33 @@ function performDodge(){
   rollSound();
   updateHUD();
 }
+// Изменение видимости вызывается только после валидного выстрела, не при загрузке мира.
+const CATHEDRAL_ROCK_BREAK_POINT=new THREE.Vector3(0,0.6,-24.1);
+function breakCathedralRockCluster(pAng){
+  if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter)return;
+  const dx=CATHEDRAL_ROCK_BREAK_POINT.x-hunter.position.x,dz=CATHEDRAL_ROCK_BREAK_POINT.z-hunter.position.z;
+  const dy=CATHEDRAL_ROCK_BREAK_POINT.y-(hunter.position.y+0.6),sin=Math.sin(pAng),cos=Math.cos(pAng);
+  const along=dx*sin+dz*cos,missX=dx-sin*along,missZ=dz-cos*along;
+  if(along<=0||along>22||missX*missX+dy*dy+missZ*missZ>2.25)return;
+  const entry=envObjects.find(item=>item.mesh?.userData?.generatedAsset==='cathedral_ground_slice.glb');
+  const root=entry&&entry.mesh;
+  if(!root||root.userData.rockClusterBroken)return;
+  root.updateMatrixWorld(true);
+  let broken=false;
+  root.traverse(object=>{
+    if(!object.isMesh||!object.visible||!/(rock|stone|boulder)/i.test(object.name||''))return;
+    if(new THREE.Box3().setFromObject(object).distanceToPoint(CATHEDRAL_ROCK_BREAK_POINT)<=1.5){object.visible=false;broken=true;}
+  });
+  if(!broken)return;
+  root.userData.rockClusterBroken=true;
+  spawnBlood(CATHEDRAL_ROCK_BREAK_POINT,12,0x68747a);
+  sfx('break');
+  spawnChest(CATHEDRAL_ROCK_BREAK_POINT.x,CATHEDRAL_ROCK_BREAK_POINT.z,0,{type:'hp',amount:10});
+  player.screenShake=Math.max(player.screenShake,0.2);
+  notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
+}
 function performGunshot(){
-  if(stairFallAnimation||player.stamina<12) return;
+  if(gameMode!==GameMode.PLAYING||stairFallAnimation||player.stamina<12) return;
   if(player.bullets <= 0){ sfx('empty'); notify('НЕТ ПАТРОНОВ'); return; }
   player.stamina -= 12; player.bullets--; updateHUD();
   startHunterRigAction('shoot',0.3);
@@ -9064,6 +9089,7 @@ function performGunshot(){
   hunterParts.leftArm.rotation.x = -1.1;
   setTimeout(()=>hunterParts.leftArm.rotation.x = 0,300);
   const pAng = hunter.rotation.y;
+  breakCathedralRockCluster(pAng);
   if(currentLocation===2 && !campaignProgress.castleChainShot && chainTarget){
     const dx=chainTarget.x-hunter.position.x,dz=chainTarget.z-hunter.position.z,d=Math.hypot(dx,dz);
     let diff=Math.atan2(dx,dz)-pAng;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
@@ -10720,11 +10746,21 @@ function updateEnemies(dt,time){
       else if(loot.type==='shards'){ player.bloodShards += loot.amount; notify('+'+loot.amount+' 💎 ОСКОЛКОВ'); sfx('shard'); }
       else if(loot.type==='gem'){ player.availableGems.push(loot.gem); notify('💎 ПОЛУЧЕН САМОЦВЕТ: ' + loot.gem.name); sfx('gem'); }
       else if(loot.type==='tool'){ player.tools[loot.tool] += loot.amount; notify('+'+loot.amount+' ' + loot.tool.toUpperCase()); }
+      else if(loot.type==='hp'){
+        const oldHp=player.hp;player.hp=Math.min(player.maxHp,player.hp+loot.amount);
+        const healed=player.hp-oldHp;
+        if(healed>0){notify('+'+healed+' HP');spawnDmg(hunter.position.clone().setY(hunter.position.y+2),healed,'heal');}
+        else notify('ЗДОРОВЬЕ ПОЛНОЕ');
+      }
       else { player.echoes += loot.amount*100; notify('+'+(loot.amount*100)+' ДУШ УМЕРШИХ'); }
       if(c.uniqueRewardKey){campaignProgress.brokenSecrets[c.uniqueRewardKey]=true;SaveSystem.save();}
       updateHUD();
-      const lid = c.mesh.children[1];
-      lid.rotation.x = -Math.PI/2; lid.position.y = 0.95;
+      if(loot.type==='hp'){
+        scene.remove(c.mesh);disposeTransientEffectResources(c.mesh);chests=chests.filter(chest=>chest!==c);
+      }else{
+        const lid = c.mesh.children[1];
+        lid.rotation.x = -Math.PI/2; lid.position.y = 0.95;
+      }
     }
   });
 }

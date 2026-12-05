@@ -167,11 +167,21 @@ function updateEnemies(dt,time){
       else if(loot.type==='shards'){ player.bloodShards += loot.amount; notify('+'+loot.amount+' 💎 ОСКОЛКОВ'); sfx('shard'); }
       else if(loot.type==='gem'){ player.availableGems.push(loot.gem); notify('💎 ПОЛУЧЕН САМОЦВЕТ: ' + loot.gem.name); sfx('gem'); }
       else if(loot.type==='tool'){ player.tools[loot.tool] += loot.amount; notify('+'+loot.amount+' ' + loot.tool.toUpperCase()); }
+      else if(loot.type==='hp'){
+        const oldHp=player.hp;player.hp=Math.min(player.maxHp,player.hp+loot.amount);
+        const healed=player.hp-oldHp;
+        if(healed>0){notify('+'+healed+' HP');spawnDmg(hunter.position.clone().setY(hunter.position.y+2),healed,'heal');}
+        else notify('ЗДОРОВЬЕ ПОЛНОЕ');
+      }
       else { player.echoes += loot.amount*100; notify('+'+(loot.amount*100)+' ДУШ УМЕРШИХ'); }
       if(c.uniqueRewardKey){campaignProgress.brokenSecrets[c.uniqueRewardKey]=true;SaveSystem.save();}
       updateHUD();
-      const lid = c.mesh.children[1];
-      lid.rotation.x = -Math.PI/2; lid.position.y = 0.95;
+      if(loot.type==='hp'){
+        scene.remove(c.mesh);disposeTransientEffectResources(c.mesh);chests=chests.filter(chest=>chest!==c);
+      }else{
+        const lid = c.mesh.children[1];
+        lid.rotation.x = -Math.PI/2; lid.position.y = 0.95;
+      }
     }
   });
 }
