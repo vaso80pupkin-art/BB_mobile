@@ -1,5 +1,5 @@
 {
-  "version": "rock-chest-20261205-2",
+  "version": "rock-chest-20261205-3",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
     "js/core/asset-paths.js": "e7bdfe158163075d95d8e8cfee77799cb55c4def9d38570e2dd6f181d917a1b9",
@@ -58,16 +58,16 @@
     "js/world/location-loader.js": "5e8f9f137f05f729c9749c8a74c9b62391b36a6afb21307c5adb36cd0386b1a9",
     "js/world/dream.js": "02f66b243b55d8c47a2166eb245789a83372f6f5fed96a4b99ff791cc9727bc7",
     "js/ui/progression-menus.js": "8d968bff3cc19b8f2b526620fe1c8261a9b8222b93f7afcad691db2a24220d90",
-    "js/input/controls.js": "029343b08aa3371858e5b522262e4ff6f1c497ad3e1e691038d090c027403f3d",
+    "js/input/controls.js": "6b7f747686225cf6771f8627830fe7082351712dd0a63adca35a4865d8b811ea",
     "js/dev/coordinate-highlight.js": "4706cf8a4408bc08cda8f689aa6fd3836359194ff904a4376b3f70f0987b44da",
     "js/dev/coordinate-debug.js": "711376ccee9d0457d32d6699636fb42b3f441253cdc27958329e5142faab49f0",
-    "js/input/bindings.js": "8c03db808f0e478eddc78d831da5664208ffc491099fb6d80407b111bb685ee0",
+    "js/input/bindings.js": "1e25ffa2fc9f174263f8a81b21beb875c8954808e5a04f171fb285d698d34f14",
     "js/ui/pause.js": "1b945a7b9b89dbe6c0ece554ca7c1568a556c638f7ad43b1700d1eec9d91c028",
     "js/ui/about.js": "cbf7798ead9d9aa875124b9ef716212016199487606769f33c06908ca3721b7f",
     "js/ui/settings.js": "5c19257cc4ca76b33db32ae33fd7cb8dd0c2c13e412c2e136ccfcb2ad7a92be3",
     "js/ui/fullscreen.js": "c5d194432f4e3bf5cc960ed7fd8fd47b74e31f6ac178c55cff32f58cf6cc56d0",
     "js/combat/tools.js": "650975ba9385aff0f7932985ce39735ae8fa9d65bf878c28034abd671578d893",
-    "js/combat/actions.js": "93e31ae19901f77036b0d540bcd63d4cd4d342635c76a06e5a3552f5ee7b5437",
+    "js/combat/actions.js": "5aa413867d6f826e79c47f127e68f3f06873547f20af212a30102b5f072a77ed",
     "js/combat/targeting.js": "58f93d0089f50cd3d0a59183714c90ea8fe0e53e86d5a26af700e67818a5871a",
     "js/ui/world-prompts.js": "fbf4f8f6448dbb3b9f4298b490afd0fb6cbb442616742ff88d5f41df6c45d764",
     "js/dev/level-sandbox.js": "b2201fdc6a6fac7c0a85b1cd76dcdc23cd8c6d0c648db1794ca54cd70f1a694b",
@@ -107,8 +107,8 @@
     "tools/level-editor/js/bootstrap.js": "8f54c40583b442ccb608bde2092f3b45f355d187d817672fc3abe4cd15ad033e"
   },
   "output_sha256": {
-    "js/dist/game.js": "1f0bac7c8172e3fbc8545bda0246695ee2b8b3a5c67d1af0f378f8710eec5793",
-    "css/dist/game.css": "e548807a319502f243d2506c5b7a70654df284d32daf62ec4069ff13c3cf7cea",
-    "tools/level-editor/editor.js": "898ad79bb95dfdaf7de9cc37b5b338727cd6a616ceb256756dd7fa8c5c87024f"
+    "js/dist/game.js": "10c17df77380d78b387b8b2ed9679c92db0d4ed4d67ffb6fbfd913abdc426745",
+    "css/dist/game.css": "4d5a213e2130ed6f627ed7b7e476e64e9dfe40e5ffbbddd76fac5e1b3c5eb556",
+    "tools/level-editor/editor.js": "b67746a051978840d4d20045450c66c02e3a11f823d071a0f71788de48c18d35"
   }
 }

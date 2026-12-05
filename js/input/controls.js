@@ -172,7 +172,7 @@ function setupDesktopControls(beginAttack,endAttack){
     if(!locked&&!onGameSurface)return;
     if(!locked&&!supportsPointerLock()&&e.button===0)return;
     if(e.button===0){e.preventDefault();beginAttack(e);desktopCharging=player.isCharging;}
-    else if(e.button===2){e.preventDefault();performGunshot();}
+    else if(e.button===2){e.preventDefault();performPistolShot();}
   },true);
   document.addEventListener('mouseup',e=>{
     if(e.button===0&&desktopCharging){desktopCharging=false;endAttack(e);}

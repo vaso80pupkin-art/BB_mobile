@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="rock-chest-20261205-2";
+const BUILD_VERSION="rock-chest-20261205-3";
 
 /* --- js/core/asset-paths.js --- */
 /* Единый каталог активных ресурсов. BUILD_VERSION задаётся tools/build.py.
@@ -7520,7 +7520,7 @@ function setupDesktopControls(beginAttack,endAttack){
     if(!locked&&!onGameSurface)return;
     if(!locked&&!supportsPointerLock()&&e.button===0)return;
     if(e.button===0){e.preventDefault();beginAttack(e);desktopCharging=player.isCharging;}
-    else if(e.button===2){e.preventDefault();performGunshot();}
+    else if(e.button===2){e.preventDefault();performPistolShot();}
   },true);
   document.addEventListener('mouseup',e=>{
     if(e.button===0&&desktopCharging){desktopCharging=false;endAttack(e);}
@@ -8261,7 +8261,7 @@ function setupButtons(){
     el.addEventListener('touchstart',(e)=>{e.preventDefault();e.stopPropagation();if(gameMode===GameMode.PLAYING&&!stairFallAnimation)fn();},{passive:false});
     el.addEventListener('mousedown',(e)=>{e.preventDefault();if(gameMode===GameMode.PLAYING&&!stairFallAnimation)fn();});
   };
-  bind('btnGun',performGunshot);
+  bind('btnGun',performPistolShot);
   bind('btnTransform',performTransform);
   bind('btnLockOn',toggleLockOn);
   bind('btnVial',useVial);
@@ -9056,7 +9056,7 @@ function performDodge(){
 }
 // Изменение видимости вызывается только после валидного выстрела, не при загрузке мира.
 const CATHEDRAL_ROCK_BREAK_POINT=new THREE.Vector3(0,0.6,-24.1);
-function breakCathedralRockCluster(pAng){
+function breakCathedralRockClusterFromPistol(pAng){
   if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter)return;
   const dx=CATHEDRAL_ROCK_BREAK_POINT.x-hunter.position.x,dz=CATHEDRAL_ROCK_BREAK_POINT.z-hunter.position.z;
   const dy=CATHEDRAL_ROCK_BREAK_POINT.y-(hunter.position.y+0.6),sin=Math.sin(pAng),cos=Math.cos(pAng);
@@ -9079,7 +9079,7 @@ function breakCathedralRockCluster(pAng){
   player.screenShake=Math.max(player.screenShake,0.2);
   notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
 }
-function performGunshot(){
+function performPistolShot(){
   if(gameMode!==GameMode.PLAYING||stairFallAnimation||player.stamina<12) return;
   if(player.bullets <= 0){ sfx('empty'); notify('НЕТ ПАТРОНОВ'); return; }
   player.stamina -= 12; player.bullets--; updateHUD();
@@ -9089,7 +9089,7 @@ function performGunshot(){
   hunterParts.leftArm.rotation.x = -1.1;
   setTimeout(()=>hunterParts.leftArm.rotation.x = 0,300);
   const pAng = hunter.rotation.y;
-  breakCathedralRockCluster(pAng);
+  breakCathedralRockClusterFromPistol(pAng);
   if(currentLocation===2 && !campaignProgress.castleChainShot && chainTarget){
     const dx=chainTarget.x-hunter.position.x,dz=chainTarget.z-hunter.position.z,d=Math.hypot(dx,dz);
     let diff=Math.atan2(dx,dz)-pAng;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;

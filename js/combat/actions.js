@@ -280,7 +280,7 @@ function performDodge(){
 }
 // Изменение видимости вызывается только после валидного выстрела, не при загрузке мира.
 const CATHEDRAL_ROCK_BREAK_POINT=new THREE.Vector3(0,0.6,-24.1);
-function breakCathedralRockCluster(pAng){
+function breakCathedralRockClusterFromPistol(pAng){
   if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter)return;
   const dx=CATHEDRAL_ROCK_BREAK_POINT.x-hunter.position.x,dz=CATHEDRAL_ROCK_BREAK_POINT.z-hunter.position.z;
   const dy=CATHEDRAL_ROCK_BREAK_POINT.y-(hunter.position.y+0.6),sin=Math.sin(pAng),cos=Math.cos(pAng);
@@ -303,7 +303,7 @@ function breakCathedralRockCluster(pAng){
   player.screenShake=Math.max(player.screenShake,0.2);
   notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
 }
-function performGunshot(){
+function performPistolShot(){
   if(gameMode!==GameMode.PLAYING||stairFallAnimation||player.stamina<12) return;
   if(player.bullets <= 0){ sfx('empty'); notify('НЕТ ПАТРОНОВ'); return; }
   player.stamina -= 12; player.bullets--; updateHUD();
@@ -313,7 +313,7 @@ function performGunshot(){
   hunterParts.leftArm.rotation.x = -1.1;
   setTimeout(()=>hunterParts.leftArm.rotation.x = 0,300);
   const pAng = hunter.rotation.y;
-  breakCathedralRockCluster(pAng);
+  breakCathedralRockClusterFromPistol(pAng);
   if(currentLocation===2 && !campaignProgress.castleChainShot && chainTarget){
     const dx=chainTarget.x-hunter.position.x,dz=chainTarget.z-hunter.position.z,d=Math.hypot(dx,dz);
     let diff=Math.atan2(dx,dz)-pAng;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;

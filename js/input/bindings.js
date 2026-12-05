@@ -55,7 +55,7 @@ function setupButtons(){
     el.addEventListener('touchstart',(e)=>{e.preventDefault();e.stopPropagation();if(gameMode===GameMode.PLAYING&&!stairFallAnimation)fn();},{passive:false});
     el.addEventListener('mousedown',(e)=>{e.preventDefault();if(gameMode===GameMode.PLAYING&&!stairFallAnimation)fn();});
   };
-  bind('btnGun',performGunshot);
+  bind('btnGun',performPistolShot);
   bind('btnTransform',performTransform);
   bind('btnLockOn',toggleLockOn);
   bind('btnVial',useVial);
