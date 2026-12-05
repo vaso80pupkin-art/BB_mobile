@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloodborne — координатные карты Паучьего замка</title>
+<!-- Подключаем Three.js для 3D превью -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="editor.css?v=refactor-20261205-2-music">
+</head>
+<body>
+<main>
+<header><div><h1>ПАУЧИЙ ЗАМОК · КАРТЫ МАРШРУТОВ</h1><p class="lead">Координатный просмотр реальной игровой геометрии Spider Castle: комнаты, проходы, противники, лестницы и ограждения, лифт, шорткаты и коллайдеры. Переключайте пять слотов; Preset 1 — канон игры, Preset 2 — альтернативная нелинейная версия.</p></div><div class="stamp">WORLD X/Z · 6 ЕД./КЛЕТКА · THREE.JS</div></header>
+
+<section class="preset-dashboard" aria-labelledby="preset-map-title">
+ <div class="preset-heading"><div><h2 id="preset-map-title">Игровая карта · Паучий замок</h2><p>Источник Preset 1 — канонический layout локации 3 из игры; Preset 2 использует тот же origin, масштаб клеток, этажи, лестницы и лифт, но иной граф и другой seed. Маркеры противников повторяют детерминированный алгоритм выбора игровых точек спавна.</p></div><div class="preset-coordinate">origin −135 / −54 · этажи Y=0 / 17</div></div>
+ <nav class="preset-buttons" aria-label="Пресеты игровых карт">
+  <button type="button" data-world-preset="1" aria-pressed="true">P1 · Паучий замок</button><button type="button" data-world-preset="2" aria-pressed="false">P2 · Альтернативный маршрут</button><button type="button" data-world-preset="3" aria-pressed="false">P3 · Заготовка</button><button type="button" data-world-preset="4" aria-pressed="false">P4 · Заготовка</button><button type="button" data-world-preset="5" aria-pressed="false">P5 · Заготовка</button>
+ </nav>
+ <div id="canonical-map-status" class="preset-status" role="status" aria-live="polite">Загрузка канонической карты…</div>
+ <div class="preset-map-frame"><canvas id="canonical-map-canvas" class="preset-map-canvas" width="1600" height="520" aria-label="Два этажа Паучьего замка с мировыми координатами"></canvas></div>
+ <div class="preset-map-legend"><span><i class="legend-walkable"></i>проходимые клетки</span><span><i class="legend-wall"></i>стены / коллайдеры</span><span><i class="legend-stairs"></i>лестничные ограждения</span><span><i class="legend-enemy"></i>враг</span><span><i class="legend-boss"></i>босс</span><span><i class="legend-shortcut"></i>закрытый шорткат</span><span>клик по маркеру показывает X/Z/Y в мировых координатах</span></div>
+ <p class="preset-map-note">Отдельного «забора арены босса» в исходниках игры нет; карта показывает реальные ограждения лестниц и площадок, коллайдеры стен/мостов и ворота шорткатов. P3–P5 зарезервированы как пустые слоты с тем же координатным контрактом.</p>
+</section>
+
+<details id="legacy-map-editor" class="legacy-editor"><summary>Открыть редактор планировки тестовой карты</summary>
+<nav id="embedded-slot-tools" class="embedded-slot-tools" aria-label="Слоты встроенного редактора">
+ <span class="label">СЛОТ:</span>
+ <button type="button" data-editor-slot="1" aria-pressed="true">P1</button><button type="button" data-editor-slot="2" aria-pressed="false">P2</button><button type="button" data-editor-slot="3" aria-pressed="false">P3</button><button type="button" data-editor-slot="4" aria-pressed="false">P4</button><button type="button" data-editor-slot="5" aria-pressed="false">P5</button>
+ <button type="button" id="apply-editor-map" class="primary">▶ Применить в игре</button>
+ <span id="embedded-slot-status" class="embedded-slot-status" role="status" aria-live="polite">Выберите слот, редактируйте, сохраните и примените тестовую карту.</span>
+</nav>
+
+<nav class="toolbar" aria-label="Фильтр прогрессии"><span class="label">ПОКАЗАТЬ:</span><span id="stage-buttons"></span><span class="hint">На узком экране прокручивайте схему по горизонтали; нажмите этаж для подробностей.</span></nav>
+<nav class="toolbar" aria-label="Фильтр типов комнат"><span class="label">ТИП КОМНАТ:</span><span id="kind-buttons"></span><span class="hint" id="kind-summary">Показаны все комнаты</span></nav>
+<nav class="toolbar" aria-label="Редактор">
+ <span class="label">РЕДАКТОР:</span>
+ <button id="edit-toggle" aria-pressed="false">✎ Включить редактирование</button>
+ <button id="save-btn">💾 Сохранить</button>
+ <button id="export-btn">⬇ Экспорт JSON</button>
+ <button id="import-btn">⬆ Импорт JSON</button>
+ <button id="reset-btn">⟲ Сброс к оригиналу</button>
+ <input type="file" id="import-file" accept="application/json,.json" hidden>
+ <span class="hint" id="save-state">Изменения хранятся в этом браузере</span>
+</nav>
+<!-- НОВЫЕ КНОПКИ ДЛЯ СВЯЗКИ С ИГРОЙ -->
+<nav class="toolbar-development toolbar" aria-label="Инструменты разработки">
+ <span class="engine-label label">ДВИЖОК ПЛАНИРОВАНИЯ:</span>
+ <button id="validate-btn">🔍 Проверить ошибки</button>
+ <button id="preview-3d-btn">🎮 3D Превью</button>
+ <button id="manus-prompt-btn">📋 Промпт для Manus</button>
+</nav>
+
+<section class="frame" aria-label="Интерактивная изометрическая карта Bloodborne">
+<svg id="map" viewBox="0 0 2560 1540" role="img" aria-labelledby="title desc">
+<title id="title">Изометрический лабиринт из цоколя и четырёх этажей с внешними локациями и финальным боссом</title>
+<desc id="desc">Каждый уровень разделён на комнаты с развилками, замкнутыми маршрутами и тупиками. Внешние локации зеркально добавляются по сторонам, переходы лифта и верёвочной лестницы двусторонние, на каждом уровне есть фонарь возрождения.</desc>
+<defs>
+ <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#53616a" stroke-width=".6" opacity=".18"/></pattern>
+ <filter id="shadow" x="-30%" y="-35%" width="170%" height="190%"><feDropShadow dx="0" dy="9" stdDeviation="7" flood-color="#000" flood-opacity=".38"/></filter>
+ <marker id="bothLift" markerWidth="10" markerHeight="10" refX="8" refY="5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#e7ece3"/></marker>
+ <marker id="bothRope" markerWidth="10" markerHeight="10" refX="8" refY="5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#eacb86"/></marker>
+ <marker id="unlock" markerWidth="10" markerHeight="10" refX="8" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#f1a45f"/></marker>
+ <marker id="short" markerWidth="9" markerHeight="9" refX="7" refY="4.5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#a9d38f"/></marker>
+</defs>
+<rect width="2560" height="1540" fill="url(#grid)"/>
+<g id="shafts"></g><g id="deck-shells" filter="url(#shadow)"></g><g id="voids"></g><g id="corridors"></g><g id="wings"></g><g id="rooms"></g><g id="icons"></g><g id="labels"></g>
+
+<!-- Upper-left concise rules -->
+<g font-family="Inter,system-ui,sans-serif">
+ <g transform="translate(35 30)"><rect width="550" height="96" rx="5" fill="#172126" stroke="#3e5058"/><text x="17" y="27" fill="#eee5d5" font-size="15" font-weight="800" letter-spacing=".7">4 ЭТАПА · 5 ФИЗИЧЕСКИХ УРОВНЕЙ</text><text x="17" y="52" fill="#bdc8c6" font-size="12.5">Этап 1: цоколь + 1-й · Этап 2: 2-й + внешняя зона.</text><text x="17" y="74" fill="#bdc8c6" font-size="12.5">Этапы 3–4: верхние уровни и зеркальные внешние ветви.</text></g>
+ <g transform="translate(2020 30)"><rect width="490" height="170" rx="5" fill="#172126" stroke="#3e5058"/><text x="18" y="28" fill="#eee5d5" font-size="14" font-weight="800" letter-spacing=".8">КАК ЧИТАТЬ СХЕМУ</text>
+  <path d="M20 53H61" stroke="#e7ece3" stroke-width="3" marker-start="url(#bothLift)" marker-end="url(#bothLift)"/><text x="76" y="58" fill="#d1d8d3" font-size="12">Лифт ↕ · левый дальний угол</text>
+  <path d="M20 79H61" stroke="#eacb86" stroke-width="3" stroke-dasharray="4 3" marker-start="url(#bothRope)" marker-end="url(#bothRope)"/><text x="76" y="84" fill="#d1d8d3" font-size="12">Верёвочная лестница ↕ · другой угол</text>
+  <path d="M20 108H61" stroke="#f1a45f" stroke-width="3" marker-end="url(#unlock)"/><text x="76" y="113" fill="#d1d8d3" font-size="12">Новый уровень / зона открывается боссом</text>
+  <path d="M20 137H61" stroke="#a9d38f" stroke-width="5" marker-end="url(#short)"/><text x="76" y="142" fill="#d1d8d3" font-size="12">Шорткат возвращает в основную петлю</text>
+  <text x="18" y="161" fill="#849398" font-size="10.5">Золото = фонарь · ромб с красной меткой = тупик</text>
+ </g>
+</g>
+<g id="info-panel" font-family="Inter,system-ui,sans-serif">
+ <rect x="2020" y="220" width="490" height="440" rx="5" fill="#172126" stroke="#3e5058"/>
+ <text x="2040" y="254" fill="#e9ddc4" font-size="13" font-weight="800" letter-spacing="1">ВЫБРАННЫЙ УРОВЕНЬ</text><text id="detail-title" x="2040" y="289" fill="#f2eadb" font-size="24" font-family="Georgia,serif">ЦОКОЛЬ</text>
+ <text id="detail-stage" x="2040" y="316" fill="#c5ad77" font-size="12" font-weight="700">СТАРТ · ЭТАП 1</text>
+ <foreignObject x="2040" y="340" width="445" height="275"><div xmlns="http://www.w3.org/1999/xhtml" id="detail-copy"></div></foreignObject>
+ <g transform="translate(2020 685)"><rect width="490" height="240" rx="5" fill="#172126" stroke="#3e5058"/><text x="20" y="31" fill="#eee5d5" font-size="13" font-weight="800" letter-spacing=".8">ПРАВИЛА ПРОГРЕССА</text><text x="20" y="62" fill="#c7d0cc" font-size="12">1 · Фонарь сохраняет текущий открытый этап.</text><text x="20" y="86" fill="#c7d0cc" font-size="12">2 · Босс открывает подъём на новый уровень.</text><text x="20" y="110" fill="#c7d0cc" font-size="12">3 · Лифт и верёвочная лестница работают</text><text x="37" y="130" fill="#c7d0cc" font-size="12">в обе стороны между уже открытыми уровнями.</text><text x="20" y="158" fill="#c7d0cc" font-size="12">4 · После босса 4-го этажа открывается арена</text><text x="37" y="178" fill="#c7d0cc" font-size="12">финального босса; его победа → New Game.</text><text x="20" y="213" fill="#89969a" font-size="10.5">Планировка условная — проверяем топологию до работы с игрой.</text></g>
+ <g transform="translate(2020 950)"><rect width="490" height="180" rx="5" fill="#172126" stroke="#3e5058"/><text x="20" y="31" fill="#eee5d5" font-size="13" font-weight="800" letter-spacing=".8">ЦВЕТ УРОВНЯ</text><g id="legend"></g><text x="20" y="161" fill="#89969a" font-size="10.5">Клик по комнате показывает врагов и предметы.</text></g>
+ <text x="2030" y="1190" fill="#78878d" font-size="11">СТАРАЯ УСЛОВНАЯ СХЕМА · НЕ ГЕОМЕТРИЯ ИГРОВОГО МИРА</text>
+</g>
+<g id="footer-labels" font-family="Inter,system-ui,sans-serif"><text x="35" y="1498" fill="#819095" font-size="11">Ромб = комната · светлая линия = проход · красный наконечник = явный тупик · внешние участки обходят разрыв и возвращаются в петлю.</text><text x="2520" y="1498" text-anchor="end" fill="#819095" font-size="11">ИЗОМЕТРИЯ УСЛОВНАЯ · НЕ 3D-РЕНДЕР</text></g>
+</svg>
+</section>
+<div class="foot"><span><strong>План прогрессии:</strong> цоколь и этажи 1–4; внешние локации добавляются на 2-м, 3-м и 4-м этажах зеркальными ветвями. Финальная арена расположена за боссом 4-го этажа.</span><span>Это legacy-схема прогрессии; координатная карта выше отражает layout и коллайдеры игровой локации 3.</span></div>
+</details>
+</main>
+
+<aside id="editor" aria-hidden="true">
+ <div class="ed-head"><span>РЕДАКТОР КАРТЫ</span><button id="ed-close" title="Закрыть">✕</button></div>
+ <div class="ed-body">
+  <section class="ed-sec">
+   <h3>Выбранный объект</h3>
+   <div id="ed-object"><p class="ed-hint">Включите режим редактирования и кликните по комнате или этажу на схеме. Комнаты можно перетаскивать мышью.</p></div>
+  </section>
+  <section class="ed-sec">
+   <h3>Кнопки этапов — название и порядок</h3>
+   <div id="ed-stage-list"></div>
+  </section>
+  <section class="ed-sec">
+   <h3>Кнопки типов — название и порядок</h3>
+   <div id="ed-kind-list"></div>
+  </section>
+ </div>
+</aside>
+
+<!-- 3D PREVIEW MODAL -->
+<div id="modal-3d">
+  <div id="modal-3d-header">
+    <h2>🎮 3D Превью уровня (Three.js)</h2>
+    <button id="close-3d-btn">Закрыть ✕</button>
+  </div>
+  <div id="canvas3d-container">
+    <canvas id="canvas3d"></canvas>
+    <div id="controls-hint">WASD / Стрелки — движение · Мышь (зажать) — обзор · Q/E — вверх/вниз</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="editor.js?v=refactor-20261205-2-music"></script>
+<script src="generated-preview.js?v=refactor-20261205-2-music"></script>
+</body>
+</html>

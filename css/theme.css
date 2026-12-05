@@ -1,0 +1,69 @@
+/* Cinematic Yharnam pass: restrained colour, wet stone and readable UI */
+#canvas-container{isolation:isolate;overflow:hidden}
+#canvas-container canvas{position:relative;z-index:0;display:block;width:100%;height:100%}
+#canvas-container::before,#canvas-container::after{content:"";position:absolute;inset:0;pointer-events:none}
+#canvas-container::before{z-index:1;background:radial-gradient(ellipse at 50% 42%,transparent 22%,rgba(4,5,9,.10) 58%,rgba(1,1,3,.56) 100%),linear-gradient(180deg,rgba(8,12,20,.10),transparent 28%,rgba(20,7,5,.13))}
+#canvas-container::after{z-index:2;opacity:.20;background-image:repeating-linear-gradient(104deg,transparent 0 58px,rgba(191,205,220,.16) 58.5px 59.4px,transparent 60px 118px),repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 4px);background-size:100% 180%,100% 100%;animation:rainCurtain 1.1s linear infinite}
+@keyframes rainCurtain{from{background-position:0 0,0 0}to{background-position:28px 180%,0 0}}
+
+#mainMenu{
+  isolation:isolate;
+  overflow:hidden;
+  background-color:#080b10;
+  background-image:
+    linear-gradient(180deg,rgba(3,6,10,.10) 0%,rgba(5,7,10,.04) 40%,rgba(3,3,5,.38) 72%,rgba(2,2,3,.72) 100%),
+    url("../assets/backgrounds/cathedral-menu-background.webp");
+  background-repeat:no-repeat;
+  background-size:100% 100%,cover;
+  background-position:center,center center;
+}
+#mainMenu::before,#mainMenu::after{content:"";position:absolute;inset:0;pointer-events:none}
+#mainMenu::before{z-index:0;background:linear-gradient(90deg,rgba(2,4,7,.32),transparent 26%,transparent 74%,rgba(2,4,7,.32)),linear-gradient(180deg,rgba(2,4,7,.18),transparent 30%,transparent 62%,rgba(2,2,3,.22));opacity:1}
+#mainMenu::after{z-index:1;background:radial-gradient(ellipse at 52% 43%,rgba(174,196,208,.08),transparent 36%),radial-gradient(ellipse at center,transparent 34%,rgba(0,0,0,.08) 62%,rgba(0,0,0,.42) 100%)}
+.menu-logo-wrap{position:absolute;top:clamp(20px,5vh,58px);left:0;right:0;margin:0;z-index:2}
+.menu-title{font-size:clamp(36px,6vw,64px);letter-spacing:clamp(1px,.35vw,5px);filter:drop-shadow(0 3px 3px rgba(0,0,0,.95)) drop-shadow(0 0 24px rgba(123,31,26,.48))}
+.menu-subtitle{font-size:clamp(11px,1.5vw,18px);letter-spacing:clamp(5px,1.2vw,13px);color:#988252;text-shadow:0 2px 10px #000}
+.menu-ornament{margin-top:16px;opacity:.78}
+.menu-btn{z-index:3;border-color:rgba(166,130,73,.62);background:linear-gradient(180deg,rgba(20,15,13,.92),rgba(7,6,7,.94));box-shadow:0 10px 30px rgba(0,0,0,.42),inset 0 1px rgba(221,194,139,.10);text-shadow:0 1px 5px #000;backdrop-filter:blur(4px)}
+.menu-btn:hover{background:linear-gradient(180deg,rgba(47,31,20,.96),rgba(17,10,9,.97));border-color:#c2a260;color:#f0d58f;box-shadow:0 0 30px rgba(171,91,43,.25),0 10px 30px rgba(0,0,0,.5)}
+#btnStart{position:absolute;bottom:clamp(82px,12vh,124px)}
+#btnContinue{position:absolute;bottom:clamp(20px,4vh,40px)}
+.menu-footer{bottom:8px;letter-spacing:3px;color:#74664d;text-shadow:0 2px 8px #000}
+.menu-footer span{color:#bd9c5c}
+.hud .vignette{background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,.12) 62%,rgba(0,0,0,.68) 100%)}
+.hp-bg,.boss-bg{border-color:rgba(147,47,39,.66);border-radius:1px;box-shadow:0 3px 16px rgba(0,0,0,.6),inset 0 0 12px rgba(0,0,0,.68)}
+.stam-bg{border-color:rgba(108,128,151,.45);border-radius:0}
+.frenzy-bg{border-color:rgba(136,66,110,.48);border-radius:0}
+.echoes-box,.insight-box,.shards-box,.vial-box,.bullet-box,.durability-box,.combo-box,.beast-box{border-width:1px;border-radius:2px;backdrop-filter:blur(5px);box-shadow:0 5px 16px rgba(0,0,0,.30)}
+.echoes-box,.insight-box,.shards-box,.vial-box,.bullet-box,.durability-box{background:linear-gradient(110deg,rgba(9,9,11,.82),rgba(15,12,12,.62));border-color:rgba(166,146,112,.35)}
+.echoes-box .icon,.insight-box .icon,.shards-box .icon,.vial-box .icon,.bullet-box .icon,.durability-box .icon{filter:grayscale(.72) sepia(.28);opacity:.82}
+.level-box{background:rgba(10,9,10,.78);border:1px solid rgba(176,146,93,.43);border-radius:2px;color:#c4a66d;box-shadow:0 4px 14px rgba(0,0,0,.32)}
+.ng-box{background:rgba(25,8,9,.82);border:1px solid rgba(157,65,57,.55);border-radius:2px}
+.location-name{color:#c9ad72;letter-spacing:7px;text-shadow:0 2px 4px #000,0 0 28px rgba(126,48,30,.64)}
+.boss-name{color:#b95548;text-shadow:0 2px 8px #000,0 0 22px rgba(137,27,25,.46)}
+.left-stick{background:radial-gradient(circle,rgba(24,18,15,.36),rgba(5,4,4,.62));border-color:rgba(155,131,98,.30)}
+.stick-knob{background:radial-gradient(circle at 35% 35%,rgba(166,143,105,.48),rgba(43,34,27,.82));border-color:rgba(194,164,116,.38)}
+.act-btn{background:radial-gradient(circle at 38% 30%,rgba(69,57,45,.88),rgba(13,12,12,.96));border-color:rgba(172,148,111,.45);box-shadow:0 4px 14px rgba(0,0,0,.44),inset 0 1px rgba(226,204,160,.12)}
+.act-btn:active,.act-btn.pressed{background:radial-gradient(circle,rgba(88,64,43,.96),rgba(26,16,12,.98))}
+.act-btn svg{fill:#c4b89e}
+.act-btn.transform svg{fill:#9a9ab0}
+.act-btn.transform.active{background:radial-gradient(circle,rgba(78,60,76,.94),rgba(21,14,24,.96));border-color:rgba(156,126,167,.72)}
+.vial-btn{background:radial-gradient(circle,rgba(112,23,21,.92),rgba(32,7,7,.97));border-color:rgba(176,78,65,.66);box-shadow:0 4px 16px rgba(0,0,0,.48)}
+.vial-btn svg{fill:#d08f81}
+.tool-slot{background:radial-gradient(circle,rgba(35,27,21,.94),rgba(7,6,6,.98));border-color:rgba(155,126,85,.48);box-shadow:0 3px 12px rgba(0,0,0,.42)}
+
+/* === Мобильный режим: картинка сохраняет пропорции, показывается полностью === */
+@media (max-width:600px){
+  #mainMenu{
+    background-size:100% 100%,cover;
+    background-position:center,center center;
+  }
+  .menu-logo-wrap{top:6vh}
+  .menu-title{font-size:clamp(34px,10vw,44px)}
+  .menu-subtitle{letter-spacing:5px}
+  #btnStart{bottom:clamp(78px,13vh,112px)}
+  #btnContinue{bottom:clamp(20px,4vh,34px)}
+  .menu-footer{font-size:8px;letter-spacing:2px}
+}
+@media (prefers-reduced-motion:reduce){#canvas-container::after{animation:none}}
+

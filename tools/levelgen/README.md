@@ -25,9 +25,9 @@ SEED=42 BLENDER_BIN=/path/to/blender ./tools/levelgen/build.sh
 The pipeline has two independently runnable stages:
 
 ```bash
-python3 tools/levelgen/generate_layout.py --out assets/levelgen --seed 8042026
+python3 tools/levelgen/generate_layout.py --out assets/levels/spider-castle/generated --seed 8042026
 blender -b --factory-startup --python tools/levelgen/build_blender_scene.py -- \
-  --input assets/levelgen/dungeon-layout.json --out assets/levelgen
+  --input assets/levels/spider-castle/generated/dungeon-layout.json --out assets/levels/spider-castle/generated
 ```
 
 Preset 2 is a separate deterministic gameplay layout. Regenerate only its JSON without replacing the canonical GLB or browser layout:
@@ -40,13 +40,13 @@ It uses seed `8042027`, keeps the same `(-135, -54)` origin, 6-unit cells, 5×2 
 
 ## Outputs
 
-- `assets/levelgen/dungeon-layout.json` — seed, 5×2 room graph per tier, 9×9 room masks, global walkability, bridges, crossings, stair landings, and locked shortcut endpoints.
-- `assets/levelgen/dungeon-layout-preset2.json` — alternative seed-8042027 route used by dev preset 2; it does not replace the canonical layout.
-- `assets/levelgen/dungeon-layout.js` — compact browser copy of the same layout, used by the game to build the matching room grids.
-- `assets/levelgen/bb_gothic_dungeon.glb` — optimized static level art, with joined material batches and embedded stone albedo/normal/roughness textures.
-- `assets/levelgen/bb_gothic_dungeon.blend` — editable Blender source scene.
-- `assets/levelgen/dungeon-runtime.json` — runtime-oriented walkable-cell, wall-collider, stair/lift and shortcut metadata. The cell size, origin and wall height match the generated scene.
-- `assets/levelgen/textures/stone_{albedo,normal,roughness,ao}.png` — source PBR maps; AO is loaded by the Three.js game and bound as `aoMap` with a matching `uv2` attribute.
+- `assets/levels/spider-castle/generated/dungeon-layout.json` — seed, 5×2 room graph per tier, 9×9 room masks, global walkability, bridges, crossings, stair landings, and locked shortcut endpoints.
+- `assets/levels/spider-castle/generated/dungeon-layout-preset2.json` — alternative seed-8042027 route used by dev preset 2; it does not replace the canonical layout.
+- `js/data/dungeon-layout.js` — compact browser copy of the same layout, used by the game to build the matching room grids.
+- `assets/levels/spider-castle/generated/bb_gothic_dungeon.glb` — optimized static level art, with joined material batches and embedded stone albedo/normal/roughness textures.
+- `assets/levels/spider-castle/generated/bb_gothic_dungeon.blend` — editable Blender source scene.
+- `assets/levels/spider-castle/generated/dungeon-runtime.json` — runtime-oriented walkable-cell, wall-collider, stair/lift and shortcut metadata. The cell size, origin and wall height match the generated scene.
+- `assets/levels/spider-castle/generated/textures/stone_{albedo,normal,roughness,ao}.png` — source PBR maps; AO is loaded by the Three.js game and bound as `aoMap` with a matching `uv2` attribute.
 
 ## Topology and geometry
 

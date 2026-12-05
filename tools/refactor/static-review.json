@@ -1,0 +1,606 @@
+{
+  "method": "Статическая ревизия без исполнения JS, игры, браузера и автотестов.",
+  "not_performed": [
+    "автотесты",
+    "браузер",
+    "геймплей",
+    "проигрывание анимаций",
+    "FPS/утечки в runtime",
+    "коммит",
+    "push",
+    "деплой"
+  ],
+  "base": "c56086be0183c7921abcd5f5eedf912dde2f8519",
+  "version": "refactor-20261205-2-music",
+  "head": "c56086be0183c7921abcd5f5eedf912dde2f8519",
+  "origin_main": "c56086be0183c7921abcd5f5eedf912dde2f8519",
+  "syntax": {
+    "javascript": 96,
+    "python_ast": 13,
+    "json": 12,
+    "css": 12,
+    "shell_n": 1,
+    "game_executed": false
+  },
+  "css_links": [
+    {
+      "source": "css/dist/game.css",
+      "url": "../../assets/backgrounds/cathedral-menu-background.webp?v=refactor-20261205-2-music",
+      "target": "assets/backgrounds/cathedral-menu-background.webp"
+    },
+    {
+      "source": "css/theme.css",
+      "url": "../assets/backgrounds/cathedral-menu-background.webp",
+      "target": "assets/backgrounds/cathedral-menu-background.webp"
+    }
+  ],
+  "external_script_order_preserved": true,
+  "cdn_scripts": [
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+    "https://cdn.jsdelivr.net/npm/meshoptimizer@0.18.1/meshopt_decoder.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/math/SimplexNoise.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SSAOShader.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SSAOPass.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"
+  ],
+  "html_links": [
+    {
+      "source": "index.html",
+      "tag": "link",
+      "attribute": "href",
+      "url": "assets/ui/CherepKinjalMob.png?v=refactor-20261205-2-music",
+      "target": "assets/ui/CherepKinjalMob.png"
+    },
+    {
+      "source": "index.html",
+      "tag": "link",
+      "attribute": "href",
+      "url": "https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@700;900&display=swap",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/meshoptimizer@0.18.1/meshopt_decoder.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/math/SimplexNoise.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SSAOShader.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SSAOPass.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js",
+      "target": null
+    },
+    {
+      "source": "index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "js/dist/game.js?v=refactor-20261205-2-music",
+      "target": "js/dist/game.js"
+    },
+    {
+      "source": "index.html",
+      "tag": "link",
+      "attribute": "href",
+      "url": "css/dist/game.css?v=refactor-20261205-2-music",
+      "target": "css/dist/game.css"
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+      "target": null
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "tag": "link",
+      "attribute": "href",
+      "url": "editor.css?v=refactor-20261205-2-music",
+      "target": "tools/level-editor/editor.css"
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "editor.js?v=refactor-20261205-2-music",
+      "target": "tools/level-editor/editor.js"
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "tag": "script",
+      "attribute": "src",
+      "url": "generated-preview.js?v=refactor-20261205-2-music",
+      "target": "tools/level-editor/generated-preview.js"
+    }
+  ],
+  "root_files": [
+    "SESSION_HANDOFF.md",
+    ".nojekyll",
+    "index.html"
+  ],
+  "manifest_counts": {
+    "scripts": 77,
+    "styles": 10,
+    "editor_scripts": 13
+  },
+  "build_sha256": {
+    "js/dist/game.js": "260661ffc4dd271447bff14025abbc05e966622b35b9a5a915c1086331be7473",
+    "css/dist/game.css": "a80d7b8d03a7a3efd5a14bedd18adfe49d19eeb3f8a3414485638f1b61b02a88",
+    "tools/level-editor/editor.js": "f7e2462b932fbb16a9623aa639679dfa82b4e86359ee54441b7ba21dbd918cbd"
+  },
+  "explicit_assets": {
+    "catalog": [
+      "MOB/hunter/hunter-light.glb",
+      "MOB/goblin_enemy.glb",
+      "MOB/optimized/beast_low.glb",
+      "MOB/spider.glb",
+      "MOB/spider/spider.glb",
+      "MOB/spider/Spider_Model.glb",
+      "assets/audio/music/2Pac.mp3",
+      "assets/audio/music/BloodMoon.mp3",
+      "assets/audio/music/hunter.mp3",
+      "assets/ui/CherepKinjalMob.png",
+      "assets/chapel/",
+      "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb",
+      "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb",
+      "assets/levels/spider-castle/generated/textures/stone_ao.png",
+      "assets/levels/spider-castle/generated/dungeon-layout-preset2.json",
+      "tools/level-editor/index.html",
+      "assets/maps/editor/level.json"
+    ],
+    "chapel_dynamic": [
+      "wall-albedo.webp",
+      "floor-albedo.webp",
+      "stained-glass.webp"
+    ],
+    "editor_presets": [
+      "../../assets/levels/spider-castle/generated/dungeon-layout.json",
+      "../../assets/levels/spider-castle/generated/dungeon-layout-preset2.json"
+    ],
+    "optional_sfx": "SFX_FILES={} — запросов сэмплов нет; будущие файлы размещать в assets/audio/sfx/."
+  },
+  "deleted_assets": {
+    "count": 9,
+    "bytes": 73599612,
+    "files": [
+      "B.jpeg",
+      "MOB/1",
+      "MOB/hunter/hunter.glb",
+      "MOB/paladin.glb",
+      "MOB/optimized/spider_low.glb",
+      "MOB/spider/spider1.glb",
+      "assets/chapel/wall-height.webp",
+      "assets/chapel/floor-height.webp",
+      "MOB/optimized/moon_presence_low.glb"
+    ]
+  },
+  "preserved_binary_resources": [
+    {
+      "source": "2Pac.mp3",
+      "current": "assets/audio/music/2Pac.mp3",
+      "sha256_equal": true,
+      "bytes": 6647329
+    },
+    {
+      "source": "BloodMoon.mp3",
+      "current": "assets/audio/music/BloodMoon.mp3",
+      "sha256_equal": true,
+      "bytes": 10163811
+    },
+    {
+      "source": "CherepKinjalMob.png",
+      "current": "assets/ui/CherepKinjalMob.png",
+      "sha256_equal": true,
+      "bytes": 214667
+    },
+    {
+      "source": "MOB/goblin_enemy.glb",
+      "current": "MOB/goblin_enemy.glb",
+      "sha256_equal": true,
+      "bytes": 5762792
+    },
+    {
+      "source": "MOB/optimized/beast_low.glb",
+      "current": "MOB/optimized/beast_low.glb",
+      "sha256_equal": true,
+      "bytes": 2416848
+    },
+    {
+      "source": "MOB/spider/Spider_Model.glb",
+      "current": "MOB/spider/Spider_Model.glb",
+      "sha256_equal": true,
+      "bytes": 261736
+    },
+    {
+      "source": "MOB/spider/spider.glb",
+      "current": "MOB/spider/spider.glb",
+      "sha256_equal": true,
+      "bytes": 1111028
+    },
+    {
+      "source": "MOB/spider.glb",
+      "current": "MOB/spider.glb",
+      "sha256_equal": true,
+      "bytes": 1686148
+    },
+    {
+      "source": "assets/cathedral-menu-background.webp",
+      "current": "assets/backgrounds/cathedral-menu-background.webp",
+      "sha256_equal": true,
+      "bytes": 512776
+    },
+    {
+      "source": "assets/chapel/floor-albedo.webp",
+      "current": "assets/chapel/floor-albedo.webp",
+      "sha256_equal": true,
+      "bytes": 264810
+    },
+    {
+      "source": "assets/chapel/stained-glass.webp",
+      "current": "assets/chapel/stained-glass.webp",
+      "sha256_equal": true,
+      "bytes": 260166
+    },
+    {
+      "source": "assets/chapel/wall-albedo.webp",
+      "current": "assets/chapel/wall-albedo.webp",
+      "sha256_equal": true,
+      "bytes": 287040
+    },
+    {
+      "source": "assets/levelgen/bb_gothic_dungeon.blend",
+      "current": "assets/levels/spider-castle/generated/bb_gothic_dungeon.blend",
+      "sha256_equal": true,
+      "bytes": 3309816
+    },
+    {
+      "source": "assets/levelgen/bb_gothic_dungeon.glb",
+      "current": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb",
+      "sha256_equal": true,
+      "bytes": 7967900
+    },
+    {
+      "source": "assets/levelgen/cathedral_ground_slice.glb",
+      "current": "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb",
+      "sha256_equal": true,
+      "bytes": 402708
+    },
+    {
+      "source": "assets/levelgen/textures/stone_albedo.png",
+      "current": "assets/levels/spider-castle/generated/textures/stone_albedo.png",
+      "sha256_equal": true,
+      "bytes": 28116
+    },
+    {
+      "source": "assets/levelgen/textures/stone_ao.png",
+      "current": "assets/levels/spider-castle/generated/textures/stone_ao.png",
+      "sha256_equal": true,
+      "bytes": 1187
+    },
+    {
+      "source": "assets/levelgen/textures/stone_normal.png",
+      "current": "assets/levels/spider-castle/generated/textures/stone_normal.png",
+      "sha256_equal": true,
+      "bytes": 145745
+    },
+    {
+      "source": "assets/levelgen/textures/stone_roughness.png",
+      "current": "assets/levels/spider-castle/generated/textures/stone_roughness.png",
+      "sha256_equal": true,
+      "bytes": 6467
+    },
+    {
+      "source": "hunter.mp3",
+      "current": "assets/audio/music/hunter.mp3",
+      "sha256_equal": true,
+      "bytes": 8703421
+    },
+    {
+      "source": "hunter_light.glb",
+      "current": "MOB/hunter/hunter-light.glb",
+      "sha256_equal": true,
+      "bytes": 4875256
+    },
+    {
+      "source": "source/hunter.glb",
+      "current": "source/hunter.glb",
+      "sha256_equal": true,
+      "bytes": 18623216
+    }
+  ],
+  "glb_structure": [
+    {
+      "path": "MOB/goblin_enemy.glb",
+      "animations": [
+        "Breakdance Ending",
+        "Fist Fight A",
+        "Standing Up"
+      ],
+      "skins": 1,
+      "external_uris": []
+    },
+    {
+      "path": "MOB/hunter/hunter-light.glb",
+      "animations": [],
+      "skins": 0,
+      "external_uris": []
+    },
+    {
+      "path": "MOB/optimized/beast_low.glb",
+      "animations": [
+        "Death_From_Right",
+        "Great_Sword_High_Spin_Attack",
+        "Great_Sword_Jump_Attack",
+        "Standing_Up"
+      ],
+      "skins": 4,
+      "external_uris": []
+    },
+    {
+      "path": "MOB/spider/Spider_Model.glb",
+      "animations": [],
+      "skins": 0,
+      "external_uris": []
+    },
+    {
+      "path": "MOB/spider/spider.glb",
+      "animations": [
+        "Action",
+        "idle",
+        "walk"
+      ],
+      "skins": 1,
+      "external_uris": []
+    },
+    {
+      "path": "MOB/spider.glb",
+      "animations": [
+        "Attack",
+        "Death",
+        "Idle",
+        "Run",
+        "preset:octopod:walk"
+      ],
+      "skins": 1,
+      "external_uris": []
+    },
+    {
+      "path": "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb",
+      "animations": [],
+      "skins": 0,
+      "external_uris": []
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb",
+      "animations": [],
+      "skins": 0,
+      "external_uris": []
+    },
+    {
+      "path": "source/hunter.glb",
+      "animations": [],
+      "skins": 0,
+      "external_uris": []
+    }
+  ],
+  "protected_source_modules": {
+    "count": 19,
+    "byte_equal": true,
+    "files": [
+      "js/combat/actions.js",
+      "js/combat/targeting.js",
+      "js/core/save-system.js",
+      "js/core/start-game.js",
+      "js/entities/enemies.js",
+      "js/gameplay/enemy-ai.js",
+      "js/gameplay/loop.js",
+      "js/input/controls.js",
+      "js/models/enemy-animation.js",
+      "js/models/hunter-animation.js",
+      "js/models/hunter-rig.js",
+      "js/models/procedural-skeleton.js",
+      "js/world/floor-collision.js",
+      "js/world/location-loader.js",
+      "js/world/materials/surfaces.js",
+      "js/world/physics.js",
+      "js/world/routes/cathedral-exterior.js",
+      "js/world/spawn-placement.js",
+      "js/world/stairs.js"
+    ]
+  },
+  "source_comparison": {
+    "identical_modules": [
+      "js/core/save-system.js",
+      "js/ui/notifications.js",
+      "js/ui/hud.js",
+      "js/effects/transient.js",
+      "js/gameplay/bloodstain.js",
+      "js/combat/status-effects.js",
+      "js/effects/attack.js",
+      "js/ui/minimap.js",
+      "js/rendering/brightness.js",
+      "js/ui/stage-plan.js",
+      "js/rendering/pipeline.js",
+      "js/rendering/moon.js",
+      "js/effects/atmosphere.js",
+      "js/models/player-placeholder.js",
+      "js/models/hunter-rig.js",
+      "js/models/normalization.js",
+      "js/models/hunter-animation.js",
+      "js/models/procedural-skeleton.js",
+      "js/models/enemy-animation.js",
+      "js/world/materials/surfaces.js",
+      "js/world/surfaces.js",
+      "js/world/stairs.js",
+      "js/world/generation/random.js",
+      "js/world/generation/stage-floor.js",
+      "js/world/ambient/crypt.js",
+      "js/world/spawn-placement.js",
+      "js/world/interactables.js",
+      "js/world/floor-collision.js",
+      "js/world/routes/mountain.js",
+      "js/world/routes/chasm.js",
+      "js/world/routes/cathedral-exterior.js",
+      "js/entities/enemies.js",
+      "js/entities/world-objects.js",
+      "js/world/menu-scene.js",
+      "js/world/room-architecture.js",
+      "js/world/materials/surface-merge.js",
+      "js/world/location-loader.js",
+      "js/input/controls.js",
+      "js/ui/fullscreen.js",
+      "js/combat/tools.js",
+      "js/combat/actions.js",
+      "js/combat/targeting.js",
+      "js/effects/enemy-limbs.js",
+      "js/gameplay/enemy-ai.js",
+      "js/world/physics.js",
+      "js/gameplay/death.js",
+      "js/effects/rain.js",
+      "js/gameplay/loop.js",
+      "js/core/start-game.js",
+      "js/ui/orientation.js",
+      "js/core/bootstrap.js"
+    ],
+    "changed_modules": [
+      "js/core/state.js",
+      "js/audio/sfx.js",
+      "js/audio/music.js",
+      "js/models/enemy-loader.js",
+      "js/world/chapel.js",
+      "js/world/architecture.js",
+      "js/world/campaign-targets.js",
+      "js/world/horizon.js",
+      "js/world/generation/maze.js",
+      "js/rendering/world-visibility.js",
+      "js/world/resource-lifecycle.js",
+      "js/entities/health-bars.js",
+      "js/world/visuals/regions.js",
+      "js/world/loaders/cathedral.js",
+      "js/world/loaders/dungeon.js",
+      "js/world/dream.js",
+      "js/ui/progression-menus.js",
+      "js/input/bindings.js",
+      "js/ui/pause.js",
+      "js/ui/settings.js",
+      "js/ui/world-prompts.js",
+      "js/dev/level-sandbox.js",
+      "js/ui/tutorial.js"
+    ]
+  },
+  "tutorial_same_after_css_extraction": true,
+  "canonical_js_json_equal": true,
+  "git_diff_check": true,
+  "errors": [],
+  "passed": true
+}

@@ -344,7 +344,8 @@ def write_textures(out: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", default="assets/levelgen")
+    parser.add_argument("--out", default="assets/levels/spider-castle/generated")
+    parser.add_argument("--js-out", default=str(Path(__file__).resolve().parents[2] / "js/data/dungeon-layout.js"))
     parser.add_argument("--seed", type=int, default=SEED_DEFAULT)
     args = parser.parse_args()
     out = Path(args.out).resolve()
@@ -352,7 +353,9 @@ def main() -> None:
     layout = build_layout(args.seed)
     (out / "dungeon-layout.json").write_text(json.dumps(layout, indent=2), encoding="utf-8")
     compact = json.dumps(layout, separators=(",", ":"), ensure_ascii=True)
-    (out / "dungeon-layout.js").write_text("window.BB_GENERATED_DUNGEON_LAYOUT=" + compact + ";\n", encoding="utf-8")
+    js_out=Path(args.js_out).resolve()
+    js_out.parent.mkdir(parents=True,exist_ok=True)
+    js_out.write_text("window.BB_GENERATED_DUNGEON_LAYOUT=" + compact + ";\n", encoding="utf-8")
     write_textures(out)
     print(f"Wrote {out / 'dungeon-layout.json'} ({len(layout['bridge_cells'])} bridge cells, seed {args.seed})")
 

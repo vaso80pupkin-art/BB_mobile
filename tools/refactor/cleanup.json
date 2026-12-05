@@ -1,0 +1,54 @@
+{
+  "removed_code_and_assets": [
+    {
+      "file": "js/world/visuals/regions.js",
+      "marker": "function buildMountainVisualAccents(",
+      "bytes": 2506,
+      "reason": "Объявление не вызывается ни runtime, ни редактором, ни инструментами; динамические экспорты проверены."
+    },
+    {
+      "file": "js/world/visuals/regions.js",
+      "marker": "function buildMountainCanyonVisuals(",
+      "bytes": 4358,
+      "reason": "Объявление не вызывается ни runtime, ни редактором, ни инструментами; динамические экспорты проверены."
+    },
+    {
+      "file": "js/world/generation/maze.js",
+      "marker": "function buildMazeWalls(",
+      "bytes": 465,
+      "reason": "Объявление не вызывается ни runtime, ни редактором, ни инструментами; динамические экспорты проверены."
+    },
+    {
+      "file": "js/dev/level-sandbox.js",
+      "marker": "  function detectDoorOffsets(",
+      "bytes": 170,
+      "reason": "Объявление не вызывается ни runtime, ни редактором, ни инструментами; динамические экспорты проверены."
+    },
+    {
+      "file": "js/world/horizon.js",
+      "reason": "Удалены две недостижимые forest-ветки и их неиспользуемые кэши; ранний return для этапа 3 сохранён."
+    },
+    {
+      "file": "MOB/optimized/moon_presence_low.glb",
+      "bytes": 634576,
+      "sha256": "22f76603d7b8b02c0d9c60f58418ab59423a6684e542c70720af882251ec763d",
+      "reason": "Собственная загрузка недостижима из-за существующего alias paladin. Alias, размеры и анимации активной модели оставлены неизменными."
+    }
+  ],
+  "editor_modules": [
+    "tools/level-editor/js/data-model.js",
+    "tools/level-editor/js/state.js",
+    "tools/level-editor/js/render.js",
+    "tools/level-editor/js/selection.js",
+    "tools/level-editor/js/filters.js",
+    "tools/level-editor/js/drag.js",
+    "tools/level-editor/js/drawer.js",
+    "tools/level-editor/js/storage.js",
+    "tools/level-editor/js/game-data.js",
+    "tools/level-editor/js/validation.js",
+    "tools/level-editor/js/preview-3d.js",
+    "tools/level-editor/js/clipboard.js",
+    "tools/level-editor/js/bootstrap.js"
+  ],
+  "tests": "Пути обновлены статически; НЕ запускались."
+}

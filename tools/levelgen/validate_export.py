@@ -40,7 +40,7 @@ def read_glb_json(path: Path) -> dict:
 
 
 def main() -> None:
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "assets/levelgen").resolve()
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "assets/levels/spider-castle/generated").resolve()
     glb_path = out / "bb_gothic_dungeon.glb"
     layout_path = out / "dungeon-layout.json"
     runtime_path = out / "dungeon-runtime.json"

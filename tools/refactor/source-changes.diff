@@ -1,0 +1,844 @@
+--- js/00-state.js:1
++++ js/core/state.js
+@@ -133,5 +133,5 @@
+   {id:'spider', name:'Паук Ярнама', desc:'Мерзкое существо из подземелий. Быстрое и ядовитое.', icon:'🕷'},
+   {id:'beast', name:'Зверь-оборотень', desc:'Бывший человек, обращённый в чудовище. Очень сильный.', icon:'🐺'},
+-  {id:'hunter', name:'Павший охотник', desc:'Охотник, потерявший рассудок. Опасный противник.', icon:'🗡', art:'CherepKinjalMob.png'},
++  {id:'hunter', name:'Павший охотник', desc:'Охотник, потерявший рассудок. Опасный противник.', icon:'🗡', art:assetUrl(GameAssets.images.skullHunter)},
+   {id:'CLERIC BEAST', name:'Зверь-Клерик', desc:'Бывший служитель церкви, превращённый в ужасного зверя.', icon:'⛪'},
+   {id:'BLOOD-STARVED BEAST', name:'Зверь, жаждущий крови', desc:'Неистовое чудовище из глубин собора.', icon:'🩸'},
+
+--- js/00-state.js:262
++++ js/audio/sfx.js
+@@ -46,5 +46,5 @@
+ function preloadSoundEffects(){
+   sfxLoadPromise=Promise.all(Object.entries(SFX_FILES).map(([key,file])=>
+-    fetch('./SFX/'+file).then(response=>{if(!response.ok) throw new Error('HTTP '+response.status);return response.arrayBuffer();})
++    fetch(assetUrl('assets/audio/sfx/'+file)).then(response=>{if(!response.ok) throw new Error('HTTP '+response.status);return response.arrayBuffer();})
+       .then(data=>audioCtx.decodeAudioData(data)).then(buffer=>{sfxBuffers[key]=buffer;})
+       .catch(error=>console.warn('[BB] Sound effect unavailable: '+file,error))
+@@ -137,3 +137,2 @@
+   }catch(e){}
+ }
+-
+
+--- js/00-state.js:401
++++ js/audio/music.js
+@@ -1,17 +1,23 @@
+ /* === ИЗМЕНЕНИЕ: Список треков теперь ссылается на MP3 файлы === */
+ const MUSIC_TRACKS = [
+-  { name:'Hunter', file: 'hunter.mp3' },
+-  { name:'BloodMoon', file: 'BloodMoon.mp3' },
+-  { name:'2Pac', file: '2Pac.mp3' }
++  { name:'Hunter', file: GameAssets.music.hunter },
++  { name:'BloodMoon', file: GameAssets.music.bloodMoon },
++  { name:'2Pac', file: GameAssets.music.hunt }
+ ];
+ 
++// Только последний запрос может менять состояние проигрывателя.
++let musicPlayRequestId = 0;
++
+ function prepareMusicTrack(trackIdx=currentMusicTrack) {
+-    if (trackIdx < 0 || trackIdx >= MUSIC_TRACKS.length) return false;
++    if (!Number.isInteger(trackIdx) || trackIdx < 0 || trackIdx >= MUSIC_TRACKS.length) return false;
+     if (!musicAudio) musicAudio = new Audio();
+-    const trackUrl = new URL(MUSIC_TRACKS[trackIdx].file, document.baseURI).href;
++    const trackUrl = assetUrl(MUSIC_TRACKS[trackIdx].file);
+     musicAudio.preload = 'auto';
+     musicAudio.loop = true;
+     musicAudio.volume = musicVolume;
+     if (musicAudio.src !== trackUrl) {
++        musicPlayRequestId++;
++        musicActive = false;
++        musicAudio.pause();
+         musicAudio.src = trackUrl;
+         musicAudio.load();
+@@ -21,41 +27,51 @@
+ 
+ function playMusicFile(trackIdx) {
+-    if(!audioCtx || !prepareMusicTrack(trackIdx)) return false;
+-    const trackUrl = new URL(MUSIC_TRACKS[trackIdx].file, document.baseURI).href;
+-    if (musicAudio.src === trackUrl) {
+-        musicAudio.pause();
+-        musicAudio.currentTime = 0;
++    // MP3 играет через HTMLAudioElement, независимо от AudioContext звуков SFX.
++    if (!Number.isInteger(trackIdx) || trackIdx < 0 || trackIdx >= MUSIC_TRACKS.length) return false;
++    musicPlayRequestId++;
++    musicActive = false;
++    try {
++        // Остановить старый поток до смены src/load, даже если его play() ещё ожидает.
++        if (musicAudio) musicAudio.pause();
++        if (!prepareMusicTrack(trackIdx)) return false;
++        const activeRequestId = musicPlayRequestId;
++        const audio = musicAudio;
++        const trackUrl = audio.src;
++        currentMusicTrack = trackIdx;
++        if (audio.readyState > 0) audio.currentTime = 0;
++        // Без await: сохранить пользовательский жест для мобильного Chrome.
++        const playRequest = audio.play();
++        const isCurrent = () => activeRequestId === musicPlayRequestId && musicAudio === audio && audio.src === trackUrl;
++        if (playRequest && typeof playRequest.then === 'function') {
++            playRequest.then(() => {
++                if (isCurrent()) musicActive = !audio.paused;
++            }).catch(error => {
++                if (!isCurrent()) return;
++                musicActive = false;
++                console.warn('[BB] Не удалось запустить фоновую музыку:', error);
++            });
++        } else {
++            musicActive = !audio.paused;
++        }
++        return true;
++    } catch(error) {
++        // Синхронная ошибка загрузки/seek/play не должна прерывать обработчик меню.
++        musicActive = false;
++        console.warn('[BB] Не удалось переключить фоновую музыку:', error);
++        return false;
+     }
+-    musicActive = false;
+-    musicAudio.volume = musicVolume;
+-    const playRequest = musicAudio.play();
+-    if (playRequest && typeof playRequest.then === 'function') {
+-        playRequest.then(() => {
+-            musicActive = true;
+-            currentMusicTrack = trackIdx;
+-        }).catch(error => console.warn('[BB] Не удалось запустить фоновую музыку:', error));
+-    } else {
+-        musicActive = true;
+-        currentMusicTrack = trackIdx;
+-    }
+-    return true;
+ }
+ 
+ function stopMusic() {
++    musicPlayRequestId++;
++    musicActive = false;
+     if (musicAudio) {
+         musicAudio.pause();
+-        musicAudio.currentTime = 0;
++        if (musicAudio.readyState > 0) musicAudio.currentTime = 0;
+     }
+-    musicActive = false;
+ }
+ 
+ function setMusicTrack(idx) {
+-    if (idx < 0 || idx >= MUSIC_TRACKS.length) return;
+-    currentMusicTrack = idx;
+-    if (musicActive) {
+-        playMusicFile(idx);
+-    } else {
+-        prepareMusicTrack(idx);
+-    }
++    // Выбор темы запускает её и при pending/ошибке предыдущего play().
++    return playMusicFile(idx);
+ }
+-
+
+--- js/03-models.js:788
++++ js/models/enemy-loader.js
+@@ -197,7 +197,7 @@
+ 
+ const ENEMY_MODEL_ASSETS = {
+-  goblin: {path:'./MOB/goblin_enemy.glb',height:7.0,footprint:6.0},
+-  paladin: {path:'./MOB/optimized/beast_low.glb',height:4.4,footprint:5.4},
+-  moonPresence: {path:'./MOB/optimized/moon_presence_low.glb',height:8.5,footprint:11.5,fallback:'paladin'}
++  goblin: {path:assetUrl(GameAssets.models.goblin),height:7.0,footprint:6.0},
++  paladin: {path:assetUrl(GameAssets.models.beast),height:4.4,footprint:5.4},
++  moonPresence: {height:8.5,footprint:11.5,fallback:'paladin'}
+ };
+ 
+@@ -267,5 +267,5 @@
+     if(hunterEnemyLoadStarted) return;
+     hunterEnemyLoadStarted=true;
+-    modelLoader.load('./hunter_light.glb',gltf=>{
++    modelLoader.load(assetUrl(GameAssets.models.hunter),gltf=>{
+       hunterEnemyBundle=gltf; extraModelBundles.skullHunter=gltf;
+       queueEnemyModelAttachments('skullHunter');
+@@ -377,5 +377,5 @@
+   }
+   hunterEnemyLoadStarted=true;
+-  modelLoader.load('./hunter_light.glb', gltf=>{
++  modelLoader.load(assetUrl(GameAssets.models.hunter), gltf=>{
+     const enemyScene = gltf.scene.clone(true);
+     hunterRig = typeof HunterRig !== 'undefined' ? HunterRig.build(gltf.scene) : null;
+@@ -391,5 +391,5 @@
+     console.warn('[BB] Не удалось загрузить 3D-модель охотника; используется запасная модель.', error);
+   });
+-  modelLoader.load('./MOB/spider.glb', gltf=>{
++  modelLoader.load(assetUrl(GameAssets.models.spider), gltf=>{
+     spiderModelBundle = gltf;
+     enemies.filter(enemy=>enemy.type === 'spider' && !enemy.useDarkSpiderModel).forEach(attachSpiderModel);
+@@ -406,5 +406,5 @@
+   if(darkSpiderModelLoadStarted || darkSpiderModelBundle || !modelLoader) return;
+   darkSpiderModelLoadStarted=true;
+-  modelLoader.load('./MOB/spider/spider.glb',gltf=>{
++  modelLoader.load(assetUrl(GameAssets.models.darkSpider),gltf=>{
+     darkSpiderModelBundle=gltf;
+     enemies.filter(enemy=>enemy.type==='spider' && enemy.useDarkSpiderModel).forEach(attachDarkSpiderModel);
+@@ -422,5 +422,5 @@
+   if(spiderFallbackLoadStarted || spiderModelBundle || !modelLoader) return;
+   spiderFallbackLoadStarted = true;
+-  modelLoader.load('./MOB/spider/Spider_Model.glb', gltf=>{
++  modelLoader.load(assetUrl(GameAssets.models.spiderFallback), gltf=>{
+     spiderFallbackBundle = gltf;
+     enemies.filter(enemy=>enemy.type === 'spider' && !enemy.useDarkSpiderModel).forEach(attachSpiderModel);
+
+--- js/04-world.js:302
++++ js/world/chapel.js
+@@ -12,5 +12,5 @@
+   const loader=new THREE.TextureLoader();
+   const load=(file,repeatX=1,repeatY=1,isColor=false)=>{
+-    const texture=loader.load(`./assets/chapel/${file}`,undefined,undefined,error=>console.warn('[BB] Не удалось загрузить текстуру часовни:',file,error));
++    const texture=loader.load(assetUrl(GameAssets.textures.chapelDirectory+file),undefined,undefined,error=>console.warn('[BB] Не удалось загрузить текстуру часовни:',file,error));
+     texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
+     texture.repeat.set(repeatX,repeatY);
+
+--- js/04-world.js:1273
++++ js/world/architecture.js
+@@ -27,5 +27,5 @@
+   const rng=seededRandom(0x51a7+locationIndex*7919),trees=[],rocks=[],props=[];
+   const treeGeo=new THREE.CylinderGeometry(0.35,0.62,5,6),pineGeo=new THREE.ConeGeometry(2.2,6,6);
+-  const rockGeo=new THREE.DodecahedronGeometry(1.25,0),treeMat=new THREE.MeshStandardMaterial({color:locationIndex===2?0x28362c:0x211c1b,roughness:1});
++  const rockGeo=new THREE.DodecahedronGeometry(1.25,0),treeMat=new THREE.MeshStandardMaterial({color:0x211c1b,roughness:1});
+   const pineMat=new THREE.MeshStandardMaterial({color:0x26362d,roughness:1}),rockMat=new THREE.MeshStandardMaterial({color:locationIndex===3?0x312931:0x4a4643,roughness:0.96});
+   const nearStartingChapel=(x,z,padding)=>locationIndex===0&&x>=ox-padding&&x<=ox+ROOM_WORLD_SIZE+padding&&z>=oz-padding&&z<=oz+ROOM_WORLD_SIZE+padding;
+@@ -46,8 +46,7 @@
+       if(i%2===0&&!nearStartingChapel(treeX,treeZ,14))trees.push({x:treeX,y:2.4,z:treeZ,sy:1.2});
+     }
+-    else if(locationIndex===2){rocks.push({x,y:0.6+rng()*0.45,z,ry:rng()*Math.PI,sx:0.8+rng()*1.5,sy:0.65+rng()*0.6,sz:0.8+rng()});trees.push({x:x+p*2,y:2.3,z:z-p*2,sy:0.95+rng()*0.5});}
+     else if(locationIndex===3&&i<28){props.push({x,y:0.35,z,ry:rng()*Math.PI*2,sx:1.1,sy:0.8,sz:1.4});}
+   }
+-  if(locationIndex===0||locationIndex===2){
++  if(locationIndex===0){
+     addInstances(treeGeo,treeMat,trees);addInstances(pineGeo,pineMat,trees.map(t=>({x:t.x,y:t.y+5.1,z:t.z,sx:t.sy,sy:t.sy,sz:t.sy})));
+   }
+
+--- js/04-world.js:1576
++++ js/world/campaign-targets.js
+@@ -1,2 +1,6 @@
++let worldTutorialTimers=[];
++let chainTarget=null;
++let breakableBarriers=[];
++
+ function buildCampaignTargets(locationIndex,ox,oz){
+   if(locationIndex===0)addBreakableStoneWall('street-court',ox+ROOM_WORLD_SIZE*2.5,oz+ROOM_WORLD_SIZE*0.55,0);
+
+--- js/04-world.js:1631
++++ js/world/horizon.js
+@@ -7,36 +7,11 @@
+       cathedral:new THREE.MeshStandardMaterial({color:0x211b22,roughness:1,metalness:0}),
+       castle:new THREE.MeshStandardMaterial({color:0x15131d,roughness:1,metalness:0}),
+-      forest:new THREE.MeshStandardMaterial({color:0x202a2a,roughness:1,metalness:0}),
+       block:new THREE.BoxGeometry(1,1,1),
+       roof:new THREE.ConeGeometry(0.55,1,4),
+       finial:new THREE.ConeGeometry(0.12,1,6),
+-      trunk:new THREE.CylinderGeometry(0.16,0.24,1,5),
+-      pine:new THREE.ConeGeometry(0.5,1,5)
+     };
+   }
+   const extent = Math.max(STAGE_WORLD_WIDTH,STAGE_WORLD_DEPTH)/2 + 24;
+-  if(locationIndex===2){
+-    const trees=[],crowns=[],dummy=new THREE.Object3D();
+-    for(let side=0;side<4;side++){
+-      for(let i=0;i<6;i++){
+-        const along=-extent+4+i*((extent-4)*2/5);
+-        const x=side<2?along:(side===2?-extent:extent);
+-        const z=side<2?(side===0?-extent:extent):along;
+-        const width=5+Math.random()*4,depth=5+Math.random()*4,height=13+Math.random()*15;
+-        trees.push({x,z,width,height,depth});
+-        for(let tier=0;tier<3;tier++)crowns.push({x,z,y:height*(0.43+tier*0.19),width:width*(1-tier*0.18),height:height*0.48});
+-      }
+-    }
+-    const trunks=new THREE.InstancedMesh(horizonAssets.trunk,horizonAssets.house,trees.length);
+-    const pines=new THREE.InstancedMesh(horizonAssets.pine,horizonAssets.forest,crowns.length);
+-    trees.forEach((tree,index)=>{
+-      dummy.position.set(tree.x,tree.height*0.31,tree.z);dummy.scale.set(tree.width*0.15,tree.height*0.62,tree.width*0.15);dummy.updateMatrix();trunks.setMatrixAt(index,dummy.matrix);
+-    });
+-    crowns.forEach((crown,index)=>{
+-      dummy.position.set(crown.x,crown.y,crown.z);dummy.scale.set(crown.width,crown.height,crown.width);dummy.updateMatrix();pines.setMatrixAt(index,dummy.matrix);
+-    });
+-    [trunks,pines].forEach(mesh=>{mesh.castShadow=false;mesh.receiveShadow=false;mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);envObjects.push({mesh});});
+-    return;
+-  }
++
+   for(let side=0;side<4;side++){
+     for(let i=0;i<6;i++){
+@@ -45,9 +20,8 @@
+       const z = side<2 ? (side===0 ? -extent : extent) : along;
+       const group = new THREE.Group();
+-      const forest = locationIndex === 2;
+       const width = 5+Math.random()*4;
+       const depth = 5+Math.random()*4;
+-      const height = forest ? 13+Math.random()*15 : (locationIndex===1 ? 14+Math.random()*14 : (locationIndex===3 ? 12+Math.random()*14 : 9+Math.random()*13));
+-      const material = forest ? horizonAssets.forest : (locationIndex===1 ? horizonAssets.cathedral : (locationIndex===3 ? horizonAssets.castle : horizonAssets.house));
++      const height = locationIndex===1 ? 14+Math.random()*14 : (locationIndex===3 ? 12+Math.random()*14 : 9+Math.random()*13);
++      const material = locationIndex===1 ? horizonAssets.cathedral : (locationIndex===3 ? horizonAssets.castle : horizonAssets.house);
+       const addPart = (geometry,mat,px,py,pz,sx,sy,sz) => {
+         const mesh = new THREE.Mesh(geometry,mat);
+@@ -58,20 +32,10 @@
+         group.add(mesh);
+       };
+-      if(forest){
+-        addPart(horizonAssets.trunk,horizonAssets.house,0,height*0.31,0,width*0.15,height*0.62,width*0.15);
+-        for(let tier=0;tier<3;tier++){
+-          const crownH = height*0.48;
+-          const crownY = height*(0.43+tier*0.19);
+-          const crownW = width*(1-tier*0.18);
+-          addPart(horizonAssets.pine,material,0,crownY,0,crownW,crownH,crownW);
+-        }
+-      } else {
+-        addPart(horizonAssets.block,material,0,height/2,0,width,height,depth);
+-        const roofH = locationIndex===1 ? height*0.46 : (locationIndex===3 ? height*0.5 : height*0.34);
+-        addPart(horizonAssets.roof,material,0,height+roofH/2,0,width*0.88,roofH,width*0.88);
+-        if(locationIndex===1 || i%2===0){
+-          const spireH = locationIndex===1 ? 6+Math.random()*6 : (locationIndex===3 ? 7+Math.random()*8 : 3+Math.random()*4);
+-          addPart(horizonAssets.finial,material,0,height+roofH+spireH/2,0,width*0.2,spireH,width*0.2);
+-        }
++      addPart(horizonAssets.block,material,0,height/2,0,width,height,depth);
++      const roofH = locationIndex===1 ? height*0.46 : (locationIndex===3 ? height*0.5 : height*0.34);
++      addPart(horizonAssets.roof,material,0,height+roofH/2,0,width*0.88,roofH,width*0.88);
++      if(locationIndex===1 || i%2===0){
++        const spireH = locationIndex===1 ? 6+Math.random()*6 : (locationIndex===3 ? 7+Math.random()*8 : 3+Math.random()*4);
++        addPart(horizonAssets.finial,material,0,height+roofH+spireH/2,0,width*0.2,spireH,width*0.2);
+       }
+       group.position.set(x,0,z);
+
+--- js/04-world.js:1714
++++ js/world/generation/maze.js
+@@ -25,15 +25,2 @@
+   return grid;
+ }
+-function buildMazeWalls(grid,ox,oz){
+-  const size = grid.length * cellSize;
+-  const floorPadding = 24;
+-  createCobblestoneFloor(size+floorPadding*2,ox-floorPadding,oz-floorPadding);
+-  for(let y=0;y<grid.length;y++){
+-    for(let x=0;x<grid[y].length;x++){
+-      if(grid[y][x]===1){
+-        const h = 3.5 + Math.random()*1.2;
+-        createGothicWall(ox + x*cellSize + cellSize/2, h/2, oz + y*cellSize + cellSize/2, cellSize, h, cellSize, false);
+-      }
+-    }
+-  }
+-}
+
+--- js/04-world.js:1753
++++ js/rendering/world-visibility.js
+@@ -1,6 +1,3 @@
+ let _wallCheckFrame = 0;
+-let worldTutorialTimers=[];
+-let chainTarget=null;
+-let breakableBarriers=[];
+ const _cameraSafeOffsetScratch=new THREE.Vector3();
+ function segmentAabbEntry(start,end,box,padding=0){
+
+--- js/04-world.js:1856
++++ js/world/resource-lifecycle.js
+@@ -1,2 +1,31 @@
++// Поколение меняется при любой очистке мира, включая переход в меню/сон.
++let worldLoadGeneration=0;
++const worldAssetTextures=new WeakMap();
++
++function isWorldLoadCurrent(generation,locationIndex){
++  return generation===worldLoadGeneration&&currentLocation===locationIndex&&!!scene&&
++    (gameMode===GameMode.PLAYING||gameMode===GameMode.PAUSED);
++}
++function ownWorldAssetTexture(root,texture){
++  if(!texture||!texture.isTexture)return;
++  let owned=worldAssetTextures.get(root);
++  if(!owned){owned=new Set();worldAssetTextures.set(root,owned);}
++  owned.add(texture);
++}
++function ownWorldAssetResources(root){
++  if(!root||typeof root.traverse!=='function')return;
++  root.traverse(node=>{
++    const materials=Array.isArray(node.material)?node.material:[node.material];
++    materials.forEach(material=>{
++      if(material)Object.values(material).forEach(value=>ownWorldAssetTexture(root,value));
++    });
++  });
++}
++function disposeDetachedWorldAsset(root){
++  ownWorldAssetResources(root);
++  disposeWorldObjectResources(root,{geometries:new Set(),materials:new Set()},
++    {geometries:new Set(),materials:new Set(),textures:new Set()});
++}
++
+ function collectSharedWorldResources(){
+   const shared={geometries:new Set(),materials:new Set()};
+@@ -18,4 +47,6 @@
+   addRoot(spiderModelBundle&&spiderModelBundle.scene);
+   addRoot(spiderFallbackBundle&&spiderFallbackBundle.scene);
++  addRoot(darkSpiderModelBundle&&darkSpiderModelBundle.scene);
++  addRoot(hunterEnemyBundle&&hunterEnemyBundle.scene);
+   Object.values(extraModelBundles||{}).forEach(bundle=>addRoot(bundle&&bundle.scene));
+   addCache(cryptAtmosphereAssets);
+@@ -42,7 +73,17 @@
+     }
+   });
++  // Только текстуры этого GLB, а не chapel/PBR/horizon-кэши.
++  const owned=worldAssetTextures.get(root);
++  if(owned){
++    if(!disposed.textures)disposed.textures=new Set();
++    owned.forEach(texture=>{
++      if(!disposed.textures.has(texture)){disposed.textures.add(texture);texture.dispose();}
++    });
++    worldAssetTextures.delete(root);
++  }
+ }
+ 
+ function clearWorld(){
++  worldLoadGeneration++;
+   if(!scene) return;
+   if(typeof clearGraphicsPointLights==='function')clearGraphicsPointLights();
+@@ -83,3 +124,2 @@
+   if(typeof window.resetDevSandboxTracking==='function')window.resetDevSandboxTracking();
+ }
+-
+
+--- js/04-world.js:1941
++++ js/entities/health-bars.js
+@@ -8,5 +8,2 @@
+ }
+ 
+-/* ====================================================================
+-   СОЗДАНИЕ ВРАГОВ С АНИМИРОВАННЫМИ СОЧЛЕНЁННЫМИ КОНЕЧНОСТЯМИ
+-   ==================================================================== */
+
+--- js/04a-regional-visuals.js:1
++++ js/world/visuals/regions.js
+@@ -176,38 +176,4 @@
+   }
+   addCathedralGroundTierVisuals(group,(floorRooms[0]||[]).filter(room=>room.floorIndex===0));
+-  if(group.children.length){scene.add(group);envObjects.push({mesh:group});}
+-}
+-
+-function buildMountainVisualAccents(ox,oz){
+-  const group=new THREE.Group(),route=getMountainRouteLayout(ox,oz),random=seededRandom(0x6f2057);
+-  const entryX=ox+cellSize*3.5,entryZ=oz+cellSize*3.5;
+-  const capGeometry=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2);
+-  const capMaterial=new THREE.MeshStandardMaterial({color:0x8b9b9d,roughness:0.92});
+-  const boulderCaps=new THREE.InstancedMesh(capGeometry,capMaterial,12),dummy=new THREE.Object3D();
+-  for(let i=0;i<12;i++){
+-    const entryOffsets=[[-11,-8],[11,-8],[-11,9],[11,9]];
+-    const x=i<4?entryX+entryOffsets[i][0]:route.valleyX-11+((i-4)%4)*7;
+-    const z=i<4?entryZ+entryOffsets[i][1]:route.valleyZ-5+Math.floor((i-4)/4)*9;
+-    dummy.position.set(x,i<4?0.08:1.07,z);dummy.rotation.set(0,random()*Math.PI*2,0);
+-    dummy.scale.set(i<4?2.1:1.45+0.2*(i%3),i<4?0.52:0.24,i<4?1.7:1.12);dummy.updateMatrix();boulderCaps.setMatrixAt(i,dummy.matrix);
+-  }
+-  boulderCaps.instanceMatrix.needsUpdate=true;boulderCaps.castShadow=false;boulderCaps.receiveShadow=true;group.add(boulderCaps);
+-
+-  const patches=[
+-    {x:entryX-8,z:entryZ-7,y:0.025},{x:entryX+8,z:entryZ-6,y:0.025},
+-    {x:entryX-9,z:entryZ+7,y:0.025},{x:entryX+8,z:entryZ+8,y:0.025},
+-    {x:route.valleyX-6,z:route.valleyZ-8,y:0.025},{x:route.valleyX+5,z:route.valleyZ+8,y:0.025},
+-    {x:route.valleyX+15,z:route.valleyZ-4,y:0.025},{x:route.valleyX-15,z:route.valleyZ+5,y:0.025},
+-    {x:-38,z:27,y:-7.94},{x:-25,z:34,y:-7.94},
+-    {x:route.spiralX-4,z:route.spiralZ-6,y:0.025},{x:route.spiralX+5,z:route.spiralZ+4,y:0.025},
+-    {x:route.gateX-5,z:route.gateZ-3,y:0.025},{x:route.gateX+4,z:route.gateZ+5,y:0.025},
+-    {x:route.bridgeX-8,z:route.bridgeZ+4,y:FLOOR_HEIGHT+0.025},{x:route.bridgeX+7,z:route.bridgeZ-5,y:FLOOR_HEIGHT+0.025}
+-  ];
+-  const frostGeometry=new THREE.CircleGeometry(1,10),frostMaterial=new THREE.MeshStandardMaterial({color:0x829da4,roughness:0.46,metalness:0.04,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false});
+-  const frost=new THREE.InstancedMesh(frostGeometry,frostMaterial,patches.length);
+-  patches.forEach((patch,index)=>{
+-    dummy.position.set(patch.x,patch.y,patch.z);dummy.rotation.set(-Math.PI/2,random()*Math.PI*2,0);dummy.scale.set(0.8+random()*0.85,0.34+random()*0.28,1);dummy.updateMatrix();frost.setMatrixAt(index,dummy.matrix);
+-  });
+-  frost.instanceMatrix.needsUpdate=true;frost.castShadow=false;frost.receiveShadow=false;group.add(frost);
+   if(group.children.length){scene.add(group);envObjects.push({mesh:group});}
+ }
+@@ -529,48 +495,4 @@
+ function resetCathedralGroundTierAtmosphere(){cathedralGroundTierAtmosphere=null;}
+ 
+-function buildMountainCanyonVisuals(ox,oz){
+-  const group=new THREE.Group(),route=getMountainRouteLayout(ox,oz),random=seededRandom(0x91c4a7),surface=createSurfaceTextures();
+-  const rockMaterial=new THREE.MeshStandardMaterial({color:0x394b54,map:surface.wall,normalMap:surface.wallNormal,normalScale:new THREE.Vector2(0.72,0.72),roughnessMap:surface.wallRoughness,roughness:0.98,metalness:0.02});
+-  const snowMaterial=new THREE.MeshStandardMaterial({color:0x9aaeba,roughness:0.86,metalness:0.01});
+-  const rockGeometry=new THREE.DodecahedronGeometry(1,1),rocks=[];
+-  const edgePoints=[];
+-  for(let i=0;i<30;i++){
+-    const t=i/29,z=stageBounds.minZ+8+t*(STAGE_WORLD_DEPTH-16),side=i%2?-1:1;
+-    edgePoints.push({x:side*(STAGE_WORLD_WIDTH/2-8)+((i%3)-1)*2,z,y:2.8+random()*3.8,sx:2.8+random()*2.6,sy:2.5+random()*4.2,sz:2.0+random()*2.4});
+-  }
+-  for(let i=0;i<12;i++){
+-    const angle=random()*Math.PI*2,radius=18+random()*28;
+-    edgePoints.push({x:route.valleyX+Math.cos(angle)*radius,z:route.valleyZ+Math.sin(angle)*radius,y:1.2+random()*2.5,sx:2+random()*2.5,sy:1.3+random()*2.8,sz:2+random()*2.5});
+-  }
+-  const rockMesh=new THREE.InstancedMesh(rockGeometry,rockMaterial,edgePoints.length),snowMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,6),snowMaterial,edgePoints.length),dummy=new THREE.Object3D();
+-  edgePoints.forEach((point,index)=>{
+-    dummy.position.set(point.x,point.y,point.z);dummy.rotation.set(random()*0.2,random()*Math.PI,random()*0.18);dummy.scale.set(point.sx,point.sy,point.sz);dummy.updateMatrix();rockMesh.setMatrixAt(index,dummy.matrix);
+-    dummy.position.set(point.x,point.y+point.sy*0.72,point.z);dummy.rotation.set(0,random()*Math.PI,0);dummy.scale.set(point.sx*0.62,point.sy*0.34,point.sz*0.62);dummy.updateMatrix();snowMesh.setMatrixAt(index,dummy.matrix);
+-  });
+-  [rockMesh,snowMesh].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);});
+-
+-  const trailMaterial=new THREE.MeshStandardMaterial({color:0x647681,roughness:0.9,metalness:0.04});
+-  const trailGeometry=new THREE.BoxGeometry(3.2,0.16,1.35),trailPoints=[];
+-  const addTrail=(a,b,count)=>{for(let i=0;i<count;i++){const t=(i+0.5)/count;trailPoints.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,y:a.y+(b.y-a.y)*t,angle:Math.atan2(b.x-a.x,b.z-a.z)});}};
+-  addTrail({x:route.valleyX,y:0.12,z:route.valleyZ},{x:route.wellX,y:0.12,z:route.wellZ},10);
+-  addTrail({x:route.valleyX,y:0.12,z:route.valleyZ},{x:route.bridgeX,y:FLOOR_HEIGHT+0.12,z:route.bridgeZ},12);
+-  addTrail({x:route.spiralX,y:0.12,z:route.spiralZ},{x:route.gateX,y:0.12,z:route.gateZ},13);
+-  const trailMesh=new THREE.InstancedMesh(trailGeometry,trailMaterial,trailPoints.length);
+-  trailPoints.forEach((point,index)=>{dummy.position.set(point.x,point.y,point.z);dummy.rotation.set(0,point.angle,0);dummy.scale.set(1+random()*0.35,1,0.72+random()*0.35);dummy.updateMatrix();trailMesh.setMatrixAt(index,dummy.matrix);});
+-  trailMesh.instanceMatrix.needsUpdate=true;trailMesh.castShadow=false;trailMesh.receiveShadow=true;group.add(trailMesh);
+-
+-  const ruinMaterial=new THREE.MeshStandardMaterial({color:0x46545b,map:surface.wall,normalMap:surface.wallNormal,roughnessMap:surface.wallRoughness,roughness:0.95});
+-  const ruinX=stageBounds.maxX-14,ruinZ=stageBounds.minZ+18;
+-  const ruin=new THREE.Group();
+-  const ruinPosts=new THREE.InstancedMesh(new THREE.BoxGeometry(1.8,9,2.2),ruinMaterial,3);
+-  [[ruinX-8,ruinZ],[ruinX,ruinZ-2],[ruinX+8,ruinZ+1]].forEach(([x,z],index)=>{dummy.position.set(x,4.5,z);dummy.rotation.set(0,(index-1)*0.08,0);dummy.scale.set(1,0.8+random()*0.35,1);dummy.updateMatrix();ruinPosts.setMatrixAt(index,dummy.matrix);});
+-  ruinPosts.instanceMatrix.needsUpdate=true;ruin.add(ruinPosts);
+-  const arch=new THREE.Mesh(new THREE.TorusGeometry(5.4,0.75,7,16,Math.PI),ruinMaterial);arch.position.set(ruinX,8.1,ruinZ-0.9);arch.rotation.set(Math.PI/2,0,0);ruin.add(arch);group.add(ruin);
+-  const routeLights=[];
+-  [[route.valleyX+7,route.valleyZ+1,0xff9a4d],[route.wellX,route.wellZ,0x73a9c5],[route.gateX,route.gateZ,0xb8cce0]].forEach(([x,z,color])=>{const light=new THREE.PointLight(color,0.72,16,2);light.position.set(x,2.1,z);light.castShadow=false;group.add(light);routeLights.push(light);});
+-  group.userData.routeLights=routeLights;
+-  if(group.children.length){scene.add(group);envObjects.push({mesh:group});}
+-}
+-
+ function buildRegionalVisuals(locationIndex,floorRooms,ox,oz){
+   if(!scene||!floorRooms)return;
+
+--- js/05-entities.js:623
++++ js/world/loaders/cathedral.js
+@@ -3,7 +3,11 @@
+   if(!THREE.GLTFLoader||!scene)return;
+   const token=++cathedralSliceLoadToken;
+-  new THREE.GLTFLoader().load('./assets/levelgen/cathedral_ground_slice.glb',gltf=>{
+-    if(token!==cathedralSliceLoadToken||currentLocation!==locationIndex||!scene)return;
++  const generation=worldLoadGeneration;
++  new THREE.GLTFLoader().load(assetUrl(GameAssets.levels.cathedralSlice),gltf=>{
++    if(token!==cathedralSliceLoadToken||!isWorldLoadCurrent(generation,locationIndex)){
++      disposeDetachedWorldAsset(gltf.scene);return;
++    }
+     const root=gltf.scene;
++    ownWorldAssetResources(root);
+     root.userData.generatedAsset='cathedral_ground_slice.glb';
+     root.position.set(x,y,z);root.scale.setScalar(scale);
+@@ -41,5 +45,5 @@
+     scene.add(root);envObjects.push({mesh:root});
+     if(locationIndex===2){
+-      const moon=new THREE.DirectionalLight(0x83a9c8,0.38);moon.position.set(x-20,32,z+28);moon.target.position.set(x,0,z-16);scene.add(moon,moon.target);envObjects.push({mesh:moon});
++      const moon=new THREE.DirectionalLight(0x83a9c8,0.38);moon.position.set(x-20,32,z+28);moon.target.position.set(x,0,z-16);scene.add(moon,moon.target);envObjects.push({mesh:moon},{mesh:moon.target});
+       const camp=new THREE.PointLight(0xff7130,1.45,24,2);camp.position.set(x,2.5,z-16);registerGraphicsPointLight(camp);scene.add(camp);envObjects.push({mesh:camp});
+     }
+@@ -50,3 +54,2 @@
+   loadCathedralHallSlice(entranceRoom.roomX+ROOM_WORLD_SIZE/2,entranceRoom.floorY,entranceRoom.roomZ+ROOM_WORLD_SIZE/2,1,1);
+ }
+-
+
+--- js/05-entities.js:675
++++ js/world/loaders/dungeon.js
+@@ -14,5 +14,5 @@
+   let layout=CANONICAL_DUNGEON_LAYOUT;
+   if(id===2){
+-    if(!alternateDungeonLayoutPromise)alternateDungeonLayoutPromise=fetch('./assets/levelgen/dungeon-layout-preset2.json',{cache:'no-cache'}).then(response=>{
++    if(!alternateDungeonLayoutPromise)alternateDungeonLayoutPromise=fetch(assetUrl(GameAssets.levels.dungeonPreset2),{cache:'no-cache'}).then(response=>{
+       if(!response.ok)throw new Error(`HTTP ${response.status} при загрузке Preset 2.`);return response.json();
+     }).catch(error=>{alternateDungeonLayoutPromise=null;throw error;});
+@@ -35,7 +35,10 @@
+   if(!THREE.GLTFLoader||!window.BB_GENERATED_DUNGEON_LAYOUT) return;
+   const loadToken=generatedDungeonLoadToken;
++  const generation=worldLoadGeneration;
+   const loader=new THREE.GLTFLoader();
+-  loader.load('./assets/levelgen/bb_gothic_dungeon.glb',gltf=>{
+-    if(loadToken!==generatedDungeonLoadToken||currentLocation!==3||!scene) return;
++  loader.load(assetUrl(GameAssets.levels.dungeon),gltf=>{
++    if(loadToken!==generatedDungeonLoadToken||!isWorldLoadCurrent(generation,3)){
++      disposeDetachedWorldAsset(gltf.scene);return;
++    }
+     const layout=window.BB_GENERATED_DUNGEON_LAYOUT;
+     const legacyBatches=wallMeshes.filter(mesh=>mesh&&mesh.userData&&mesh.userData.isRoomBatch);
+@@ -53,4 +56,5 @@
+     wallColliders.push(...getGeneratedDungeonWallColliders(layout));
+     const root=gltf.scene;
++    ownWorldAssetResources(root);
+     root.rotation.x=Math.PI/2; // Restore game Y-up after Blender's GLTF axis conversion.
+     root.traverse(object=>{
+@@ -59,6 +63,9 @@
+     });
+     scene.add(root);envObjects.push({mesh:root});
+-    new THREE.TextureLoader().load('./assets/levelgen/textures/stone_ao.png',aoMap=>{
+-      if(loadToken!==generatedDungeonLoadToken||currentLocation!==3) return;
++    new THREE.TextureLoader().load(assetUrl(GameAssets.levels.dungeonAO),aoMap=>{
++      if(loadToken!==generatedDungeonLoadToken||!isWorldLoadCurrent(generation,3)||root.parent!==scene){
++        aoMap.dispose();return;
++      }
++      ownWorldAssetTexture(root,aoMap);
+       aoMap.flipY=false;aoMap.encoding=THREE.LinearEncoding;
+       root.traverse(object=>{
+
+--- js/06-ui.js:1
++++ js/world/dream.js
+@@ -1,4 +1,2 @@
+-let cancelActiveAttackCharge = null;
+-
+ function loadDream(){
+   if(window.devSandboxActive){notify('ВЫХОД ИЗ ТЕСТОВОЙ КАРТЫ: НАЖМИТЕ F9');return;}
+
+--- js/06-ui.js:83
++++ js/ui/progression-menus.js
+@@ -25,6 +25,6 @@
+     const can = player.echoes >= cost;
+     html += `
+-      <div class="stat-row cost-row"><span class="label">💰 СТОИМОСТЬ</span><span class="value" style="color:${can?'#55dd77':'#dd5555'}">${cost}</span></div>
+-      <div class="stat-row cost-row"><span class="label">➡ ОСТАНЕТСЯ</span><span class="value" style="color:${remain>=0?'#ddb800':'#dd4444'}">${remain >= 0 ? remain : '— не хватает ' + (-remain)}</span></div>
++      <div class="stat-row cost-row"><span class="label">💰 СТОИМОСТЬ</span><span class="value ${can?'stat-affordable':'stat-unaffordable'}">${cost}</span></div>
++      <div class="stat-row cost-row"><span class="label">➡ ОСТАНЕТСЯ</span><span class="value ${remain>=0?'stat-remaining':'stat-shortfall'}">${remain >= 0 ? remain : '— не хватает ' + (-remain)}</span></div>
+     `;
+   }
+@@ -117,6 +117,6 @@
+     <div class="stat-row"><span class="label">УРОВЕНЬ ОРУЖИЯ</span><span class="value">+${lvl}</span></div>
+     <div class="stat-row"><span class="label">БОНУС УРОНА</span><span class="value">+${dmgBonus}%</span></div>
+-    <div class="stat-row"><span class="label">ПРОЧНОСТЬ</span><span class="value" style="color:${damaged?'#dd6666':'#55dd77'}">${Math.round(player.weaponDurability)}%</span></div>
+-    <div class="stat-row"><span class="label">КРОВАВЫЕ ОСКОЛКИ</span><span class="value" style="color:#dd88aa">${player.bloodShards}</span></div>
++    <div class="stat-row"><span class="label">ПРОЧНОСТЬ</span><span class="value ${damaged?'stat-damaged':'stat-affordable'}">${Math.round(player.weaponDurability)}%</span></div>
++    <div class="stat-row"><span class="label">КРОВАВЫЕ ОСКОЛКИ</span><span class="value stat-shards">${player.bloodShards}</span></div>
+   `;
+   if(maxed){
+@@ -124,11 +124,11 @@
+   } else {
+     html += `
+-      <div class="stat-row cost-row"><span class="label">💎 СТОИМОСТЬ</span><span class="value" style="color:${can?'#55dd77':'#dd5555'}">${shardCost} осколков</span></div>
+-      <div class="stat-row cost-row"><span class="label">➡ БОНУС ПОСЛЕ</span><span class="value">+${nextBonus}% <span style="color:#666">(+8%)</span></span></div>
++      <div class="stat-row cost-row"><span class="label">💎 СТОИМОСТЬ</span><span class="value ${can?'stat-affordable':'stat-unaffordable'}">${shardCost} осколков</span></div>
++      <div class="stat-row cost-row"><span class="label">➡ БОНУС ПОСЛЕ</span><span class="value">+${nextBonus}% <span class="stat-muted">(+8%)</span></span></div>
+     `;
+   }
+   html += damaged
+-    ? `<div class="stat-row cost-row"><span class="label">⚒ РЕМОНТ</span><span class="value" style="color:${canRepair?'#55dd77':'#dd5555'}">${repairCost} душ умерших</span></div>`
+-    : `<div class="stat-row cost-row"><span class="label">⚒ СОСТОЯНИЕ</span><span class="value" style="color:#55dd77">ПОЛНАЯ ПРОЧНОСТЬ</span></div>`;
++    ? `<div class="stat-row cost-row"><span class="label">⚒ РЕМОНТ</span><span class="value ${canRepair?'stat-affordable':'stat-unaffordable'}">${repairCost} душ умерших</span></div>`
++    : `<div class="stat-row cost-row"><span class="label">⚒ СОСТОЯНИЕ</span><span class="value stat-affordable">ПОЛНАЯ ПРОЧНОСТЬ</span></div>`;
+   $('weaponStats').innerHTML = html;
+   $('btnUpgradeWeapon').disabled = !can;
+
+--- js/06-ui.js:644
++++ js/input/bindings.js
+@@ -1,2 +1,4 @@
++let cancelActiveAttackCharge = null;
++
+ function setupButtons(){
+   const atkBtn = $('btnAttack');
+
+--- js/06-ui.js:777
++++ js/ui/pause.js
+@@ -12,14 +12,32 @@
+ }
+ 
++function savePausedGame(){
++  SaveSystem.save();notify('💾 СОХРАНЕНО');renderPauseTab('main');
++}
++function returnToMainMenu(){
++  if(!confirm('Вернуться в меню?'))return;
++  SaveSystem.save();
++  if(gameMode===GameMode.PAUSED)togglePause();
++  gameMode=GameMode.MENU;
++  $('mainMenu').classList.add('active');
++  $('gameHUD').style.display='none';
++  $('controls').style.display='none';
++  $('toolHotbar').classList.remove('show');
++  setupMenuScene();
++}
++
+ function renderPauseTab(tab){
+   const c = $('pauseContent');
+   if(tab === 'main'){
+     c.innerHTML = `
+-      <div class="dream-actions" style="flex-direction:column;align-items:center">
+-        <button class="dream-action primary" onclick="togglePause()">▶ ПРОДОЛЖИТЬ</button>
+-        <button class="dream-action" onclick="SaveSystem.save(); notify('💾 СОХРАНЕНО'); renderPauseTab('main')">💾 СОХРАНИТЬ</button>
+-        <button class="dream-action" onclick="if(confirm('Вернуться в меню?')){ SaveSystem.save(); if(gameMode===GameMode.PAUSED) togglePause(); gameMode=GameMode.MENU; $('mainMenu').classList.add('active'); $('gameHUD').style.display='none'; $('controls').style.display='none'; $('toolHotbar').classList.remove('show'); setupMenuScene(); }">🏠 ГЛАВНОЕ МЕНЮ</button>
++      <div class="dream-actions dream-actions-column">
++        <button class="dream-action primary" data-pause-action="resume">▶ ПРОДОЛЖИТЬ</button>
++        <button class="dream-action" data-pause-action="save">💾 СОХРАНИТЬ</button>
++        <button class="dream-action" data-pause-action="main-menu">🏠 ГЛАВНОЕ МЕНЮ</button>
+       </div>
+     `;
++    c.querySelector('[data-pause-action="resume"]').addEventListener('click',togglePause);
++    c.querySelector('[data-pause-action="save"]').addEventListener('click',savePausedGame);
++    c.querySelector('[data-pause-action="main-menu"]').addEventListener('click',returnToMainMenu);
+   } else if(tab === 'stats'){
+     c.innerHTML = `
+@@ -41,5 +59,5 @@
+         const art = b.art ? `<img src="${b.art}" alt="">` : '';
+         html += `<div class="bestiary-entry ${b.art?'with-art':''}">${art}<div><h4>${b.icon} ${b.name}</h4><p>${b.desc}</p></div></div>`;
+-      } else html += `<div class="bestiary-entry" style="opacity:0.4"><h4>??? ???</h4><p>Не открыто</p></div>`;
++      } else html += `<div class="bestiary-entry undiscovered"><h4>??? ???</h4><p>Не открыто</p></div>`;
+     });
+     c.innerHTML = html;
+@@ -53,3 +71,2 @@
+   }
+ }
+-
+
+--- js/06-ui.js:832
++++ js/ui/settings.js
+@@ -52,10 +52,10 @@
+     });
+     
+-    document.querySelectorAll('.track-btn').forEach(btn => {
++    c.querySelectorAll('.track-btn').forEach(btn => {
+       btn.addEventListener('click', () => {
+-        const idx = parseInt(btn.dataset.track);
+-        document.querySelectorAll('.track-btn').forEach(b => b.classList.remove('active'));
++        const idx = Number(btn.dataset.track);
++        if (!setMusicTrack(idx)) return;
++        c.querySelectorAll('.track-btn').forEach(b => b.classList.remove('active'));
+         btn.classList.add('active');
+-        setMusicTrack(idx);
+         sfx('menu');
+       });
+@@ -81,7 +81,7 @@
+         <input type="range" id="gameSlider" min="30" max="370" value="${Math.round(gameBrightness*100)}">
+       </div>
+-      <div class="settings-row" style="border-left-color:#3a5a3a">
+-        <div class="sr-label" style="margin-bottom:0"><b>💡 ПОДСКАЗКА</b></div>
+-        <div style="color:#8a7858;font-size:11px;line-height:1.5;margin-top:4px">200% — середина шкалы. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
++      <div class="settings-row settings-tip">
++        <div class="sr-label"><b>💡 ПОДСКАЗКА</b></div>
++        <div class="settings-tip-copy">200% — середина шкалы. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
+       </div>
+     `;
+@@ -123,10 +123,10 @@
+       </div>
+       <div class="settings-row">
+-        <div class="sr-label"><b>⬇ ИНВЕРСИЯ Y</b><input type="checkbox" id="invertCheck" style="transform:scale(1.4)" ${invertY?'checked':''}></div>
++        <div class="sr-label"><b>⬇ ИНВЕРСИЯ Y</b><input type="checkbox" id="invertCheck" class="settings-checkbox-large" ${invertY?'checked':''}></div>
+       </div>
+       <div class="settings-row">
+         <label class="sr-label" for="tutorialStartCheck">
+           <b>📖 ПОКАЗЫВАТЬ ТУТОРИАЛ ПРИ СТАРТЕ</b>
+-          <input type="checkbox" id="tutorialStartCheck" style="transform:scale(1.4)" ${window.Tutorial?.isShowOnStart()!==false?'checked':''}>
++          <input type="checkbox" id="tutorialStartCheck" class="settings-checkbox-large" ${window.Tutorial?.isShowOnStart()!==false?'checked':''}>
+         </label>
+         <div class="settings-help">Туториал запускается при начале охоты, если он ещё не был завершён. Настройка сохраняется на этом устройстве.</div>
+@@ -164,32 +164,5 @@
+     });
+   } else if(tab === 'about'){
+-    c.innerHTML = `
+-      <div class="about-text">
+-        <h3>Bloodborne: Hunter's Nightmare</h3>
+-        <p>Мрачная охота в проклятом городе Ярнам. Тёмные венецианские коридоры, готические аркады и бесконечный дождь. Ты — Охотник, и ночь только начинается.</p>
+-        <p>Испытай безумный бой, парирования и кровавую ярость Зверя внутри. Найди своё место в Кошмаре Охотника.</p>
+-        <h3>ЭТАПЫ ПЕРЕРАБОТКИ МИРА</h3>
+-        <ol class="build-stages">
+-          <li><b>Часовня Идон</b> — готические своды, фактурный камень, холодные витражи, мокрый пол и живое пламя на алтаре.</li>
+-          <li><b>Улицы Ярнама</b> — дождливые переулки, туман, отражающие лужи и тёплые фонари.</li>
+-          <li><b>Горный перевал</b> — ледяная дымка, скальные выступы и опасные открытые тропы.</li>
+-          <li><b>Паучий замок</b> — холодный лунный свет, готические детали, паутина и коконы.</li>
+-        </ol>
+-        <p><b>Автор:</b> Кравчук Андрей<br><b>Инструменты разработки:</b> Manus, Codex</p>
+-        <video class="about-showcase" controls playsinline preload="none" aria-label="Видео демонстрации 3D-модели">
+-          <source src="tripo-showcase-956e621b-78f7-4f2f-84a3-b496f8737543.mp4" type="video/mp4">
+-        </video>
+-        <p style="color:#8a7858;font-size:11px;margin-top:10px;line-height:1.6">
+-          <b style="color:#ddb858">УПРАВЛЕНИЕ:</b><br>
+-          • Левый стик — движение<br>
+-          • <b>Свайп по пустой части экрана</b> — поворот камеры<br>
+-          • <b>Двойной тап по пустой части</b> — перекат<br>
+-          • Долгое нажатие атаки — зарядка (×3 урона)<br>
+-          • Кнопки справа — атака, выстрел, уклонение, трансформация<br>
+-          • Зелья и инструменты — внизу
+-        </p>
+-      </div>
+-      <div class="about-text ver">Complete Edition • v1.2</div>
+-    `;
++    renderAboutProject(c);
+   }
+ }
+@@ -210,3 +183,2 @@
+         :'Средний режим: мягкий Bloom без SSAO; «Ультра» добавляет затемнение углов и более сильное свечение.';
+ }
+-
+
+--- js/06-ui.js:1586
++++ js/ui/world-prompts.js
+@@ -25,5 +25,2 @@
+ }
+ 
+-/* ====================================================================
+-   АНИМАЦИЯ ВРАГОВ — ЛАПЫ ПАУКА/ЗВЕРЯ, РУКИ ОХОТНИКА
+-   ==================================================================== */
+
+--- js/08-level-sandbox.js:1
++++ js/dev/level-sandbox.js
+@@ -198,5 +198,5 @@
+     }
+     const locations=GROUPS.map(g=>({id:g.location,name:g.name,floors:g.floorIds.slice(),wings:(g.wingIds||[]).slice()}));
+-    return {version:1,source:'MAP.html',locations,rooms,connections,shortcuts,levelY:LEVEL_Y.slice()};
++    return {version:1,source:'tools/level-editor/index.html',locations,rooms,connections,shortcuts,levelY:LEVEL_Y.slice()};
+   }
+   async function loadEditorMap(){
+@@ -208,8 +208,8 @@
+     }
+     try{
+-      const response=await fetch('./level.json',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
++      const response=await fetch(assetUrl(GameAssets.editor.baseMap),{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
+       const parsed=await response.json();validateEditorMap(parsed);editorData=parsed;sourceLabel='level.json';gameData=toGameJSON(editorData);
+       statusMessage=(storageError?'Сохранение localStorage повреждено; ':'')+'Загружена базовая карта level.json. Нажмите «Применить».';return;
+-    }catch(error){throw new Error('Не удалось загрузить карту из localStorage или level.json. '+(storageError?'localStorage: '+storageError+'; ':'')+'level.json: '+error.message);}
++    }catch(error){throw new Error('Не удалось загрузить карту из localStorage или assets/maps/editor/level.json. '+(storageError?'localStorage: '+storageError+'; ':'')+'level.json: '+error.message);}
+   }
+   function editorSlotKey(slot){
+@@ -242,5 +242,5 @@
+       map=readEditorSlotMap(id);
+       if(!map){
+-        const response=await fetch('./level.json',{cache:'no-store'});if(!response.ok)throw new Error('Не удалось загрузить базовую карту для нового слота (HTTP '+response.status+').');
++        const response=await fetch(assetUrl(GameAssets.editor.baseMap),{cache:'no-store'});if(!response.ok)throw new Error('Не удалось загрузить базовую карту для нового слота (HTTP '+response.status+').');
+         map=await response.json();validateEditorMap(map);
+       }
+@@ -354,8 +354,4 @@
+       }
+     });
+-  }
+-  function detectDoorOffsets(a,b){
+-    const sideA=sideForVector(b.x-a.x,b.z-a.z),sideB=sideForVector(a.x-b.x,a.z-b.z);
+-    return {sideA,sideB,offsetA:0,offsetB:0};
+   }
+   function buildLevelFromJSON(data){
+@@ -753,5 +749,5 @@
+     const existing=c.querySelector&&c.querySelector('#devMapStatus');
+     if(!existing){
+-      c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus" role="status" aria-live="polite"></p><div class="dev-map-title" style="margin-top:14px">ШТАТНЫЕ ПРЕСЕТЫ ПАУЧЬЕГО ЗАМКА</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · ИГРОВОЙ КАНОН</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · ИГРОВОЙ МАРШРУТ</button></div><p class="dev-map-note">P1/P2 — встроенные runtime-карты Паучьего замка. Они не перезаписываются редактором.</p><div class="dev-map-title" style="margin-top:14px">РЕДАКТОРСКИЕ СЛОТЫ P1–P5</div><p class="dev-map-note">MAP.html открывается внутри игры. Каждый редакторский слот хранится отдельно и запускается как тестовая 3D-карта; редакторские данные не изменяют штатные runtime-файлы P1/P2.</p><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="3">P3 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="4">P4 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="5">P5 · РЕДАКТОР</button></div><div class="dev-map-actions"><button type="button" id="devMapEditorToggle" class="primary">ОТКРЫТЬ РЕДАКТОР КАРТЫ</button><button type="button" id="devMapEditorApply">ПРИМЕНИТЬ РЕДАКТОРСКИЙ P1</button></div><div id="devMapEditorWrap" class="dev-map-editor-frame-wrap" hidden><iframe id="devMapEditorFrame" title="Встроенный редактор карт Bloodborne" loading="lazy" referrerpolicy="same-origin"></iframe></div><div class="dev-map-actions" style="margin-top:10px"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ · F9</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button></div><details class="dev-map-legacy"><summary>Legacy-адаптер · импорт старых данных</summary><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button></div><p class="dev-map-note">Для совместимости читается bb-map-editor-v1 или level.json; новые карты сохраняются раздельно по слотам P1–P5.</p></details></section>';
++      c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus" role="status" aria-live="polite"></p><div class="dev-map-title dev-map-title-spaced">ШТАТНЫЕ ПРЕСЕТЫ ПАУЧЬЕГО ЗАМКА</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · ИГРОВОЙ КАНОН</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · ИГРОВОЙ МАРШРУТ</button></div><p class="dev-map-note">P1/P2 — встроенные runtime-карты Паучьего замка. Они не перезаписываются редактором.</p><div class="dev-map-title dev-map-title-spaced">РЕДАКТОРСКИЕ СЛОТЫ P1–P5</div><p class="dev-map-note">Редактор карты открывается внутри игры. Каждый редакторский слот хранится отдельно и запускается как тестовая 3D-карта; редакторские данные не изменяют штатные runtime-файлы P1/P2.</p><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="3">P3 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="4">P4 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="5">P5 · РЕДАКТОР</button></div><div class="dev-map-actions"><button type="button" id="devMapEditorToggle" class="primary">ОТКРЫТЬ РЕДАКТОР КАРТЫ</button><button type="button" id="devMapEditorApply">ПРИМЕНИТЬ РЕДАКТОРСКИЙ P1</button></div><div id="devMapEditorWrap" class="dev-map-editor-frame-wrap" hidden><iframe id="devMapEditorFrame" title="Встроенный редактор карт Bloodborne" loading="lazy" referrerpolicy="same-origin"></iframe></div><div class="dev-map-actions dev-map-actions-spaced"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ · F9</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button></div><details class="dev-map-legacy"><summary>Legacy-адаптер · импорт старых данных</summary><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button></div><p class="dev-map-note">Для совместимости читается bb-map-editor-v1 или assets/maps/editor/level.json; новые карты сохраняются раздельно по слотам P1–P5.</p></details></section>';
+       document.querySelector('.settings-panel')?.classList.add('dev-editor-expanded');
+       c.querySelectorAll('[data-dev-dungeon-preset]').forEach(button=>button.addEventListener('click',()=>selectDungeonPreset(button.dataset.devDungeonPreset)));
+@@ -763,5 +759,5 @@
+         const wrap=$('devMapEditorWrap'),frame=$('devMapEditorFrame');if(!wrap||!frame)return;
+         wrap.hidden=!wrap.hidden;
+-        if(!wrap.hidden&&!frame.dataset.loaded){frame.addEventListener('load',()=>{frame.dataset.loaded='true';sendEditorSlotInit(frame,selectedEditorSlot);},{once:true});frame.src='./MAP.html?embedded=1';}
++        if(!wrap.hidden&&!frame.dataset.loaded){frame.addEventListener('load',()=>{frame.dataset.loaded='true';sendEditorSlotInit(frame,selectedEditorSlot);},{once:true});frame.src=assetUrl(GameAssets.editor.document)+'&embedded=1';}
+       });
+       $('devMapEditorApply')?.addEventListener('click',async()=>{try{await applyEditorSlot(selectedEditorSlot);}catch(error){statusMessage='Ошибка применения редакторского P'+selectedEditorSlot+': '+error.message;renderSandboxSettings();}});
+
+--- js/tutorial.js:1
++++ js/ui/tutorial.js
+@@ -105,30 +105,8 @@
+   function ensureUi(){
+     if(overlay)return;
+-    const style=document.createElement('style');
+-    style.textContent=`
+-      #tutorialOverlay{position:fixed;inset:0;z-index:8000;display:none;pointer-events:none;opacity:0;transition:opacity .32s ease;font-family:'Cinzel',serif;color:#f1d88c}
+-      #tutorialOverlay.active{display:block;opacity:1}
+-      #tutorialOverlay .tutorial-focus{position:fixed;left:50%;top:50%;width:160px;height:100px;transform:translate(-50%,-50%);border:2px solid rgba(255,218,125,.96);border-radius:16px;box-shadow:0 0 22px rgba(255,190,75,.8),0 0 0 150vmax rgba(0,0,0,.58);transition:left .42s ease,top .42s ease,width .42s ease,height .42s ease,border-radius .42s ease,opacity .25s ease;animation:tutorialPulse 1.4s ease-in-out infinite;}
+-      #tutorialOverlay.adapting .tutorial-focus{opacity:0;box-shadow:none;animation:none}
+-      #tutorialCard{position:fixed;top:max(18px,6vh);left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:15px 20px 13px;text-align:center;background:linear-gradient(145deg,rgba(15,9,7,.97),rgba(4,4,7,.97));border:1px solid rgba(220,177,83,.8);border-radius:8px;box-shadow:0 10px 34px rgba(0,0,0,.62),inset 0 0 22px rgba(125,74,18,.12);pointer-events:auto;}
+-      #tutorialHeadline{font:700 clamp(15px,2.4vw,21px) 'Cinzel Decorative','Cinzel',serif;letter-spacing:1.4px;color:#f1d88c;text-shadow:0 0 13px rgba(219,169,68,.3)}
+-      #tutorialDetail{margin-top:7px;font:500 13px/1.45 'Cinzel',serif;color:#d3c5a0;letter-spacing:.25px}
+-      #tutorialStatus{min-height:16px;margin-top:8px;color:#bca56c;font:11px 'Cinzel',serif;letter-spacing:1.2px}
+-      #tutorialSkip{margin-top:8px;padding:7px 13px;background:rgba(33,23,13,.9);border:1px solid rgba(184,148,71,.6);border-radius:4px;color:#c5b17c;font:700 10px 'Cinzel',serif;letter-spacing:1.5px;cursor:pointer;pointer-events:auto;touch-action:manipulation;}
+-      #tutorialSkip:hover,#tutorialSkip:focus-visible{border-color:#f1d88c;color:#fff1c1;outline:none;box-shadow:0 0 12px rgba(225,182,88,.25)}
+-      #tutorialOverlay.adapting #tutorialCard{border-color:rgba(155,185,126,.75)}
+-      #tutorialOverlay.adapting #tutorialHeadline{color:#d3e3b9}
+-      .tutorial-proxy-label{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:700 14px 'Cinzel',serif;letter-spacing:2px;color:#ffe8a8;text-shadow:0 2px 8px #000;white-space:nowrap}
+-      #tutorialOverlay.adapting .tutorial-proxy-label{opacity:0}
+-      @keyframes tutorialPulse{0%,100%{filter:brightness(.9);box-shadow:0 0 16px rgba(255,190,75,.65),0 0 0 150vmax rgba(0,0,0,.58)}50%{filter:brightness(1.18);box-shadow:0 0 28px rgba(255,214,110,.96),0 0 0 150vmax rgba(0,0,0,.58)}}
+-      @media(max-width:700px),(pointer:coarse){#tutorialCard{top:max(8px,2vh);width:min(280px,calc(100vw - 20px));padding:8px 9px 7px}#tutorialHeadline{font-size:clamp(11px,4vw,14px);letter-spacing:.7px}#tutorialDetail{margin-top:4px;font-size:10px;line-height:1.3}#tutorialStatus{min-height:12px;margin-top:5px;font-size:9px;letter-spacing:.6px}#tutorialSkip{margin-top:5px;padding:5px 8px;font-size:8px;letter-spacing:.8px}}
+-      @media(prefers-reduced-motion:reduce){#tutorialOverlay,#tutorialOverlay *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+-    `;
+-    document.head.appendChild(style);
+     overlay=document.createElement('div');overlay.id='tutorialOverlay';overlay.setAttribute('aria-live','polite');
+     overlay.innerHTML='<div class="tutorial-focus" aria-hidden="true"></div><div class="tutorial-proxy-label" aria-hidden="true"></div><section id="tutorialCard" role="status"><div id="tutorialHeadline"></div><div id="tutorialDetail"></div><div id="tutorialStatus"></div><button id="tutorialSkip" type="button">Пропустить обучение</button></section>';
+     document.body.appendChild(overlay);
+     status=document.createElement('div');status.id='tutorialAdaptNotice';
+-    status.style.cssText="position:fixed;z-index:7999;top:18px;left:50%;transform:translateX(-50%);display:none;max-width:calc(100vw - 24px);padding:9px 16px;border:1px solid rgba(155,185,126,.68);border-radius:6px;background:rgba(8,12,8,.88);color:#d3e3b9;text-align:center;font:600 12px 'Cinzel',serif;letter-spacing:.6px;pointer-events:none;opacity:0;transition:opacity .28s;";
+     document.body.appendChild(status);
+     card=overlay.querySelector('#tutorialCard');focus=overlay.querySelector('.tutorial-focus');headline=overlay.querySelector('#tutorialHeadline');detail=overlay.querySelector('#tutorialDetail');skipButton=overlay.querySelector('#tutorialSkip');

@@ -1,0 +1,164 @@
+.hud{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:15;display:none}
+
+.hp-wrap{position:absolute;top:15px;left:15px;width:280px}
+.hp-bg{width:280px;height:24px;background:linear-gradient(180deg,#140505,#080303);border:2px solid #3a1212;border-radius:3px;overflow:hidden;position:relative;box-shadow:0 0 15px rgba(0,0,0,0.95),inset 0 0 10px rgba(0,0,0,0.6)}
+.hp-fill{background:linear-gradient(180deg,#b81818,#6a0000);height:100%;width:100%;transition:width 0.3s}
+.rally-fill{position:absolute;top:0;left:0;height:100%;background:linear-gradient(180deg,rgba(220,150,60,0.8),rgba(160,80,20,0.6));width:0;transition:width 0.2s}
+.beast-fill{position:absolute;top:0;right:0;height:100%;background:linear-gradient(90deg,rgba(220,40,0,0.9),rgba(160,0,0,0.9));width:0;transition:width 0.3s}
+.hp-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:bold;text-shadow:0 0 6px #000;letter-spacing:1px;z-index:2}
+.stam-bg{width:280px;height:9px;background:linear-gradient(180deg,#080e18,#04060c);border:1px solid #1e3048;border-radius:2px;margin-top:4px;overflow:hidden}
+.stam-fill{background:linear-gradient(180deg,#3d7299,#164478);height:100%;width:100%;transition:width 0.15s}
+.frenzy-bg{width:280px;height:6px;background:linear-gradient(180deg,#12040a,#080204);border:1px solid #380c30;border-radius:2px;margin-top:3px;overflow:hidden}
+.frenzy-fill{background:linear-gradient(90deg,#8a008a,#cc33cc);height:100%;width:0%;transition:width 0.4s}
+
+.minimap{position:absolute;top:76px;left:15px;width:110px;height:110px;background:rgba(0,0,0,0.72);border:2px solid #4a3418;border-radius:6px;pointer-events:auto;cursor:pointer;z-index:15;overflow:hidden}
+.minimap-canvas{width:100%;height:100%}
+
+.level-box{position:absolute;top:196px;left:15px;background:rgba(8,4,12,0.92);border:2px solid #4a3278;border-radius:20px;padding:5px 16px;color:#a878e8;font-weight:bold;letter-spacing:2px;font-size:13px;z-index:15}
+.ng-box{position:absolute;top:232px;left:15px;background:rgba(40,8,8,0.92);border:2px solid #a83434;border-radius:20px;padding:3px 14px;color:#e07070;font-weight:bold;letter-spacing:2px;font-size:11px;display:none;z-index:15}
+.ng-box.show{display:block}
+
+.settings-btn{position:absolute;top:12px;right:124px;width:48px;height:48px;background:rgba(16,12,8,0.92);border:2px solid #5a3a20;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#b89848;font-size:22px;cursor:pointer;pointer-events:auto;z-index:25;transition:all 0.15s;line-height:1}
+.settings-btn:active{background:rgba(50,32,16,0.95);transform:scale(0.94);color:#e8c878}
+.pause-btn{position:absolute;top:12px;right:68px;width:48px;height:48px;background:rgba(16,12,8,0.92);border:2px solid #5a3a20;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#b89848;font-size:20px;cursor:pointer;pointer-events:auto;z-index:25;transition:all 0.15s}
+.pause-btn:active{background:rgba(50,32,16,0.95);transform:scale(0.94)}
+.fullscreen-btn{position:absolute;top:12px;right:12px;width:48px;height:48px;background:rgba(16,12,8,0.92);border:2px solid #5a3a20;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#b89848;font-size:22px;cursor:pointer;pointer-events:auto;z-index:25;line-height:1;transition:all 0.15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.fullscreen-btn:active{background:rgba(50,32,16,0.95);transform:scale(0.94)}
+.fullscreen-btn.active{border-color:#e8a838;color:#e8c878;box-shadow:0 0 18px rgba(200,140,40,0.7)}
+
+.echoes-box{position:absolute;top:72px;right:15px;background:linear-gradient(135deg,rgba(14,10,4,0.95),rgba(28,20,8,0.95));border:2px solid #8a6828;border-radius:6px;padding:5px 12px;display:flex;align-items:center;gap:8px;z-index:15}
+.echoes-box .icon{font-size:16px}
+.echoes-box .num{font-size:16px;font-weight:bold;color:#e0b800}
+.insight-box{position:absolute;top:108px;right:15px;background:linear-gradient(135deg,rgba(10,4,18,0.95),rgba(24,10,38,0.95));border:2px solid #6a3a98;border-radius:6px;padding:5px 12px;display:flex;align-items:center;gap:8px;z-index:15}
+.insight-box .icon{font-size:16px}
+.insight-box .num{font-size:16px;font-weight:bold;color:#c088e8}
+.shards-box{position:absolute;top:144px;right:15px;background:linear-gradient(135deg,rgba(18,4,10,0.95),rgba(40,10,24,0.95));border:2px solid #88386a;border-radius:6px;padding:5px 12px;display:flex;align-items:center;gap:8px;z-index:15}
+.shards-box .icon{font-size:16px}
+.shards-box .num{font-size:16px;font-weight:bold;color:#e088b8}
+.vial-box{position:absolute;top:180px;right:15px;background:rgba(16,4,4,0.92);border:2px solid #6a1818;border-radius:5px;padding:5px 10px;display:flex;align-items:center;gap:8px;z-index:15}
+.vial-box .icon{font-size:14px}
+.vial-box .num{font-size:14px;font-weight:bold;color:#dd5050}
+.bullet-box{position:absolute;top:216px;right:15px;background:rgba(4,10,20,0.92);border:2px solid #183a6a;border-radius:5px;padding:5px 10px;display:flex;align-items:center;gap:8px;z-index:15}
+.bullet-box .icon{font-size:14px}
+.bullet-box .num{font-size:14px;font-weight:bold;color:#5088cc}
+.durability-box{position:absolute;top:252px;right:15px;background:rgba(24,16,4,0.92);border:2px solid #6a5018;border-radius:5px;padding:5px 10px;display:flex;align-items:center;gap:8px;z-index:15}
+.durability-box .icon{font-size:14px}
+.durability-box .num{font-size:14px;font-weight:bold;color:#ddaa50}
+.durability-box.danger{border-color:#cc3030;animation:durPulse 0.8s infinite}
+@keyframes durPulse{0%,100%{box-shadow:0 0 10px rgba(200,40,40,0.6)}50%{box-shadow:0 0 25px rgba(200,40,40,1)}}
+.combo-box{position:absolute;top:288px;right:15px;background:rgba(40,16,4,0.92);border:2px solid #cc8838;border-radius:6px;padding:5px 12px;color:#e0aa50;font-weight:bold;font-size:13px;opacity:0;transition:opacity 0.3s;z-index:15}
+.combo-box.show{opacity:1}
+.beast-box{position:absolute;top:324px;right:15px;background:rgba(60,6,0,0.95);border:2px solid #dd3838;border-radius:6px;padding:7px 14px;color:#dd5533;font-weight:bold;font-size:13px;opacity:0;transition:opacity 0.3s;letter-spacing:2px;z-index:15}
+.beast-box.show{opacity:1;animation:beastPulse 0.5s infinite}
+@keyframes beastPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+.location-name{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-family:'Cinzel Decorative',serif;font-size:clamp(12px,1.65vw,22px);font-weight:700;color:#a88838;letter-spacing:clamp(1px,.28vw,4px);text-shadow:0 0 30px rgba(140,50,20,0.8);opacity:0;pointer-events:none;white-space:nowrap;text-align:center;z-index:14;max-width:90%}
+.location-name.show{animation:locFade 4s ease-out}
+@keyframes locFade{0%{opacity:0;transform:translateX(-50%) translateY(-20px)}15%{opacity:1;transform:translateX(-50%) translateY(0)}75%{opacity:1}100%{opacity:0}}
+
+.boss-wrap{position:absolute;bottom:240px;left:50%;transform:translateX(-50%);width:70%;max-width:600px;display:none;opacity:0;transition:opacity 1s;z-index:15}
+.boss-wrap.show{display:block;opacity:1}
+.boss-name{text-align:center;font-family:'Cinzel Decorative',serif;font-size:26px;font-weight:700;color:#cc3838;letter-spacing:6px;margin-bottom:8px;text-shadow:0 0 25px rgba(200,0,0,0.8)}
+.boss-bg{height:24px;background:linear-gradient(180deg,#140606,#080303);border:2px solid #381010;border-radius:4px;overflow:hidden}
+.boss-fill{background:linear-gradient(180deg,#b81818,#500000);height:100%;width:100%;transition:width 0.4s}
+
+.controls{position:absolute;bottom:20px;left:0;right:0;padding:0 20px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;touch-action:none;z-index:20}
+.left-stick{width:150px;height:150px;background:radial-gradient(circle,rgba(20,20,28,0.45),rgba(6,6,10,0.65));border:2px solid rgba(90,90,110,0.35);border-radius:50%;position:relative;pointer-events:auto}
+.stick-knob{width:60px;height:60px;background:radial-gradient(circle at 35% 35%,rgba(140,140,160,0.5),rgba(60,60,80,0.7));border:2px solid rgba(160,160,180,0.4);border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.stick-knob.sprint{background:radial-gradient(circle at 35% 35%,rgba(220,160,70,0.7),rgba(140,90,30,0.8));border-color:rgba(230,180,90,0.8)}
+
+.right-side{display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"gun transform" "attack lock";gap:10px}
+#btnAttack{grid-area:attack}
+#btnGun{grid-area:gun}
+#btnTransform{grid-area:transform}
+#btnLockOn{grid-area:lock}
+.act-btn{width:70px;height:70px;background:radial-gradient(circle,rgba(38,38,48,0.85),rgba(14,14,20,0.9));border:2px solid rgba(120,120,140,0.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.1s;pointer-events:auto;position:relative}
+#btnAttack{border-color:rgba(168,72,60,.75);box-shadow:0 4px 16px rgba(0,0,0,.48),0 0 18px rgba(104,24,20,.2),inset 0 1px rgba(226,204,160,.12)}
+.target-lock-btn{display:none}
+.target-lock-btn.is-visible{display:flex}
+.target-lock-btn.locked{border-color:rgba(220,175,90,0.9);box-shadow:0 0 14px rgba(220,160,70,0.45)}
+.target-lock-btn.auto-suspended{border-color:rgba(125,145,170,.8);box-shadow:0 0 12px rgba(90,115,145,.35)}
+.act-btn:active,.act-btn.pressed{transform:scale(0.92);background:radial-gradient(circle,rgba(65,65,78,0.95),rgba(30,30,40,0.95))}
+.act-btn.charging{background:radial-gradient(circle,rgba(180,70,15,0.9),rgba(100,25,0,0.95));border-color:rgba(230,130,40,0.9);box-shadow:0 0 25px rgba(220,100,0,0.8)}
+.act-btn svg{width:36px;height:36px;fill:#d0d0d0}
+#btnGun .gun-spin{transform-box:fill-box;transform-origin:center;animation:gunRotateSideToSide 3.4s linear infinite}
+.gun-slide,.gun-barrel{fill:#c5cbd0;stroke:#414950;stroke-width:.65;stroke-linejoin:round}
+.gun-frame{fill:#79818a;stroke:#343a40;stroke-width:.6;stroke-linejoin:round}
+.gun-grip{fill:#684632;stroke:#30231b;stroke-width:.65;stroke-linejoin:round}
+.gun-hammer{fill:#aeb5bb;stroke:#414950;stroke-width:.55;stroke-linejoin:round}
+.gun-trigger{fill:none;stroke:#353b41;stroke-width:.9;stroke-linecap:round}
+.gun-muzzle{fill:#242a30;stroke:#e0e4e7;stroke-width:.35}
+@keyframes gunRotateSideToSide{from{transform:perspective(180px) rotate3d(0,1,0,0deg)}to{transform:perspective(180px) rotate3d(0,1,0,360deg)}}
+#btnAttack .attack-sword-spin{transform-box:fill-box;transform-origin:center;animation:attackSwordRotateY 3.5s linear infinite}
+.attack-sword-blade{fill:#d8e4ef;stroke:#596b7a;stroke-width:.55;stroke-linejoin:round}
+.attack-sword-ridge{fill:#fff4d3;opacity:.92}
+.attack-sword-guard,.attack-sword-pommel{fill:#bc9255;stroke:#533c28;stroke-width:.55;stroke-linejoin:round}
+.attack-sword-grip{fill:#49302a;stroke:#241916;stroke-width:.45}
+@keyframes attackSwordRotateY{from{transform:perspective(180px) rotateY(0deg)}to{transform:perspective(180px) rotateY(360deg)}}
+.weapon-durability-percent{position:absolute;top:-7px;right:-7px;min-width:30px;height:22px;padding:2px 5px;display:flex;align-items:center;justify-content:center;background:#15100b;border:2px solid #6fcf78;border-radius:11px;color:#d9ffdc;font:bold 11px/1 Arial,sans-serif;text-shadow:0 1px 2px #000;box-shadow:0 2px 7px rgba(0,0,0,.65);pointer-events:none;z-index:2}
+.gun-ammo-count{position:absolute;top:-7px;right:-7px;min-width:30px;height:22px;padding:2px 5px;display:flex;align-items:center;justify-content:center;background:#15100b;border:2px solid rgba(174,148,111,.9);border-radius:11px;color:#e2d3b2;font:bold 11px/1 Arial,sans-serif;text-shadow:0 1px 2px #000;box-shadow:0 2px 7px rgba(0,0,0,.65);pointer-events:none;z-index:2}
+@keyframes ammoLowPulse{0%,100%{box-shadow:0 2px 7px rgba(0,0,0,.65),0 0 0 rgba(239,91,85,0)}50%{box-shadow:0 2px 7px rgba(0,0,0,.65),0 0 10px rgba(239,91,85,.7)}}
+#btnGun.ammo-low .gun-ammo-count{border-color:#ef5b55;color:#ffd0cc;animation:ammoLowPulse 1.1s ease-in-out infinite}
+.weapon-durability-bar{position:absolute;left:9px;right:9px;bottom:5px;height:5px;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.25);border-radius:4px;overflow:hidden;pointer-events:none;z-index:2}
+.weapon-durability-bar span{display:block;width:100%;height:100%;background:#6fcf78;transition:width .2s ease,background .2s ease}
+#btnAttack.durability-medium .weapon-durability-percent{border-color:#e4b84d;color:#ffeab0}
+#btnAttack.durability-medium .weapon-durability-bar span{background:#e4b84d}
+#btnAttack.durability-low .weapon-durability-percent{border-color:#ef5b55;color:#ffd0cc}
+#btnAttack.durability-low .weapon-durability-bar span{background:#ef5b55}
+.act-btn.transform svg{fill:#7088dd}
+.act-btn.transform.active{background:radial-gradient(circle,rgba(50,80,170,0.85),rgba(16,30,100,0.9));border-color:rgba(100,140,230,0.9)}
+#btnLockOn .target-lock-icon{fill:#7088dd}
+#btnLockOn.target-available{background:radial-gradient(circle,rgba(112,72,20,.96),rgba(44,28,10,.98));border-color:#e5ae45;box-shadow:0 0 16px rgba(255,184,55,.68),inset 0 0 12px rgba(255,233,157,.22);animation:targetReadyPulse 1.15s ease-in-out infinite}
+#btnLockOn.target-available .target-lock-icon{fill:#ffe7a1;filter:drop-shadow(0 0 5px rgba(255,220,130,.95))}
+#btnLockOn.locked{background:radial-gradient(circle,rgba(202,143,43,.98),rgba(100,52,10,.98));border-color:#ffe18a;box-shadow:0 0 24px rgba(255,184,55,.92),inset 0 0 16px rgba(255,233,157,.35);animation:targetLockedPulse .55s ease-in-out infinite}
+#btnLockOn.locked .target-lock-icon{fill:#fff4c5;filter:drop-shadow(0 0 5px rgba(255,233,157,.9))}
+@keyframes targetReadyPulse{0%,100%{box-shadow:0 0 12px rgba(255,184,55,.55),inset 0 0 8px rgba(255,233,157,.16)}50%{box-shadow:0 0 22px rgba(255,184,55,.9),inset 0 0 15px rgba(255,233,157,.32)}}
+@keyframes targetLockedPulse{0%,100%{box-shadow:0 0 18px rgba(255,184,55,.72),inset 0 0 12px rgba(255,233,157,.25)}50%{box-shadow:0 0 30px rgba(255,214,100,1),inset 0 0 19px rgba(255,243,190,.48)}}
+.charge-indicator{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:50px;height:4px;background:rgba(0,0,0,0.85);border-radius:2px;overflow:hidden;opacity:0;transition:opacity 0.2s}
+.charge-indicator.show{opacity:1}
+.charge-bar{height:100%;background:linear-gradient(90deg,#e89540,#dd3838);width:0%;transition:width 0.05s linear}
+.vial-btn{width:60px;height:60px;background:radial-gradient(circle,rgba(120,8,8,0.9),rgba(60,3,3,0.95));border:2px solid rgba(220,70,70,0.8);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;position:relative}
+.vial-btn:active{transform:scale(0.92)}
+.vial-btn svg{width:30px;height:30px;fill:#dd9999}
+.vial-btn-count{position:absolute;right:-5px;bottom:-5px;min-width:25px;height:25px;padding:2px 5px;display:flex;align-items:center;justify-content:center;background:#170507;border:2px solid #f0b25b;border-radius:50%;color:#fff1c2;font:bold 13px/1 Arial,sans-serif;text-shadow:0 1px 2px #000;box-shadow:0 2px 8px rgba(0,0,0,.65);pointer-events:none}
+
+.notif{position:absolute;top:clamp(38px,7vh,48px);left:50%;transform:translateX(-50%);width:max-content;box-sizing:border-box;max-width:calc(100vw - 24px);background:linear-gradient(135deg,rgba(12,6,6,0.98),rgba(24,12,12,0.98));border:2px solid rgba(220,50,50,0.85);padding:14px 32px;border-radius:4px;color:#ddc0c0;font-size:15px;font-weight:bold;letter-spacing:3px;text-align:center;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:100;white-space:normal;overflow-wrap:anywhere}
+.notif.show{opacity:1;transform:translateX(-50%)}
+.notif.notif-long{top:64px;left:135px;right:12px;width:auto;max-width:none;transform:none;text-align:left}
+.notif.notif-long.show{transform:none}
+.notif.rally{border-color:rgba(220,130,40,0.9);color:#ddb070}
+.notif.beast{border-color:rgba(220,40,0,0.95);color:#dd5533}
+.notif.frenzy{border-color:rgba(170,40,170,0.95);color:#dd70dd}
+#dmgContainer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:20;overflow:hidden}
+.dmg{position:absolute;font-family:'Cinzel',serif;font-weight:900;font-size:26px;color:#dd2828;text-shadow:0 0 8px #000,0 0 15px rgba(220,0,0,0.7),2px 2px 0 #000;animation:dmgRise 1.2s ease-out forwards}
+.dmg.heavy{font-size:34px;color:#dd7700}
+.dmg.crit{font-size:42px;color:#ddc000;text-shadow:0 0 15px #dd9900,3px 3px 0 #000}
+.dmg.visceral{font-size:50px;color:#dd00dd;text-shadow:0 0 20px #dd00dd,4px 4px 0 #000;animation:visceralFloat 1.5s ease-out forwards}
+@keyframes visceralFloat{0%{transform:translateY(0) scale(0.3) rotate(-15deg);opacity:0}15%{transform:translateY(-30px) scale(1.4) rotate(10deg);opacity:1}100%{transform:translateY(-100px) scale(1.1);opacity:0}}
+.dmg.backstab{font-size:44px;color:#dd5555}
+.dmg.heal{font-size:26px;color:#33dd77}
+.dmg.rally{font-size:22px;color:#dd9933}
+@keyframes dmgRise{0%{transform:translateY(0) scale(0.4);opacity:0}20%{transform:translateY(-20px) scale(1.2);opacity:1}100%{transform:translateY(-70px) scale(1);opacity:0}}
+.dmg-flash{position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(circle,transparent 40%,rgba(120,0,0,0.65) 100%);opacity:0;transition:opacity 0.12s;pointer-events:none;z-index:22}
+.dmg-flash.show{opacity:1}
+.perfect-dodge{position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(circle,transparent 50%,rgba(60,140,220,0.55) 100%);opacity:0;transition:opacity 0.2s;pointer-events:none;z-index:23}
+.perfect-dodge.show{opacity:1}
+.death-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:#000;opacity:0;transition:opacity 2s;pointer-events:none;z-index:90;display:flex;align-items:center;justify-content:center}
+.death-overlay.show{opacity:1}
+.death-text{font-family:'Cinzel Decorative',serif;font-size:72px;font-weight:900;color:#700000;letter-spacing:16px;opacity:0}
+.death-text.show{opacity:1;animation:dFade 4s ease-out}
+@keyframes dFade{0%{opacity:0;transform:scale(1.5)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.prey-overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:91;opacity:0;transition:opacity 0.6s}
+.prey-overlay.show{opacity:1}
+.prey-text{font-family:'Cinzel Decorative',serif;font-size:56px;font-weight:900;color:#a88838;letter-spacing:10px;text-shadow:0 0 60px rgba(160,80,30,0.95);animation:preyPulse 0.8s ease-out}
+@keyframes preyPulse{0%{transform:scale(1.4);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:1}}
+.vignette{position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center,transparent 25%,transparent 45%,rgba(0,0,0,0.75) 80%,rgba(0,0,0,0.97) 100%);pointer-events:none;z-index:11}
+.vignette.danger{background:radial-gradient(ellipse at center,transparent 15%,rgba(60,0,0,0.5) 55%,rgba(90,0,0,0.9) 100%);animation:dangerPulse 1.5s infinite}
+.vignette.beast-mode{background:radial-gradient(ellipse at center,transparent 15%,rgba(80,15,0,0.55) 55%,rgba(120,20,0,0.92) 100%);animation:beastVignette 0.8s infinite}
+@keyframes dangerPulse{0%,100%{opacity:1}50%{opacity:0.75}}
+@keyframes beastVignette{0%,100%{opacity:1}50%{opacity:0.6}}
+.frenzy-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(circle,transparent 30%,rgba(80,0,80,0.35) 100%);pointer-events:none;z-index:12;opacity:0;transition:opacity 0.5s}
+.frenzy-overlay.active{opacity:1;animation:frenzyPulse 2s infinite}
+@keyframes frenzyPulse{0%,100%{opacity:0.3}50%{opacity:0.6}}
+

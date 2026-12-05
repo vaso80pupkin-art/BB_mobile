@@ -1,0 +1,56 @@
+/* Route atlas: a readable overview of branches and vertical links, opened from the minimap. */
+.stage-plan-hint{position:absolute;top:190px;left:15px;z-index:16;color:#c9b983;background:rgba(8,10,14,.78);border:1px solid rgba(201,185,131,.45);border-radius:3px;padding:5px 8px;font:10px Cinzel,serif;letter-spacing:.04em;opacity:0;pointer-events:none;transition:opacity .2s}
+.minimap:hover + .stage-plan-hint,.minimap:focus-within + .stage-plan-hint{opacity:1}
+.stage-plan-overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(2,4,8,.86);backdrop-filter:blur(5px)}
+.stage-plan-overlay.show{display:flex}
+.stage-plan-card{position:relative;width:min(94vw,1080px);max-height:92vh;padding:22px 24px 16px;border:1px solid #7f6d48;border-radius:5px;background:linear-gradient(145deg,rgba(20,27,34,.98),rgba(8,12,18,.98));box-shadow:0 18px 60px #000;color:#d5d9dd}
+.stage-plan-close{position:absolute;right:13px;top:7px;border:0;background:none;color:#d7c18a;font-size:34px;line-height:1;cursor:pointer}
+.stage-plan-heading{padding:0 38px 8px 4px}.stage-plan-kicker{color:#c9b983;font:11px Cinzel,serif;letter-spacing:.2em}.stage-plan-heading h2{margin:5px 0 2px;color:#eef1f3;font:24px Cinzel,serif}.stage-plan-heading p{margin:0;color:#9ba8b3;font:12px Arial,sans-serif}
+#stagePlanCanvas{display:block;width:100%;height:auto;max-height:70vh;background:radial-gradient(ellipse at center,#1a2a32,#090e14 72%);border:1px solid rgba(125,151,160,.32)}
+.stage-plan-legend{display:flex;gap:16px;flex-wrap:wrap;padding:10px 3px 0;color:#aab4bb;font:11px Arial,sans-serif}.stage-plan-legend span{display:flex;align-items:center;gap:5px}.stage-plan-legend i{display:inline-block;width:16px;height:4px;border-radius:3px}.legend-main{background:#d7bd78}.legend-branch{background:#6da3b8}.legend-gate{background:#bc594f}.legend-player{width:9px!important;height:9px!important;border-radius:50%!important;background:#9de073}
+@media (max-width:700px){.stage-plan-hint{top:154px;left:10px;font-size:8px}.stage-plan-card{width:96vw;padding:14px 12px 11px}.stage-plan-heading h2{font-size:18px}.stage-plan-heading p{font-size:10px}.stage-plan-legend{gap:8px;font-size:9px}}
+
+/* Keep read-only resource counters clear of the touch controls in landscape. */
+.resource-status-row{position:absolute;top:6px;left:max(238px,calc(50% - 220px));right:max(160px,calc(50% - 220px));z-index:19;display:flex;align-items:center;justify-content:center;gap:clamp(2px,.55vw,6px);height:32px;pointer-events:none}
+.resource-status-row .echoes-box,.resource-status-row .insight-box,.resource-status-row .shards-box,.resource-status-row .vial-box,.resource-status-row .bullet-box,.resource-status-row .durability-box{position:relative;top:auto;right:auto;flex:0 1 auto;min-width:0;margin:0;padding:3px clamp(4px,.65vw,8px);gap:3px;border-width:1px;border-radius:5px;white-space:nowrap}
+.resource-status-row .icon{font-size:clamp(11px,1.1vw,15px)}
+.resource-status-row .num{font-size:clamp(10px,1.05vw,14px)}
+.location-name{top:62px;max-width:min(68vw,680px);padding:0 6px;font-size:clamp(10px,1.1vw,14px);line-height:1.2;letter-spacing:clamp(.5px,.12vw,1.5px);white-space:normal;overflow-wrap:break-word}
+.auto-quality-notice{position:absolute;top:78px;left:50%;transform:translateX(-50%);z-index:24;display:none;align-items:center;gap:10px;max-width:min(90vw,560px);padding:8px 12px;border:1px solid rgba(201,185,131,.75);border-radius:5px;background:rgba(8,10,14,.94);color:#e4d5b0;font:11px Arial,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.65);pointer-events:auto}
+.auto-quality-notice.show{display:flex}
+.auto-quality-notice button{flex:0 0 auto;padding:6px 8px;border:1px solid #8c7440;background:#231a0d;color:#e5cd86;font:700 9px 'Cinzel',serif;letter-spacing:.04em;touch-action:manipulation}
+.graphics-quality-toggle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.graphics-quality-btn{min-width:0;padding:8px 4px;font-size:10px;letter-spacing:.4px;white-space:nowrap}
+@media (max-width:700px){
+  .resource-status-row{left:234px;right:156px;gap:2px}
+  .resource-status-row .echoes-box,.resource-status-row .insight-box,.resource-status-row .shards-box,.resource-status-row .vial-box,.resource-status-row .bullet-box,.resource-status-row .durability-box{padding:2px 4px;gap:2px}
+  .resource-status-row .icon{font-size:10px}
+  .resource-status-row .num{font-size:9px}
+  .auto-quality-notice{top:74px;gap:6px;padding:6px 8px;font-size:10px}
+}
+
+/* Square landscape minimap: keep the moving level view inside a square above the floor label. */
+@media (orientation: landscape){
+  .minimap{top:50px;left:10px;width:100px;height:100px;border-radius:6px}
+  .minimap-canvas{display:block;width:100%;height:100%}
+}
+
+/* Requested menu placement and quick-item alignment; control handlers remain untouched. */
+#mainMenu .menu-btn{left:clamp(12px,3vw,28px);min-width:150px;padding:7px 30px;margin:4px;font-size:8px;letter-spacing:2px;line-height:1.2}
+#btnStart{bottom:clamp(58px,14vh,72px)}
+#btnContinue{bottom:clamp(26px,6vh,34px)}
+@media (max-width:600px){.tool-hotbar{left:calc(50% - 90px)}}
+@media (orientation:landscape){.tool-hotbar{left:calc(50% - clamp(0px,calc(50vw - 232px),104px))}}
+@media (orientation:landscape) and (max-width:700px){.notif{font-size:12px;letter-spacing:1.5px;padding:8px 14px}}
+@media (orientation:landscape) and (max-width:400px) and (max-height:340px){.notif.notif-long{font-size:10px;letter-spacing:.5px;line-height:1.05;padding:4px 6px}}
+
+/* Desktop keyboard/mouse controls are additive; touch devices keep the existing HUD. */
+html.desktop-input-available #controls{display:none!important}
+#desktopControlsHint{display:none;position:absolute;left:50%;bottom:88px;transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100vw - 32px));padding:8px 12px;border:1px solid rgba(177,151,103,.48);background:rgba(6,7,9,.76);color:#d7cbb0;text-align:center;font:10px/1.55 Arial,sans-serif;letter-spacing:.025em;text-shadow:0 1px 3px #000;pointer-events:none;z-index:16;box-shadow:0 3px 14px rgba(0,0,0,.28)}
+html.desktop-input-available #desktopControlsHint{display:block}
+#desktopControlsHint .desktop-hint-line{display:block;white-space:normal}
+#desktopControlsHint strong{color:#e3c477;font-weight:700}
+#desktopControlsHint #mouseLockStatus{color:#adaba4;font-size:9px}
+html.desktop-input-available #lanternPrompt.show::after,html.desktop-input-available #dollPrompt.show::after,html.desktop-input-available #worldInteractPrompt.show::after{content:"  [E]";display:inline-block;margin-left:8px;padding:2px 6px;border:1px solid rgba(221,184,88,.65);border-radius:3px;color:#f0d68e;font:700 10px Arial,sans-serif;letter-spacing:.04em;vertical-align:middle}
+@media (orientation:landscape) and (max-height:460px){#desktopControlsHint{bottom:80px;padding:5px 9px;font-size:9px;line-height:1.35}}
+

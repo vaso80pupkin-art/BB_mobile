@@ -6,9 +6,9 @@ const vm = require('node:vm');
 const { TextDecoder, TextEncoder } = require('node:util');
 
 const projectRoot = path.resolve(__dirname, '..');
-const baseEditorMap = JSON.parse(fs.readFileSync(path.join(projectRoot, 'level.json'), 'utf8'));
+const baseEditorMap = JSON.parse(fs.readFileSync(path.join(projectRoot, 'assets/maps/editor/level.json'), 'utf8'));
 const sandboxSource = fs.readFileSync(
-  path.join(projectRoot, 'js/08-level-sandbox.js'),
+  path.join(projectRoot, 'js/dev/level-sandbox.js'),
   'utf8',
 );
 const verifierHash = sandboxSource.match(/const DEV_PASSWORD_HASH='([a-f0-9]+)'/i)?.[1];
@@ -145,6 +145,8 @@ function createHarness(search = '') {
       renderedTabs.push(tab);
       if (tab === 'devmap') window.renderSandboxSettings();
     },
+    GameAssets: {editor:{baseMap:'assets/maps/editor/level.json',document:'tools/level-editor/index.html'}},
+    assetUrl(value) { return value+'?v=fixture'; },
     async fetch() {
       return { ok: true, async json() { return JSON.parse(JSON.stringify(baseEditorMap)); } };
     },
@@ -171,7 +173,7 @@ function createHarness(search = '') {
   };
 
   vm.runInNewContext(sandboxSource, context, {
-    filename: 'js/08-level-sandbox.js',
+    filename: 'js/dev/level-sandbox.js',
   });
   window.initializeLevelSandboxUI();
 
@@ -300,7 +302,7 @@ test('failed attempts do not persist the password or attempt count in localStora
   assert.equal(harness.window.devSandboxToolsEnabled, true);
   assert.deepEqual(harness.storageWrites, []);
 
-  const source = fs.readFileSync(path.join(projectRoot, 'js/08-level-sandbox.js'), 'utf8');
+  const source = fs.readFileSync(path.join(projectRoot, 'js/dev/level-sandbox.js'), 'utf8');
   assert.doesNotMatch(source, /localStorage\.(?:setItem|getItem)\([^\n]*(?:password|attempt)/i);
   assert.doesNotMatch(source, /URLSearchParams|search\).*dev|e\.code==='F8'/);
   assert.doesNotMatch(source, /devAccessRequested/);
@@ -330,10 +332,10 @@ test('P3, P4 and P5 launch validated editor maps through the sandbox, not the na
 });
 
 test('game settings expose the embedded MAP editor and per-slot storage bridge', () => {
-  const sandbox = fs.readFileSync(path.join(projectRoot, 'js/08-level-sandbox.js'), 'utf8');
-  const map = fs.readFileSync(path.join(projectRoot, 'MAP.html'), 'utf8');
+  const sandbox = fs.readFileSync(path.join(projectRoot, 'js/dev/level-sandbox.js'), 'utf8');
+  const map = fs.readFileSync(path.join(projectRoot, 'tools/level-editor/index.html'), 'utf8') + fs.readFileSync(path.join(projectRoot, 'tools/level-editor/editor.js'), 'utf8');
   assert.match(sandbox, /id="devMapEditorFrame"/);
-  assert.match(sandbox, /MAP\.html\?embedded=1/);
+  assert.match(sandbox, /assetUrl\(GameAssets\.editor\.document\)/);
   assert.match(sandbox, /bb-map-editor-slot-v1-P/);
   assert.match(sandbox, /BB_MAP_EDITOR_APPLY/);
   assert.match(map, /data-editor-slot="5"/);

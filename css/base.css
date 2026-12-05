@@ -1,0 +1,29 @@
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none;touch-action:none;color:#fff}
+#canvas-container{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:1}
+#orientationOverlay{display:none;position:fixed;inset:0;z-index:10000;background:radial-gradient(ellipse at center,#211813,#050404 76%);align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;color:#ddb858}
+#orientationOverlay .rotate-icon{font-size:64px;line-height:1;margin-bottom:20px}
+#orientationOverlay h1{font:700 22px 'Cinzel Decorative',serif;letter-spacing:3px;margin-bottom:10px}
+#orientationOverlay p{font-size:13px;color:#b8a27a;max-width:340px;line-height:1.6;margin-bottom:18px}
+#btnLandscapeMode{background:#211408;border:1px solid #a88838;color:#ddb858;padding:12px 20px;font:700 13px 'Cinzel',serif;letter-spacing:2px;touch-action:manipulation}
+@media (orientation:portrait){
+  #orientationOverlay{display:flex}
+  .controls,.tool-hotbar{visibility:hidden!important;pointer-events:none!important}
+}
+.screen{position:absolute;top:0;left:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;flex-direction:column;background:#000;z-index:10}
+.screen.active{display:flex}
+#mainMenu{background:radial-gradient(ellipse at 50% 30%,rgba(90,10,10,0.4),transparent 60%),radial-gradient(ellipse at 50% 90%,rgba(40,6,6,0.55),transparent 70%),linear-gradient(180deg,#030102 0%,#0d0405 45%,#050202 100%)}
+.menu-logo-wrap{position:relative;z-index:2;text-align:center;margin-bottom:50px}
+.menu-title{font-family:'Cinzel Decorative',serif;font-size:64px;font-weight:900;letter-spacing:2px;line-height:0.95;background:linear-gradient(180deg,#e0c868 0%,#a88838 40%,#6a5018 60%,#988030 80%,#3a2808 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 30px rgba(150,40,20,0.8)) drop-shadow(0 4px 8px rgba(0,0,0,0.95))}
+.menu-subtitle{font-family:'Cinzel Decorative',serif;font-size:20px;font-weight:700;letter-spacing:14px;margin-top:8px;color:#8a7038;text-shadow:0 0 20px rgba(160,110,30,0.5);text-transform:uppercase;padding-left:14px}
+.menu-ornament{display:flex;align-items:center;justify-content:center;gap:12px;margin:20px auto 0;width:280px}
+.menu-ornament .line{flex:1;height:1px;background:linear-gradient(90deg,transparent,#a88838,transparent)}
+.menu-ornament .diamond{width:8px;height:8px;background:#a88838;transform:rotate(45deg);box-shadow:0 0 12px rgba(160,120,40,0.8)}
+.menu-btn{background:linear-gradient(180deg,rgba(24,12,8,0.9),rgba(10,6,4,0.95));border:1px solid #5a3a20;color:#c8a858;padding:14px 60px;margin:8px;font-family:'Cinzel Decorative',serif;font-size:16px;font-weight:700;letter-spacing:4px;cursor:pointer;transition:all 0.3s;text-transform:uppercase;min-width:300px;position:relative;z-index:2}
+.menu-btn:active{background:linear-gradient(180deg,rgba(50,25,12,0.95),rgba(24,12,6,0.95));border-color:#a88838;color:#e8c878;box-shadow:0 0 30px rgba(160,120,40,0.4)}
+.menu-project-btn{position:absolute;top:18px;right:18px;z-index:3;padding:9px 14px;background:rgba(8,7,7,.76);border:1px solid rgba(168,136,56,.64);color:#d7bf78;font:700 11px 'Cinzel',serif;letter-spacing:2px;text-transform:uppercase;cursor:pointer;touch-action:manipulation}
+.menu-project-btn:active{background:rgba(70,44,18,.92);border-color:#e4bf59;color:#fff0b0}
+.menu-footer{position:absolute;bottom:20px;font-size:10px;letter-spacing:4px;color:#3a2a1a;z-index:2;text-transform:uppercase}
+.menu-footer span{color:#6a5030}

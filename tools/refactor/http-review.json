@@ -1,0 +1,288 @@
+{
+  "method": "Прямые HTTP GET и SHA-256; никакой HTML/JS не исполнялся.",
+  "checked_at": "2026-12-05T10:04:15.509651+00:00",
+  "base_url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/",
+  "version": "refactor-20261205-2-music",
+  "passed": true,
+  "file_count": 27,
+  "not_checked": [
+    "браузер",
+    "CDN-загрузка в браузере",
+    "игровые сценарии",
+    "анимации",
+    "FPS",
+    "GitHub Pages"
+  ],
+  "files": [
+    {
+      "path": "MOB/goblin_enemy.glb",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/goblin_enemy.glb?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "model/gltf-binary",
+      "bytes": 5762792,
+      "sha256": "770de59df0fb44738411be35649bfc318e014568b7f371431acd7110dacca1b5",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "MOB/hunter/hunter-light.glb",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/hunter/hunter-light.glb?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "model/gltf-binary",
+      "bytes": 4875256,
+      "sha256": "0f00a06c087e7f40972cfd96da4817ef65dae64df4c472a6813574d3338a92bd",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "MOB/optimized/beast_low.glb",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/optimized/beast_low.glb?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "model/gltf-binary",
+      "bytes": 2416848,
+      "sha256": "9de303dc28150c5d51a51d9e8240a99a234c9b692f7db18b1853dbcb3996a5e2",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "MOB/spider.glb",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider.glb?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "model/gltf-binary",
+      "bytes": 1686148,
+      "sha256": "4bdd5b7084b8afc533bf3c87ea8d975093df0ee381aac79127b1e9735a2e5ad8",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "MOB/spider/Spider_Model.glb",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider/Spider_Model.glb?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "model/gltf-binary",
+      "bytes": 261736,
+      "sha256": "2a2e401094c51b2f53ffb20a1a2f776e194dee4f6fd16dd59e25315cd37cb8c3",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "MOB/spider/spider.glb",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider/spider.glb?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "model/gltf-binary",
+      "bytes": 1111028,
+      "sha256": "e46b24feeddca77c9afda7c38d460c280fc49eee94abe9425b7b36b8ddb8c533",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/audio/music/2Pac.mp3",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/2Pac.mp3?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "audio/mpeg",
+      "bytes": 6647329,
+      "sha256": "190e71b064de5a1e709eef278f4c2cc189b306ce971add400eef45136f86d808",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/audio/music/BloodMoon.mp3",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/BloodMoon.mp3?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "audio/mpeg",
+      "bytes": 10163811,
+      "sha256": "cc57d5e395dfee608083c9a54c087e4b4b9e411c69608702da691decd176d8d1",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/audio/music/hunter.mp3",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/hunter.mp3?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "audio/mpeg",
+      "bytes": 8703421,
+      "sha256": "97c1901ae0e71447e57fae5cdcff256c1550e10d78182592d05a875c436227c8",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/backgrounds/cathedral-menu-background.webp",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/backgrounds/cathedral-menu-background.webp?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "image/webp",
+      "bytes": 512776,
+      "sha256": "90b155e1b8ff4f60210e908065b5501242fb240753019c5ecbcda23c65310d08",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/chapel/floor-albedo.webp",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/floor-albedo.webp?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "image/webp",
+      "bytes": 264810,
+      "sha256": "3ab8d12958531ac8a7ff598cbb39c3ee40f1ec116b4093b90e91495e48b17932",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/chapel/stained-glass.webp",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/stained-glass.webp?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "image/webp",
+      "bytes": 260166,
+      "sha256": "b406ee84fee43cc558768584c6fa782158e9a6c9e10e4394bad48b09d602c70a",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/chapel/wall-albedo.webp",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/wall-albedo.webp?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "image/webp",
+      "bytes": 287040,
+      "sha256": "4376db6eaa094cb300dbd2bf9442f99aefde7f8888dda1e1eeb4e048734d1c6e",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "model/gltf-binary",
+      "bytes": 402708,
+      "sha256": "0e4140de6ab955fa0c240e280ce6e5d7137c5e4e58b34d80fba5b542f8cfc213",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/bb_gothic_dungeon.glb?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "model/gltf-binary",
+      "bytes": 7967900,
+      "sha256": "cc6b6fca8f9013aefcff7ca170e6cbfd814d3d93863de7b63b9c2b4c1aaf1ddd",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/dungeon-layout-preset2.json",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/dungeon-layout-preset2.json?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "application/json",
+      "bytes": 58849,
+      "sha256": "36bdba201aed759919413af31d6295de3e63d59e107974a68a44dfa6d0c8f152",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/dungeon-layout.json",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/dungeon-layout.json?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "application/json",
+      "bytes": 58863,
+      "sha256": "bc39d7a4af00be4ad48ba66c89a02ec5369e7cd804253e4c4d9709989b67a9ab",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/textures/stone_ao.png",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/textures/stone_ao.png?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 1187,
+      "sha256": "5d05e5c545d1d523306ac71889d5fbe5eb9dd8bec127c84d41e9a6ee6affec43",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/maps/editor/level.json",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/maps/editor/level.json?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "application/json",
+      "bytes": 25296,
+      "sha256": "d94d4cec5d7bd04a4f304a39df1ca7b3fbbeae5f682d8263714bae6b4f461051",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "assets/ui/CherepKinjalMob.png",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/ui/CherepKinjalMob.png?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "image/png",
+      "bytes": 214667,
+      "sha256": "03e7633f57e4ac41c7ab18cd90b3535b3b256d4127dab34eb78146e1af6199df",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "css/dist/game.css",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/css/dist/game.css?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "text/css",
+      "bytes": 72675,
+      "sha256": "a80d7b8d03a7a3efd5a14bedd18adfe49d19eeb3f8a3414485638f1b61b02a88",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "index.html",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/index.html?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "text/html",
+      "bytes": 19503,
+      "sha256": "0607d57b7b4f097e71a8cef7b6eb8f28577cc839cd6ed9c3c591b238101461ec",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "js/dist/game.js",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/js/dist/game.js?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "text/javascript",
+      "bytes": 615130,
+      "sha256": "260661ffc4dd271447bff14025abbc05e966622b35b9a5a915c1086331be7473",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "tools/level-editor/editor.css",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/editor.css?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "text/css",
+      "bytes": 11740,
+      "sha256": "a1bbc875eb360f6bdea608edca57c3c052748aa05e6937bd3fab1801542b9600",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "tools/level-editor/editor.js",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/editor.js?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "text/javascript",
+      "bytes": 69222,
+      "sha256": "f7e2462b932fbb16a9623aa639679dfa82b4e86359ee54441b7ba21dbd918cbd",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "tools/level-editor/generated-preview.js",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/generated-preview.js?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "text/javascript",
+      "bytes": 18482,
+      "sha256": "37b43381deeb58f9c68c4a3eb7d2df326d8e6a66f5934f86d972ee5bff8bfbeb",
+      "matches_local": true,
+      "passed": true
+    },
+    {
+      "path": "tools/level-editor/index.html",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/index.html?v=refactor-20261205-2-music",
+      "http_status": 200,
+      "content_type": "text/html",
+      "bytes": 15451,
+      "sha256": "8431cb68137d8b153c19a950f8edc96d5fa3559e6639449351e2df600c42fe8d",
+      "matches_local": true,
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,3659 @@
+{
+  "method": "Статическая карта файлов и строковых ссылок; без исполнения игры или автотестов.",
+  "files": [
+    {
+      "path": ".nojekyll",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "MOB/goblin_enemy.glb",
+      "bytes": 5762792,
+      "sha256": "770de59df0fb44738411be35649bfc318e014568b7f371431acd7110dacca1b5"
+    },
+    {
+      "path": "MOB/hunter/hunter-light.glb",
+      "bytes": 4875256,
+      "sha256": "0f00a06c087e7f40972cfd96da4817ef65dae64df4c472a6813574d3338a92bd"
+    },
+    {
+      "path": "MOB/optimized/beast_low.glb",
+      "bytes": 2416848,
+      "sha256": "9de303dc28150c5d51a51d9e8240a99a234c9b692f7db18b1853dbcb3996a5e2"
+    },
+    {
+      "path": "MOB/spider/Spider_Model.glb",
+      "bytes": 261736,
+      "sha256": "2a2e401094c51b2f53ffb20a1a2f776e194dee4f6fd16dd59e25315cd37cb8c3"
+    },
+    {
+      "path": "MOB/spider/spider.glb",
+      "bytes": 1111028,
+      "sha256": "e46b24feeddca77c9afda7c38d460c280fc49eee94abe9425b7b36b8ddb8c533"
+    },
+    {
+      "path": "MOB/spider.glb",
+      "bytes": 1686148,
+      "sha256": "4bdd5b7084b8afc533bf3c87ea8d975093df0ee381aac79127b1e9735a2e5ad8"
+    },
+    {
+      "path": "SESSION_HANDOFF.md",
+      "bytes": 10925,
+      "sha256": "73072ed52ef8d84340a72583df0238aab75c2e98ba39c5edab781da42160451e",
+      "lines": 61
+    },
+    {
+      "path": "assets/audio/music/2Pac.mp3",
+      "bytes": 6647329,
+      "sha256": "190e71b064de5a1e709eef278f4c2cc189b306ce971add400eef45136f86d808"
+    },
+    {
+      "path": "assets/audio/music/BloodMoon.mp3",
+      "bytes": 10163811,
+      "sha256": "cc57d5e395dfee608083c9a54c087e4b4b9e411c69608702da691decd176d8d1"
+    },
+    {
+      "path": "assets/audio/music/hunter.mp3",
+      "bytes": 8703421,
+      "sha256": "97c1901ae0e71447e57fae5cdcff256c1550e10d78182592d05a875c436227c8"
+    },
+    {
+      "path": "assets/backgrounds/cathedral-menu-background.webp",
+      "bytes": 512776,
+      "sha256": "90b155e1b8ff4f60210e908065b5501242fb240753019c5ecbcda23c65310d08"
+    },
+    {
+      "path": "assets/chapel/floor-albedo.webp",
+      "bytes": 264810,
+      "sha256": "3ab8d12958531ac8a7ff598cbb39c3ee40f1ec116b4093b90e91495e48b17932"
+    },
+    {
+      "path": "assets/chapel/stained-glass.webp",
+      "bytes": 260166,
+      "sha256": "b406ee84fee43cc558768584c6fa782158e9a6c9e10e4394bad48b09d602c70a"
+    },
+    {
+      "path": "assets/chapel/wall-albedo.webp",
+      "bytes": 287040,
+      "sha256": "4376db6eaa094cb300dbd2bf9442f99aefde7f8888dda1e1eeb4e048734d1c6e"
+    },
+    {
+      "path": "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb",
+      "bytes": 402708,
+      "sha256": "0e4140de6ab955fa0c240e280ce6e5d7137c5e4e58b34d80fba5b542f8cfc213"
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/bb_gothic_dungeon.blend",
+      "bytes": 3309816,
+      "sha256": "a90d6353e7eeccb0c6c5be84884e70d1491317408d2e4a69273bb7fb8f90f7aa"
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb",
+      "bytes": 7967900,
+      "sha256": "cc6b6fca8f9013aefcff7ca170e6cbfd814d3d93863de7b63b9c2b4c1aaf1ddd"
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/dungeon-layout-preset2.json",
+      "bytes": 58849,
+      "sha256": "36bdba201aed759919413af31d6295de3e63d59e107974a68a44dfa6d0c8f152",
+      "lines": 4418
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/dungeon-layout.json",
+      "bytes": 58863,
+      "sha256": "bc39d7a4af00be4ad48ba66c89a02ec5369e7cd804253e4c4d9709989b67a9ab",
+      "lines": 4458
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/dungeon-runtime.json",
+      "bytes": 362855,
+      "sha256": "262b4c3714138c2563a32387975938d5d048f75fab89f22e5750ffb265aeb947",
+      "lines": 20928
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/textures/stone_albedo.png",
+      "bytes": 28116,
+      "sha256": "7717b13795c2c9d51eecb383f7694a9da38d77701059cbe2232ede0a8fa79f08"
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/textures/stone_ao.png",
+      "bytes": 1187,
+      "sha256": "5d05e5c545d1d523306ac71889d5fbe5eb9dd8bec127c84d41e9a6ee6affec43"
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/textures/stone_normal.png",
+      "bytes": 145745,
+      "sha256": "0fd80a471ce2af069b249b2f6fd694b5150c7883b6b672ea77dd506047411e1e"
+    },
+    {
+      "path": "assets/levels/spider-castle/generated/textures/stone_roughness.png",
+      "bytes": 6467,
+      "sha256": "a6f57a8d5aed756411e2affa026ec3efae1074521effc7105c5a58e72a709741"
+    },
+    {
+      "path": "assets/maps/editor/level.json",
+      "bytes": 25296,
+      "sha256": "d94d4cec5d7bd04a4f304a39df1ca7b3fbbeae5f682d8263714bae6b4f461051",
+      "lines": 1045
+    },
+    {
+      "path": "assets/ui/CherepKinjalMob.png",
+      "bytes": 214667,
+      "sha256": "03e7633f57e4ac41c7ab18cd90b3535b3b256d4127dab34eb78146e1af6199df"
+    },
+    {
+      "path": "css/base.css",
+      "bytes": 3629,
+      "sha256": "e8783ec2f39a7f9f9e18a64b45d30e4e07040c53b10cfbb2d84bdcc51a96c4ce",
+      "lines": 29
+    },
+    {
+      "path": "css/components.css",
+      "bytes": 1222,
+      "sha256": "3e532bde66779ccb89deca1c9f957353d1b898b9ab7c83b1c0e52be7b545a72b",
+      "lines": 25
+    },
+    {
+      "path": "css/dev-tools.css",
+      "bytes": 5181,
+      "sha256": "348b99ea9bd75d5b3f85dbf07cca53b8dd0275011980cb0fbdb29d8beaa04237",
+      "lines": 44
+    },
+    {
+      "path": "css/dist/game.css",
+      "bytes": 72675,
+      "sha256": "a80d7b8d03a7a3efd5a14bedd18adfe49d19eeb3f8a3414485638f1b61b02a88",
+      "lines": 775
+    },
+    {
+      "path": "css/hud-controls-effects.css",
+      "bytes": 19544,
+      "sha256": "83649346b7c11010aa63c7a510d04445de4fa1b7d44fe338a6dc5596bfa714ed",
+      "lines": 164
+    },
+    {
+      "path": "css/interface-extras.css",
+      "bytes": 6890,
+      "sha256": "bd54d7da51367e41dca4426208781c3d9caee9f83608b7391d6e1160ee2de2fc",
+      "lines": 56
+    },
+    {
+      "path": "css/menus.css",
+      "bytes": 10779,
+      "sha256": "3030aac647229199508556f9648ba6fbbc8d36cfb50acde1838778d5e3c7af16",
+      "lines": 93
+    },
+    {
+      "path": "css/mobile-overrides.css",
+      "bytes": 7470,
+      "sha256": "b196d64613bb8c1cd859f7a705c110b92a639ba1c41a899a2585536f9c941798",
+      "lines": 121
+    },
+    {
+      "path": "css/responsive.css",
+      "bytes": 7900,
+      "sha256": "f20c86174bbd999f43b1820475ea9967d7a30f6b7565740ced75d2252678e25a",
+      "lines": 124
+    },
+    {
+      "path": "css/theme.css",
+      "bytes": 6040,
+      "sha256": "751ad49c8c05413f51ce4afe85073697eb6dace75ea6fc9303969cf5983b78c1",
+      "lines": 69
+    },
+    {
+      "path": "css/tutorial.css",
+      "bytes": 3517,
+      "sha256": "6159bd6cacde26390f116f9736ba5f702963f7f78238b397563c387097d5734c",
+      "lines": 19
+    },
+    {
+      "path": "index.html",
+      "bytes": 19503,
+      "sha256": "0607d57b7b4f097e71a8cef7b6eb8f28577cc839cd6ed9c3c591b238101461ec",
+      "lines": 303
+    },
+    {
+      "path": "js/audio/music.js",
+      "bytes": 3273,
+      "sha256": "09f18bf14d5c715dea3d91b0e6997400424e247f3a32274e353443584fb11833",
+      "lines": 77,
+      "declarations": [
+        "MUSIC_TRACKS",
+        "musicPlayRequestId",
+        "prepareMusicTrack",
+        "playMusicFile",
+        "stopMusic",
+        "setMusicTrack"
+      ]
+    },
+    {
+      "path": "js/audio/sfx.js",
+      "bytes": 8071,
+      "sha256": "79600f2bedb1c0389e92e2e13f7b1d4ded23475fa46b90afed1e650d16baef25",
+      "lines": 138,
+      "declarations": [
+        "audioCtx",
+        "sfxBuffers",
+        "sfxNoiseBuffer",
+        "SFX_FILES",
+        "SFX_TYPES",
+        "SFX_SYNTH",
+        "_lastRainTime",
+        "initAudio",
+        "preloadSoundEffects",
+        "playSfxSample",
+        "playProceduralSfx",
+        "sfx",
+        "footstep",
+        "rollSound",
+        "startAmbient"
+      ]
+    },
+    {
+      "path": "js/combat/actions.js",
+      "bytes": 18278,
+      "sha256": "43ebe672103e21435eda365e39c3c4eb2ebea3d38495726cd31193fad4c5d66d",
+      "lines": 372,
+      "declarations": [
+        "cancelMoveStickForAction",
+        "TRICK_WEAPON_PROFILES",
+        "weaponComboIndex",
+        "performAttack",
+        "resolveAttackHits",
+        "killEnemy",
+        "performDodge",
+        "performGunshot",
+        "performTransform",
+        "useVial"
+      ]
+    },
+    {
+      "path": "js/combat/status-effects.js",
+      "bytes": 1249,
+      "sha256": "6f60d253fe7531555a02863b34281760b5bcf4c4c4f7ba7cf5009990bd313e7f",
+      "lines": 36,
+      "declarations": [
+        "addRally",
+        "recoverFromRally",
+        "activateBeastMode",
+        "startFrenzy"
+      ]
+    },
+    {
+      "path": "js/combat/targeting.js",
+      "bytes": 2796,
+      "sha256": "58f93d0089f50cd3d0a59183714c90ea8fe0e53e86d5a26af700e67818a5871a",
+      "lines": 67,
+      "declarations": [
+        "getNearestLockOnTarget",
+        "updateLockOnButton",
+        "toggleLockOn"
+      ]
+    },
+    {
+      "path": "js/combat/tools.js",
+      "bytes": 2651,
+      "sha256": "650975ba9385aff0f7932985ce39735ae8fa9d65bf878c28034abd671578d893",
+      "lines": 62,
+      "declarations": [
+        "useToolItem",
+        "spawnMolotov",
+        "spawnKnife",
+        "explodeMolotov"
+      ]
+    },
+    {
+      "path": "js/core/asset-paths.js",
+      "bytes": 1479,
+      "sha256": "e7bdfe158163075d95d8e8cfee77799cb55c4def9d38570e2dd6f181d917a1b9",
+      "lines": 35,
+      "declarations": [
+        "GameAssets",
+        "assetUrl"
+      ]
+    },
+    {
+      "path": "js/core/bootstrap.js",
+      "bytes": 2312,
+      "sha256": "9917521216917881312d3f9f04ca35046da39869366e82074533a18dbe5f9e89",
+      "lines": 52,
+      "declarations": []
+    },
+    {
+      "path": "js/core/save-system.js",
+      "bytes": 5234,
+      "sha256": "755e46356799de4424172e2778042909c0c5687ee73336eba7a305649cbfc1c1",
+      "lines": 86,
+      "declarations": [
+        "SaveSystem"
+      ]
+    },
+    {
+      "path": "js/core/start-game.js",
+      "bytes": 1692,
+      "sha256": "133e2325208e60a726eabdd4da6e3f4346956b9c752d7a48160d30c867e24b3c",
+      "lines": 45,
+      "declarations": [
+        "startGame"
+      ]
+    },
+    {
+      "path": "js/core/state.js",
+      "bytes": 15026,
+      "sha256": "eb093a882b97c6a893b0fbfeb60503c4d5b5fcc4bcaa25b20f062d7be1c2af0c",
+      "lines": 261,
+      "declarations": [
+        "GameMode",
+        "gameMode",
+        "sfxVolume",
+        "musicVolume",
+        "camSensitivity",
+        "verticalCamSensitivity",
+        "horizontalCamSensitivity",
+        "invertY",
+        "autoLockOnEnabled",
+        "autoLockOnSuspended",
+        "MOUSE_LOOK_SENSITIVITY",
+        "MOUSE_LOOK_VERTICAL_SENSITIVITY",
+        "skyBrightness",
+        "gameBrightness",
+        "GRAPHICS_QUALITY_KEY",
+        "GRAPHICS_MODE_KEY",
+        "GRAPHICS_MODES",
+        "detectInitialGraphicsMode",
+        "graphicsMode",
+        "detectInitialGraphicsQuality",
+        "graphicsQuality",
+        "stairFallAnimation",
+        "MAX_VIAL_CARRY",
+        "MAX_VIAL_STORAGE",
+        "musicAudio",
+        "currentMusicTrack",
+        "musicActive",
+        "player",
+        "normalizeVialStorage",
+        "getTotalVials",
+        "addVials",
+        "takeVialsFromStorage",
+        "storeVials",
+        "bloodStain",
+        "WEAPON_SHARD_COSTS",
+        "WEAPON_MAX_LEVEL",
+        "BLOOD_GEMS",
+        "ACHIEVEMENTS",
+        "BESTIARY",
+        "unlockedAchievements",
+        "discoveredBestiary",
+        "perfectDodgeCount",
+        "scene",
+        "hunterMotionPivot",
+        "modelLoader",
+        "spiderFallbackBundle",
+        "spiderFallbackLoadStarted",
+        "extraModelBundles",
+        "hunterVisual",
+        "hunterYawGroup",
+        "hunterAnimMode",
+        "hunterPoseState",
+        "hunterSwingAxis",
+        "modelFlip",
+        "hunterModelYaw",
+        "sceneInitialized",
+        "enemies",
+        "graphicsPointLights",
+        "bloodParticles",
+        "attackTrails",
+        "ambientCreatures",
+        "mountainWalkableSurfaces",
+        "shortcutGates",
+        "bloodStainMesh",
+        "doll",
+        "cellSize",
+        "mazeSize",
+        "ROOM_COLS",
+        "FLOOR_HEIGHT",
+        "STAGE_WORLD_WIDTH",
+        "stageBounds",
+        "currentFloorIndex",
+        "currentLocation",
+        "stageSpawnExclusionsByFloor",
+        "stageSpawnFacingTargets",
+        "campaignProgress",
+        "LOCATIONS",
+        "STAGE_ROUTE_PLANS",
+        "canEnterLocation",
+        "cameraAngle",
+        "CAMERA_MIN_DISTANCE",
+        "CAMERA_COLLISION_PADDING",
+        "gameTime",
+        "minimapCtx",
+        "menuOrbitTime",
+        "nearbyLantern",
+        "nearbyDoll",
+        "stageChoiceOpen",
+        "moveData",
+        "touchMoveData",
+        "keyboardInput",
+        "desktopInputAvailable",
+        "lightingRefs",
+        "$",
+        "lerp",
+        "BASE_SKY_LANDSCAPE",
+        "BASE_SKY_MENU",
+        "BASE_SKY_DREAM",
+        "BASE_WALL_COLOR",
+        "BASE_FLOOR_COLOR",
+        "LOCATION_MOODS",
+        "currentSkyColor",
+        "currentFogDensity",
+        "surfaceTextures",
+        "lanternGlowMaterial",
+        "horizonAssets"
+      ]
+    },
+    {
+      "path": "js/data/dungeon-layout.js",
+      "bytes": 9805,
+      "sha256": "b109d55c85387fcb7d4cb5ecfbbcf54e9a44921a056f00106e786bc6d3dc9f7a",
+      "lines": 1,
+      "declarations": []
+    },
+    {
+      "path": "js/dev/level-sandbox.js",
+      "bytes": 70304,
+      "sha256": "b2201fdc6a6fac7c0a85b1cd76dcdc23cd8c6d0c648db1794ca54cd70f1a694b",
+      "lines": 889,
+      "declarations": []
+    },
+    {
+      "path": "js/dist/game.js",
+      "bytes": 615130,
+      "sha256": "260661ffc4dd271447bff14025abbc05e966622b35b9a5a915c1086331be7473",
+      "lines": 10883,
+      "declarations": [
+        "BUILD_VERSION",
+        "GameAssets",
+        "assetUrl",
+        "GameMode",
+        "gameMode",
+        "sfxVolume",
+        "musicVolume",
+        "camSensitivity",
+        "verticalCamSensitivity",
+        "horizontalCamSensitivity",
+        "invertY",
+        "autoLockOnEnabled",
+        "autoLockOnSuspended",
+        "MOUSE_LOOK_SENSITIVITY",
+        "MOUSE_LOOK_VERTICAL_SENSITIVITY",
+        "skyBrightness",
+        "gameBrightness",
+        "GRAPHICS_QUALITY_KEY",
+        "GRAPHICS_MODE_KEY",
+        "GRAPHICS_MODES",
+        "detectInitialGraphicsMode",
+        "graphicsMode",
+        "detectInitialGraphicsQuality",
+        "graphicsQuality",
+        "stairFallAnimation",
+        "MAX_VIAL_CARRY",
+        "MAX_VIAL_STORAGE",
+        "musicAudio",
+        "currentMusicTrack",
+        "musicActive",
+        "player",
+        "normalizeVialStorage",
+        "getTotalVials",
+        "addVials",
+        "takeVialsFromStorage",
+        "storeVials",
+        "bloodStain",
+        "WEAPON_SHARD_COSTS",
+        "WEAPON_MAX_LEVEL",
+        "BLOOD_GEMS",
+        "ACHIEVEMENTS",
+        "BESTIARY",
+        "unlockedAchievements",
+        "discoveredBestiary",
+        "perfectDodgeCount",
+        "scene",
+        "hunterMotionPivot",
+        "modelLoader",
+        "spiderFallbackBundle",
+        "spiderFallbackLoadStarted",
+        "extraModelBundles",
+        "hunterVisual",
+        "hunterYawGroup",
+        "hunterAnimMode",
+        "hunterPoseState",
+        "hunterSwingAxis",
+        "modelFlip",
+        "hunterModelYaw",
+        "sceneInitialized",
+        "enemies",
+        "graphicsPointLights",
+        "bloodParticles",
+        "attackTrails",
+        "ambientCreatures",
+        "mountainWalkableSurfaces",
+        "shortcutGates",
+        "bloodStainMesh",
+        "doll",
+        "cellSize",
+        "mazeSize",
+        "ROOM_COLS",
+        "FLOOR_HEIGHT",
+        "STAGE_WORLD_WIDTH",
+        "stageBounds",
+        "currentFloorIndex",
+        "currentLocation",
+        "stageSpawnExclusionsByFloor",
+        "stageSpawnFacingTargets",
+        "campaignProgress",
+        "LOCATIONS",
+        "STAGE_ROUTE_PLANS",
+        "canEnterLocation",
+        "cameraAngle",
+        "CAMERA_MIN_DISTANCE",
+        "CAMERA_COLLISION_PADDING",
+        "gameTime",
+        "minimapCtx",
+        "menuOrbitTime",
+        "nearbyLantern",
+        "nearbyDoll",
+        "stageChoiceOpen",
+        "moveData",
+        "touchMoveData",
+        "keyboardInput",
+        "desktopInputAvailable",
+        "lightingRefs",
+        "$",
+        "lerp",
+        "BASE_SKY_LANDSCAPE",
+        "BASE_SKY_MENU",
+        "BASE_SKY_DREAM",
+        "BASE_WALL_COLOR",
+        "BASE_FLOOR_COLOR",
+        "LOCATION_MOODS",
+        "currentSkyColor",
+        "currentFogDensity",
+        "surfaceTextures",
+        "lanternGlowMaterial",
+        "horizonAssets",
+        "audioCtx",
+        "sfxBuffers",
+        "sfxNoiseBuffer",
+        "SFX_FILES",
+        "SFX_TYPES",
+        "SFX_SYNTH",
+        "_lastRainTime",
+        "initAudio",
+        "preloadSoundEffects",
+        "playSfxSample",
+        "playProceduralSfx",
+        "sfx",
+        "footstep",
+        "rollSound",
+        "startAmbient",
+        "MUSIC_TRACKS",
+        "musicPlayRequestId",
+        "prepareMusicTrack",
+        "playMusicFile",
+        "stopMusic",
+        "setMusicTrack",
+        "SaveSystem",
+        "unlockAchievement",
+        "discoverBestiary",
+        "notify",
+        "showSpecialMessage",
+        "showTutorial",
+        "showBloodstainHint",
+        "updateHUD",
+        "updateCombo",
+        "spawnDmg",
+        "disposeTransientEffectResources",
+        "spawnBlood",
+        "damageFlash",
+        "perfectDodgeFlash",
+        "createBloodStain",
+        "removeBloodStain",
+        "checkBloodStainPickup",
+        "addRally",
+        "recoverFromRally",
+        "activateBeastMode",
+        "startFrenzy",
+        "spawnAttackTrail",
+        "spawnParryIndicator",
+        "updateMinimap",
+        "applyBrightness",
+        "stagePlanOpenedFromPlaying",
+        "getStagePlanNodePosition",
+        "drawStagePlan",
+        "openStagePlan",
+        "closeStagePlan",
+        "setupStagePlanAtlas",
+        "getRendererViewportSize",
+        "initScene",
+        "graphicsComposer",
+        "graphicsPipelineBroken",
+        "graphicsShadowAnchor",
+        "graphicsLightWorldPosition",
+        "isMobileGraphicsDevice",
+        "getGraphicsProfile",
+        "getGraphicsPixelRatio",
+        "cinematicGradeShader",
+        "disposeGraphicsPipeline",
+        "updateFXAAResolution",
+        "buildGraphicsPipeline",
+        "handleRendererResize",
+        "applyGraphicsQuality",
+        "setGraphicsMode",
+        "graphicsAutoLastTime",
+        "graphicsAutoResetMonitor",
+        "hideGraphicsAutoNotice",
+        "showGraphicsAutoNotice",
+        "updateGraphicsAutoQuality",
+        "registerGraphicsPointLight",
+        "clearGraphicsPointLights",
+        "updateGraphicsLighting",
+        "renderGameFrame",
+        "createMoonTexture",
+        "createMoonGlowTexture",
+        "createRain",
+        "spawnDustMotes",
+        "createHunter",
+        "HunterRig",
+        "darkSpiderModelBundle",
+        "darkSpiderModelLoadStarted",
+        "fitVisualModel",
+        "updateHunterAxes",
+        "rotateHunterModel",
+        "setupHunterClips",
+        "playHunterClip",
+        "hunterRig",
+        "hunterRigActionState",
+        "startHunterRigAction",
+        "updateHunterRig",
+        "mountHunterModel",
+        "buildHunterModelRig",
+        "setPivotAngle",
+        "applyHunterBodyLean",
+        "poseHunterModel",
+        "poseFallbackHunterAttack",
+        "proceduralSkinGeometryCache",
+        "makeProceduralBoneDefs",
+        "proceduralSkinGeometry",
+        "createProceduralSkeleton",
+        "createProceduralSpiderRigFromSkinnedModel",
+        "animateProceduralSkeleton",
+        "spiderClipForState",
+        "setSpiderAnimation",
+        "setGoblinAnimation",
+        "collectGoblinMotionBones",
+        "clearGoblinProceduralMotion",
+        "applyGoblinProceduralMotion",
+        "setEnemyModelLayers",
+        "disposeSpiderPlaceholderVisuals",
+        "attachSpiderModel",
+        "attachSpiderModelNow",
+        "attachDarkSpiderModel",
+        "attachDarkSpiderModelNow",
+        "attachHunterEnemyModel",
+        "enemyModelAttachQueue",
+        "enemyModelAttachScheduled",
+        "scheduleEnemyModelAttachment",
+        "queueEnemyModelAttachment",
+        "queueEnemyModelAttachments",
+        "processEnemyModelAttachment",
+        "clearEnemyModelAttachQueue",
+        "ENEMY_MODEL_ASSETS",
+        "findEmissiveMaterial",
+        "attachConfiguredEnemyModel",
+        "requestEnemyVisualModel",
+        "updateEnemyVisual",
+        "loadVisualAssets",
+        "loadDarkSpiderModel",
+        "loadSpiderFallbackModel",
+        "loadHunterEnemyModel",
+        "createSurfaceTextures",
+        "cathedralPbrTextureSets",
+        "cathedralPbrMaterials",
+        "createCathedralPbrTextureSet",
+        "createCathedralPbrTextures",
+        "getCathedralPbrMaterials",
+        "releaseCathedralPbrSurfaceResources",
+        "getLanternGlowMaterial",
+        "addCobblePatch",
+        "altarFireRefs",
+        "altarFireLight",
+        "altarEmberRefs",
+        "createAltarFlameGeometry",
+        "updateAltarFire",
+        "splitSurfaceRegionAroundRect",
+        "createCobblestoneFloor",
+        "roomWallUnitGeometry",
+        "addRoomWallBatch",
+        "addWalkableStaircase",
+        "registerGeneratedDungeonStaircase",
+        "addStairBodyCollider",
+        "addStairBodyColliders",
+        "addStairUpperPassageFence",
+        "addStairSideFence",
+        "addStairLandingSideFence",
+        "zOffset",
+        "seededRandom",
+        "carveMazeRoute",
+        "makeLancetShape",
+        "chapelTextureAssets",
+        "getChapelTextureAssets",
+        "buildOedonChapelFoyer",
+        "stageEdgeKey",
+        "getGeneratedDungeonWallColliders",
+        "buildGeneratedDungeonBridgeRailings",
+        "getStageRoomEdges",
+        "buildStageFloor",
+        "getCryptAtmosphereAssets",
+        "makeCryptSkull",
+        "makeCryptPuddle",
+        "makeBatVisual",
+        "addBatSwarm",
+        "addFlySwarm",
+        "scatterCryptAtmosphere",
+        "_ambientUpdateTime",
+        "updateAmbientCreatures",
+        "roomSpawnRadius",
+        "isInsideSpawnExclusion",
+        "roomSpawnPoint",
+        "roomPrimaryFacingTarget",
+        "roomSpawnRotation",
+        "roomAtWorldPosition",
+        "createGateLever",
+        "addShortcutGate",
+        "addStageElevator",
+        "addCampaignExit",
+        "campaignExitPrompt",
+        "updateStageMechanics",
+        "checkWorldInteractableProximity",
+        "activateNearbyWorldObject",
+        "getFloorHeightAt",
+        "updateHunterFloor",
+        "updateStairFallAnimation",
+        "updateStageLocationLabel",
+        "createGothicWall",
+        "buildLocationLandmarks",
+        "addBreakableStoneWall",
+        "getMountainRouteLayout",
+        "addMountainFloorPatch",
+        "addMountainCliffWall",
+        "addMountainSpiralStair",
+        "buildMountainBridge",
+        "buildMountainRoute",
+        "getGothicChasmLayout",
+        "addGothicChasmDeck",
+        "addGothicChasmArch",
+        "buildGothicChasmRoute",
+        "worldTutorialTimers",
+        "chainTarget",
+        "breakableBarriers",
+        "buildCampaignTargets",
+        "buildCastleInterior",
+        "damageBreakableBarrier",
+        "createDistantHorizon",
+        "generateMaze",
+        "_wallCheckFrame",
+        "_cameraSafeOffsetScratch",
+        "segmentAabbEntry",
+        "getCameraSafePosition",
+        "updateWallTransparency",
+        "worldLoadGeneration",
+        "worldAssetTextures",
+        "isWorldLoadCurrent",
+        "ownWorldAssetTexture",
+        "ownWorldAssetResources",
+        "disposeDetachedWorldAsset",
+        "collectSharedWorldResources",
+        "disposeWorldObjectResources",
+        "clearWorld",
+        "addHPBar",
+        "LOCATION_VISUAL_PALETTES",
+        "getLocationVisualPalette",
+        "collectRegionalWallFaces",
+        "addArchedWallDetails",
+        "addStreetPuddles",
+        "addStreetCrates",
+        "buildYharnamStreetVisuals",
+        "buildCathedralInteriorVisuals",
+        "buildGothicChasmAtmosphere",
+        "appendCastleWeb",
+        "buildNightmareCastleVisuals",
+        "cathedralGroundTierAtmosphere",
+        "cathedralGroundFogTexture",
+        "getCathedralGroundFogTexture",
+        "isCathedralWallDetailClear",
+        "addCathedralGroundTierVisuals",
+        "updateCathedralGroundTierAtmosphere",
+        "resetCathedralGroundTierAtmosphere",
+        "buildRegionalVisuals",
+        "cathedralExteriorBounds",
+        "cathedralExteriorSurfaces",
+        "cathedralExteriorRamps",
+        "cathedralFatalFallZones",
+        "CATHEDRAL_EXTERIOR_OUTWARD_SHIFT",
+        "getCathedralExteriorFloorAt",
+        "getCathedralFatalFallAt",
+        "buildCathedralExteriorRoute",
+        "createEnemyAttackTelegraph",
+        "spawnEnemy",
+        "spawnBoss",
+        "spawnChest",
+        "spawnLantern",
+        "setupMenuScene",
+        "buildGothicRoomArchitecture",
+        "disposeMergedSurfaceSources",
+        "mergeStaticSurfaceMeshes",
+        "getSurfaceBounds",
+        "isCathedralStartingRoomWall",
+        "mergeStageTwoRoomSurfaceMeshes",
+        "mergeCathedralRouteSurfaces",
+        "applyUnifiedCathedralSurfaces",
+        "cathedralSliceLoadToken",
+        "loadCathedralHallSlice",
+        "loadCathedralGroundSlice",
+        "generatedDungeonLoadToken",
+        "CANONICAL_DUNGEON_LAYOUT",
+        "alternateDungeonLayoutPromise",
+        "loadGeneratedDungeonArt",
+        "loadLocation",
+        "loadDream",
+        "statRowsHTML",
+        "updateDreamUI",
+        "updateStorageUI",
+        "openStorageMenu",
+        "closeStorageMenu",
+        "transferVialsToInventory",
+        "transferVialToStorage",
+        "updateLanternUI",
+        "levelCost",
+        "levelUp",
+        "leaveDream",
+        "openWeaponMenu",
+        "closeWeaponMenu",
+        "updateWeaponUI",
+        "upgradeWeapon",
+        "weaponRepairCost",
+        "repairWeapon",
+        "openGemMenu",
+        "closeGemMenu",
+        "updateGemUI",
+        "selectGemSlot",
+        "openTeleportMenu",
+        "closeTeleportMenu",
+        "openLanternMenu",
+        "closeLanternMenu",
+        "teleportToDream",
+        "setupStick",
+        "updateCombinedMovement",
+        "getPointerLockedElement",
+        "releaseDesktopPointerLock",
+        "desktopUiIsOpen",
+        "isTextEntryTarget",
+        "activateDesktopInteraction",
+        "setupDesktopControls",
+        "setupCameraSwipe",
+        "cancelActiveAttackCharge",
+        "setupButtons",
+        "togglePause",
+        "savePausedGame",
+        "returnToMainMenu",
+        "renderPauseTab",
+        "ABOUT_MEDIA",
+        "renderAboutProject",
+        "openSettingsMenu",
+        "closeSettingsMenu",
+        "renderSettingsTab",
+        "updateGraphicsQualityControls",
+        "setupFullscreen",
+        "useToolItem",
+        "spawnMolotov",
+        "spawnKnife",
+        "explodeMolotov",
+        "cancelMoveStickForAction",
+        "TRICK_WEAPON_PROFILES",
+        "weaponComboIndex",
+        "performAttack",
+        "resolveAttackHits",
+        "killEnemy",
+        "performDodge",
+        "performGunshot",
+        "performTransform",
+        "useVial",
+        "getNearestLockOnTarget",
+        "updateLockOnButton",
+        "toggleLockOn",
+        "checkLanternProximity",
+        "checkDollProximity",
+        "animateEnemyLimbs",
+        "enemyUpdateBuffer",
+        "updateEnemies",
+        "wallCollisionGrid",
+        "wallCollisionCandidates",
+        "WALL_GRID_SIZE",
+        "wallGridKey",
+        "updateEnemyAttackTelegraph",
+        "segmentIntersectsWall",
+        "hasEnemyAttackLineOfSight",
+        "enemyAttackHitsHunter",
+        "rebuildWallCollisionGrid",
+        "canTraverseStairBody",
+        "circleIntersectsRotatedStairBox",
+        "checkWall",
+        "pendingDeathRespawnTimer",
+        "die",
+        "dtGlobal",
+        "updateRain",
+        "_rafStarted",
+        "_gameplayCameraLookTarget",
+        "_gameplayDesiredCamera",
+        "_gameplaySafeCamera",
+        "_gameplaySmoothedCamera",
+        "_gameplayFinalCamera",
+        "animate",
+        "loop",
+        "startGame",
+        "getFullscreenElement",
+        "requestLandscapeMode",
+        "requestFullscreenAfterRotation"
+      ]
+    },
+    {
+      "path": "js/effects/atmosphere.js",
+      "bytes": 2027,
+      "sha256": "2eaf71178bfdf8d91133683c4f995227f5e42c875f1d15dd496831396b2aaf12",
+      "lines": 46,
+      "declarations": [
+        "createRain",
+        "spawnDustMotes"
+      ]
+    },
+    {
+      "path": "js/effects/attack.js",
+      "bytes": 1128,
+      "sha256": "26cbed4a73bbca4da1c0a277dad0fb059c578c2b9e19e7de65ce155c362fc53b",
+      "lines": 29,
+      "declarations": [
+        "spawnAttackTrail",
+        "spawnParryIndicator"
+      ]
+    },
+    {
+      "path": "js/effects/enemy-limbs.js",
+      "bytes": 3394,
+      "sha256": "7d1397eb86c674940e98d4e3c66beb2da61da73deb33e9a653540b17d4309d33",
+      "lines": 85,
+      "declarations": [
+        "animateEnemyLimbs"
+      ]
+    },
+    {
+      "path": "js/effects/rain.js",
+      "bytes": 1355,
+      "sha256": "1c83592ff69cf111b813c4fdbeb032f824e559ac43ee4dbce0f4edfda36a5903",
+      "lines": 31,
+      "declarations": [
+        "dtGlobal",
+        "updateRain"
+      ]
+    },
+    {
+      "path": "js/effects/transient.js",
+      "bytes": 2006,
+      "sha256": "7065a7729192f22a22a8014964ecbe6804a5975e3edcff4b08d2ee1c5c88a245",
+      "lines": 53,
+      "declarations": [
+        "spawnDmg",
+        "disposeTransientEffectResources",
+        "spawnBlood",
+        "damageFlash",
+        "perfectDodgeFlash"
+      ]
+    },
+    {
+      "path": "js/entities/enemies.js",
+      "bytes": 13369,
+      "sha256": "1c855b7906c2cbce5a0003344e7ebbf77f390bb2eb691cdc450b9bcaf873e9e6",
+      "lines": 283,
+      "declarations": [
+        "createEnemyAttackTelegraph",
+        "spawnEnemy",
+        "spawnBoss"
+      ]
+    },
+    {
+      "path": "js/entities/health-bars.js",
+      "bytes": 507,
+      "sha256": "79fdb74987070a25dba87f54444354074854da7e336481a7a6acc8803a035714",
+      "lines": 9,
+      "declarations": [
+        "addHPBar"
+      ]
+    },
+    {
+      "path": "js/entities/world-objects.js",
+      "bytes": 4073,
+      "sha256": "29d09d2de6187e0b7f4ad9741a284077fd9ba88e29da69e15a3da63c2d088b55",
+      "lines": 63,
+      "declarations": [
+        "spawnChest",
+        "spawnLantern"
+      ]
+    },
+    {
+      "path": "js/gameplay/bloodstain.js",
+      "bytes": 1276,
+      "sha256": "f569c21a913630cd113e37cf8170c8f97a51d87fcdd006eb5867c079c89ca969",
+      "lines": 38,
+      "declarations": [
+        "createBloodStain",
+        "removeBloodStain",
+        "checkBloodStainPickup"
+      ]
+    },
+    {
+      "path": "js/gameplay/death.js",
+      "bytes": 3099,
+      "sha256": "ebfa3f67b54b3644cbd91ff70501109335da843249270fb7b6af44197f86bc15",
+      "lines": 60,
+      "declarations": [
+        "pendingDeathRespawnTimer",
+        "die"
+      ]
+    },
+    {
+      "path": "js/gameplay/enemy-ai.js",
+      "bytes": 8331,
+      "sha256": "f7ad3cdfb0e2bf4eed239f5ab86e91c75b4a311f8411663195e44e4f6124c5be",
+      "lines": 177,
+      "declarations": [
+        "enemyUpdateBuffer",
+        "updateEnemies"
+      ]
+    },
+    {
+      "path": "js/gameplay/loop.js",
+      "bytes": 16597,
+      "sha256": "e4b25da5e6795f1ff5ed2932f3a50c5c0512f4881c9cad75c4952ffd5c632bbc",
+      "lines": 343,
+      "declarations": [
+        "_rafStarted",
+        "_gameplayCameraLookTarget",
+        "_gameplayDesiredCamera",
+        "_gameplaySafeCamera",
+        "_gameplaySmoothedCamera",
+        "_gameplayFinalCamera",
+        "animate",
+        "loop"
+      ]
+    },
+    {
+      "path": "js/input/bindings.js",
+      "bytes": 6518,
+      "sha256": "8c03db808f0e478eddc78d831da5664208ffc491099fb6d80407b111bb685ee0",
+      "lines": 135,
+      "declarations": [
+        "cancelActiveAttackCharge",
+        "setupButtons"
+      ]
+    },
+    {
+      "path": "js/input/controls.js",
+      "bytes": 15653,
+      "sha256": "029343b08aa3371858e5b522262e4ff6f1c497ad3e1e691038d090c027403f3d",
+      "lines": 314,
+      "declarations": [
+        "setupStick",
+        "updateCombinedMovement",
+        "getPointerLockedElement",
+        "releaseDesktopPointerLock",
+        "desktopUiIsOpen",
+        "isTextEntryTarget",
+        "activateDesktopInteraction",
+        "setupDesktopControls",
+        "setupCameraSwipe"
+      ]
+    },
+    {
+      "path": "js/models/enemy-animation.js",
+      "bytes": 6530,
+      "sha256": "1db554719310c2397136f17587ac38bc9c8373baa7cdfcf252f253c2666c2a8c",
+      "lines": 146,
+      "declarations": [
+        "spiderClipForState",
+        "setSpiderAnimation",
+        "setGoblinAnimation",
+        "collectGoblinMotionBones",
+        "clearGoblinProceduralMotion",
+        "applyGoblinProceduralMotion"
+      ]
+    },
+    {
+      "path": "js/models/enemy-loader.js",
+      "bytes": 19460,
+      "sha256": "98cffa8c4ff4918f78c0a2a1c0b5ef96e6dabd83cb3fb854bac49c598115fa94",
+      "lines": 435,
+      "declarations": [
+        "setEnemyModelLayers",
+        "disposeSpiderPlaceholderVisuals",
+        "attachSpiderModel",
+        "attachSpiderModelNow",
+        "attachDarkSpiderModel",
+        "attachDarkSpiderModelNow",
+        "attachHunterEnemyModel",
+        "enemyModelAttachQueue",
+        "enemyModelAttachScheduled",
+        "scheduleEnemyModelAttachment",
+        "queueEnemyModelAttachment",
+        "queueEnemyModelAttachments",
+        "processEnemyModelAttachment",
+        "clearEnemyModelAttachQueue",
+        "ENEMY_MODEL_ASSETS",
+        "findEmissiveMaterial",
+        "attachConfiguredEnemyModel",
+        "requestEnemyVisualModel",
+        "updateEnemyVisual",
+        "loadVisualAssets",
+        "loadDarkSpiderModel",
+        "loadSpiderFallbackModel",
+        "loadHunterEnemyModel"
+      ]
+    },
+    {
+      "path": "js/models/hunter-animation.js",
+      "bytes": 15060,
+      "sha256": "eaa64ab7e1bd2f0076e832eb11a4486495d3d5922661f316cdc08a3400a18d1c",
+      "lines": 335,
+      "declarations": [
+        "updateHunterAxes",
+        "rotateHunterModel",
+        "setupHunterClips",
+        "playHunterClip",
+        "hunterRig",
+        "hunterRigActionState",
+        "startHunterRigAction",
+        "updateHunterRig",
+        "mountHunterModel",
+        "buildHunterModelRig",
+        "setPivotAngle",
+        "applyHunterBodyLean",
+        "poseHunterModel",
+        "poseFallbackHunterAttack"
+      ]
+    },
+    {
+      "path": "js/models/hunter-rig.js",
+      "bytes": 7152,
+      "sha256": "3d71396a9210669c32a9572e7deae393126d3d633701a9003f5c06835961aed0",
+      "lines": 149,
+      "declarations": [
+        "HunterRig"
+      ]
+    },
+    {
+      "path": "js/models/normalization.js",
+      "bytes": 1905,
+      "sha256": "2cc9009fc5e793b0c279eb84198d148f5935425ec38e5449407f48c112eefd86",
+      "lines": 49,
+      "declarations": [
+        "darkSpiderModelBundle",
+        "darkSpiderModelLoadStarted",
+        "fitVisualModel"
+      ]
+    },
+    {
+      "path": "js/models/player-placeholder.js",
+      "bytes": 5093,
+      "sha256": "6057f45db59b7da1807ee27dc470560b9191ef279b9c765b9d6a43eadbd02e75",
+      "lines": 78,
+      "declarations": [
+        "createHunter"
+      ]
+    },
+    {
+      "path": "js/models/procedural-skeleton.js",
+      "bytes": 13596,
+      "sha256": "9bbedf99a8f1118c3a544b571f3e2fc162dda154c1d60fc44e89aeb7cdd55955",
+      "lines": 257,
+      "declarations": [
+        "proceduralSkinGeometryCache",
+        "makeProceduralBoneDefs",
+        "proceduralSkinGeometry",
+        "createProceduralSkeleton",
+        "createProceduralSpiderRigFromSkinnedModel",
+        "animateProceduralSkeleton"
+      ]
+    },
+    {
+      "path": "js/rendering/brightness.js",
+      "bytes": 1669,
+      "sha256": "09b27f36d17619c2c0b5fd21d92ffe15e94ce2464c62b99ed78608fb9b7ec6fa",
+      "lines": 24,
+      "declarations": [
+        "applyBrightness"
+      ]
+    },
+    {
+      "path": "js/rendering/moon.js",
+      "bytes": 2134,
+      "sha256": "cf3c6371785df3fe461d4d396e94ebe48962ee5c22e033f4ad00649300c06887",
+      "lines": 40,
+      "declarations": [
+        "createMoonTexture",
+        "createMoonGlowTexture"
+      ]
+    },
+    {
+      "path": "js/rendering/pipeline.js",
+      "bytes": 16475,
+      "sha256": "a1a39fdd223f679222ddc3e48f10934bc9ee05493abde765dcae956da70dfb09",
+      "lines": 353,
+      "declarations": [
+        "getRendererViewportSize",
+        "initScene",
+        "graphicsComposer",
+        "graphicsPipelineBroken",
+        "graphicsShadowAnchor",
+        "graphicsLightWorldPosition",
+        "isMobileGraphicsDevice",
+        "getGraphicsProfile",
+        "getGraphicsPixelRatio",
+        "cinematicGradeShader",
+        "disposeGraphicsPipeline",
+        "updateFXAAResolution",
+        "buildGraphicsPipeline",
+        "handleRendererResize",
+        "applyGraphicsQuality",
+        "setGraphicsMode",
+        "graphicsAutoLastTime",
+        "graphicsAutoResetMonitor",
+        "hideGraphicsAutoNotice",
+        "showGraphicsAutoNotice",
+        "updateGraphicsAutoQuality",
+        "registerGraphicsPointLight",
+        "clearGraphicsPointLights",
+        "updateGraphicsLighting",
+        "renderGameFrame"
+      ]
+    },
+    {
+      "path": "js/rendering/world-visibility.js",
+      "bytes": 5827,
+      "sha256": "40fab0c1963602cf250c04ee991e4ca2e94e9218b469f05dd6bf10e2d45c3566",
+      "lines": 100,
+      "declarations": [
+        "_wallCheckFrame",
+        "_cameraSafeOffsetScratch",
+        "segmentAabbEntry",
+        "getCameraSafePosition",
+        "updateWallTransparency"
+      ]
+    },
+    {
+      "path": "js/ui/about.js",
+      "bytes": 2939,
+      "sha256": "cbf7798ead9d9aa875124b9ef716212016199487606769f33c06908ca3721b7f",
+      "lines": 38,
+      "declarations": [
+        "ABOUT_MEDIA",
+        "renderAboutProject"
+      ]
+    },
+    {
+      "path": "js/ui/fullscreen.js",
+      "bytes": 2041,
+      "sha256": "c5d194432f4e3bf5cc960ed7fd8fd47b74e31f6ac178c55cff32f58cf6cc56d0",
+      "lines": 41,
+      "declarations": [
+        "setupFullscreen"
+      ]
+    },
+    {
+      "path": "js/ui/hud.js",
+      "bytes": 3816,
+      "sha256": "047f9e919a5ddfcff223a4649517a98ee4b066cd5ec17787410c11f9038ea07a",
+      "lines": 66,
+      "declarations": [
+        "updateHUD",
+        "updateCombo"
+      ]
+    },
+    {
+      "path": "js/ui/minimap.js",
+      "bytes": 2806,
+      "sha256": "aeaa25ce66ae73d884dab7c30055dfc2ce6a919878ba9cb1ee0a720e4cfdf82f",
+      "lines": 60,
+      "declarations": [
+        "updateMinimap"
+      ]
+    },
+    {
+      "path": "js/ui/notifications.js",
+      "bytes": 2628,
+      "sha256": "a643b7e67686bbcf48dac99b36ef940e62138f1fbb3c0cadbff12c4a8413f0c6",
+      "lines": 72,
+      "declarations": [
+        "unlockAchievement",
+        "discoverBestiary",
+        "notify",
+        "showSpecialMessage",
+        "showTutorial",
+        "showBloodstainHint"
+      ]
+    },
+    {
+      "path": "js/ui/orientation.js",
+      "bytes": 1357,
+      "sha256": "8f9f6c3f1a4a8762657e57a03572aef3f8eeb54bf175135d7470c45e2a06edf5",
+      "lines": 24,
+      "declarations": [
+        "getFullscreenElement",
+        "requestLandscapeMode",
+        "requestFullscreenAfterRotation"
+      ]
+    },
+    {
+      "path": "js/ui/pause.js",
+      "bytes": 3502,
+      "sha256": "1b945a7b9b89dbe6c0ece554ca7c1568a556c638f7ad43b1700d1eec9d91c028",
+      "lines": 72,
+      "declarations": [
+        "togglePause",
+        "savePausedGame",
+        "returnToMainMenu",
+        "renderPauseTab"
+      ]
+    },
+    {
+      "path": "js/ui/progression-menus.js",
+      "bytes": 12961,
+      "sha256": "8d968bff3cc19b8f2b526620fe1c8261a9b8222b93f7afcad691db2a24220d90",
+      "lines": 247,
+      "declarations": [
+        "statRowsHTML",
+        "updateDreamUI",
+        "updateStorageUI",
+        "openStorageMenu",
+        "closeStorageMenu",
+        "transferVialsToInventory",
+        "transferVialToStorage",
+        "updateLanternUI",
+        "levelCost",
+        "levelUp",
+        "leaveDream",
+        "openWeaponMenu",
+        "closeWeaponMenu",
+        "updateWeaponUI",
+        "upgradeWeapon",
+        "weaponRepairCost",
+        "repairWeapon",
+        "openGemMenu",
+        "closeGemMenu",
+        "updateGemUI",
+        "selectGemSlot",
+        "openTeleportMenu",
+        "closeTeleportMenu",
+        "openLanternMenu",
+        "closeLanternMenu",
+        "teleportToDream"
+      ]
+    },
+    {
+      "path": "js/ui/settings.js",
+      "bytes": 10248,
+      "sha256": "ade1f5d95caacff75da8a00d5324ace3a1e6b3f712aa5077a9b8d2538abc2238",
+      "lines": 184,
+      "declarations": [
+        "openSettingsMenu",
+        "closeSettingsMenu",
+        "renderSettingsTab",
+        "updateGraphicsQualityControls"
+      ]
+    },
+    {
+      "path": "js/ui/stage-plan.js",
+      "bytes": 5390,
+      "sha256": "9a123df2875e5e4b9b10eef414c8ade9f878c51f6d37d58abb0430e2f3bede34",
+      "lines": 60,
+      "declarations": [
+        "stagePlanOpenedFromPlaying",
+        "getStagePlanNodePosition",
+        "drawStagePlan",
+        "openStagePlan",
+        "closeStagePlan",
+        "setupStagePlanAtlas"
+      ]
+    },
+    {
+      "path": "js/ui/tutorial.js",
+      "bytes": 18700,
+      "sha256": "84d958f6c98509a618750078e8b627e492cdd795afe1319ca7ce6d12a092d81a",
+      "lines": 314,
+      "declarations": []
+    },
+    {
+      "path": "js/ui/world-prompts.js",
+      "bytes": 1006,
+      "sha256": "fbf4f8f6448dbb3b9f4298b490afd0fb6cbb442616742ff88d5f41df6c45d764",
+      "lines": 26,
+      "declarations": [
+        "checkLanternProximity",
+        "checkDollProximity"
+      ]
+    },
+    {
+      "path": "js/world/ambient/crypt.js",
+      "bytes": 9258,
+      "sha256": "7e0dff2239f68155004aaa668c668838b0fb79121ce084e507387589ffffc358",
+      "lines": 159,
+      "declarations": [
+        "getCryptAtmosphereAssets",
+        "makeCryptSkull",
+        "makeCryptPuddle",
+        "makeBatVisual",
+        "addBatSwarm",
+        "addFlySwarm",
+        "scatterCryptAtmosphere",
+        "_ambientUpdateTime",
+        "updateAmbientCreatures"
+      ]
+    },
+    {
+      "path": "js/world/architecture.js",
+      "bytes": 4179,
+      "sha256": "19f3bc0525c8b859e5a6c04aacb2dfe245df52edb2bf2ef141852fced3993dde",
+      "lines": 63,
+      "declarations": [
+        "createGothicWall",
+        "buildLocationLandmarks"
+      ]
+    },
+    {
+      "path": "js/world/campaign-targets.js",
+      "bytes": 4872,
+      "sha256": "766c3152f9a544f51029dca00e9e47a0c76cb7f874fdf7dc4e8ba42a87eed68e",
+      "lines": 59,
+      "declarations": [
+        "worldTutorialTimers",
+        "chainTarget",
+        "breakableBarriers",
+        "buildCampaignTargets",
+        "buildCastleInterior",
+        "damageBreakableBarrier"
+      ]
+    },
+    {
+      "path": "js/world/chapel.js",
+      "bytes": 17926,
+      "sha256": "39a5a03fd58b93a9e431ce745d88b83e11dc77f325a78a997f60a16e6254a10b",
+      "lines": 224,
+      "declarations": [
+        "makeLancetShape",
+        "chapelTextureAssets",
+        "getChapelTextureAssets",
+        "buildOedonChapelFoyer"
+      ]
+    },
+    {
+      "path": "js/world/dream.js",
+      "bytes": 3964,
+      "sha256": "02f66b243b55d8c47a2166eb245789a83372f6f5fed96a4b99ff791cc9727bc7",
+      "lines": 80,
+      "declarations": [
+        "loadDream"
+      ]
+    },
+    {
+      "path": "js/world/floor-collision.js",
+      "bytes": 8324,
+      "sha256": "1f15ae4d602d43e6c8edd8657c8b27fd99c7d2fff72fa2046c157c79b916c6b3",
+      "lines": 153,
+      "declarations": [
+        "getFloorHeightAt",
+        "updateHunterFloor",
+        "updateStairFallAnimation",
+        "updateStageLocationLabel"
+      ]
+    },
+    {
+      "path": "js/world/generation/maze.js",
+      "bytes": 928,
+      "sha256": "2253e2db277cf5fe562c6c327358b4c29781e8ea902109051b11c4ac79187488",
+      "lines": 26,
+      "declarations": [
+        "generateMaze"
+      ]
+    },
+    {
+      "path": "js/world/generation/random.js",
+      "bytes": 518,
+      "sha256": "23871bb57ba51e8548f7a49a973d9e19843b44aa74be31d5e83fab3644432ec5",
+      "lines": 16,
+      "declarations": [
+        "seededRandom",
+        "carveMazeRoute"
+      ]
+    },
+    {
+      "path": "js/world/generation/stage-floor.js",
+      "bytes": 7895,
+      "sha256": "57b14e62a550ea16c4f8e741608b1418489ff501297e57eee97d0d94ad85e020",
+      "lines": 133,
+      "declarations": [
+        "stageEdgeKey",
+        "getGeneratedDungeonWallColliders",
+        "buildGeneratedDungeonBridgeRailings",
+        "getStageRoomEdges",
+        "buildStageFloor"
+      ]
+    },
+    {
+      "path": "js/world/horizon.js",
+      "bytes": 2174,
+      "sha256": "102d43b8ba12dabdc0dc8a701e30d64fc0f25d258a8d196426f7b0f33933f395",
+      "lines": 47,
+      "declarations": [
+        "createDistantHorizon"
+      ]
+    },
+    {
+      "path": "js/world/interactables.js",
+      "bytes": 13231,
+      "sha256": "569aa413c8f069e3c086dca7263b82924a817e4dc3e84569bf06b2afdc2a4d75",
+      "lines": 230,
+      "declarations": [
+        "createGateLever",
+        "addShortcutGate",
+        "addStageElevator",
+        "addCampaignExit",
+        "campaignExitPrompt",
+        "updateStageMechanics",
+        "checkWorldInteractableProximity",
+        "activateNearbyWorldObject"
+      ]
+    },
+    {
+      "path": "js/world/loaders/cathedral.js",
+      "bytes": 3645,
+      "sha256": "dd4f9eb70512100603d490c3c427d1582cdaa697f1ab0964df4dffc3c33c496e",
+      "lines": 55,
+      "declarations": [
+        "cathedralSliceLoadToken",
+        "loadCathedralHallSlice",
+        "loadCathedralGroundSlice"
+      ]
+    },
+    {
+      "path": "js/world/loaders/dungeon.js",
+      "bytes": 4902,
+      "sha256": "42a1d4ee3b4a9c13a81416103759ec9c262e454d2f60a06350b8e234a4569904",
+      "lines": 80,
+      "declarations": [
+        "generatedDungeonLoadToken",
+        "CANONICAL_DUNGEON_LAYOUT",
+        "alternateDungeonLayoutPromise",
+        "loadGeneratedDungeonArt"
+      ]
+    },
+    {
+      "path": "js/world/location-loader.js",
+      "bytes": 12536,
+      "sha256": "5e8f9f137f05f729c9749c8a74c9b62391b36a6afb21307c5adb36cd0386b1a9",
+      "lines": 200,
+      "declarations": [
+        "loadLocation"
+      ]
+    },
+    {
+      "path": "js/world/materials/surface-merge.js",
+      "bytes": 9637,
+      "sha256": "3dce9e1bb6345b8541d8226d43916dab75d347d4df9fd739ad1d4495cad97f6e",
+      "lines": 188,
+      "declarations": [
+        "disposeMergedSurfaceSources",
+        "mergeStaticSurfaceMeshes",
+        "getSurfaceBounds",
+        "isCathedralStartingRoomWall",
+        "mergeStageTwoRoomSurfaceMeshes",
+        "mergeCathedralRouteSurfaces",
+        "applyUnifiedCathedralSurfaces"
+      ]
+    },
+    {
+      "path": "js/world/materials/surfaces.js",
+      "bytes": 16693,
+      "sha256": "46000986e0dddfb9681c73d5b0a8c9049536d6eeb902936e72697332cd0ead32",
+      "lines": 236,
+      "declarations": [
+        "createSurfaceTextures",
+        "cathedralPbrTextureSets",
+        "cathedralPbrMaterials",
+        "createCathedralPbrTextureSet",
+        "createCathedralPbrTextures",
+        "getCathedralPbrMaterials",
+        "releaseCathedralPbrSurfaceResources",
+        "getLanternGlowMaterial",
+        "addCobblePatch"
+      ]
+    },
+    {
+      "path": "js/world/menu-scene.js",
+      "bytes": 1196,
+      "sha256": "83740ce47e53756d27117b91a4cee76edd3825348a6707191afd64087bf71a56",
+      "lines": 42,
+      "declarations": [
+        "setupMenuScene"
+      ]
+    },
+    {
+      "path": "js/world/physics.js",
+      "bytes": 5947,
+      "sha256": "2da8b1f57de5276f279a134a602afd3febbc859aa0b3ae44cbe270f91b8f7f4d",
+      "lines": 122,
+      "declarations": [
+        "wallCollisionGrid",
+        "wallCollisionCandidates",
+        "WALL_GRID_SIZE",
+        "wallGridKey",
+        "updateEnemyAttackTelegraph",
+        "segmentIntersectsWall",
+        "hasEnemyAttackLineOfSight",
+        "enemyAttackHitsHunter",
+        "rebuildWallCollisionGrid",
+        "canTraverseStairBody",
+        "circleIntersectsRotatedStairBox",
+        "checkWall"
+      ]
+    },
+    {
+      "path": "js/world/resource-lifecycle.js",
+      "bytes": 5868,
+      "sha256": "81c1adb58fab1a9cc60b7316ed0751c70acf7b7c61140e8cb0962e571ddeb43d",
+      "lines": 125,
+      "declarations": [
+        "worldLoadGeneration",
+        "worldAssetTextures",
+        "isWorldLoadCurrent",
+        "ownWorldAssetTexture",
+        "ownWorldAssetResources",
+        "disposeDetachedWorldAsset",
+        "collectSharedWorldResources",
+        "disposeWorldObjectResources",
+        "clearWorld"
+      ]
+    },
+    {
+      "path": "js/world/room-architecture.js",
+      "bytes": 2700,
+      "sha256": "959c1800edf7a6f1de79e2efa6673384e7371a280659650f8aba37325e5f0795",
+      "lines": 46,
+      "declarations": [
+        "buildGothicRoomArchitecture"
+      ]
+    },
+    {
+      "path": "js/world/routes/cathedral-exterior.js",
+      "bytes": 17483,
+      "sha256": "386c2cc12753ae72bfad933d94bad422575ca4cc3f8e404037ac724e2fd3195a",
+      "lines": 233,
+      "declarations": [
+        "cathedralExteriorBounds",
+        "cathedralExteriorSurfaces",
+        "cathedralExteriorRamps",
+        "cathedralFatalFallZones",
+        "CATHEDRAL_EXTERIOR_OUTWARD_SHIFT",
+        "getCathedralExteriorFloorAt",
+        "getCathedralFatalFallAt",
+        "buildCathedralExteriorRoute"
+      ]
+    },
+    {
+      "path": "js/world/routes/chasm.js",
+      "bytes": 6637,
+      "sha256": "f1f2fd8799fff374cf8a15b3dd926405a66c9053ebeb9c23939d007a0fbf6a1c",
+      "lines": 62,
+      "declarations": [
+        "getGothicChasmLayout",
+        "addGothicChasmDeck",
+        "addGothicChasmArch",
+        "buildGothicChasmRoute"
+      ]
+    },
+    {
+      "path": "js/world/routes/mountain.js",
+      "bytes": 13096,
+      "sha256": "e7318cd1c8d09bc88cec0ebc28dfbcfb593f5be04e83a04ded6506737f21142d",
+      "lines": 177,
+      "declarations": [
+        "addBreakableStoneWall",
+        "getMountainRouteLayout",
+        "addMountainFloorPatch",
+        "addMountainCliffWall",
+        "addMountainSpiralStair",
+        "buildMountainBridge",
+        "buildMountainRoute"
+      ]
+    },
+    {
+      "path": "js/world/spawn-placement.js",
+      "bytes": 3247,
+      "sha256": "e078df7ecdd7112424c55498106068aa88fd7982a766c2caba19e386ce00fe33",
+      "lines": 72,
+      "declarations": [
+        "roomSpawnRadius",
+        "isInsideSpawnExclusion",
+        "roomSpawnPoint",
+        "roomPrimaryFacingTarget",
+        "roomSpawnRotation",
+        "roomAtWorldPosition"
+      ]
+    },
+    {
+      "path": "js/world/stairs.js",
+      "bytes": 11057,
+      "sha256": "82229818f7689d1a05c428749c76de56de5c2eb3b50355f460763f29506ab157",
+      "lines": 176,
+      "declarations": [
+        "addWalkableStaircase",
+        "registerGeneratedDungeonStaircase",
+        "addStairBodyCollider",
+        "addStairBodyColliders",
+        "addStairUpperPassageFence",
+        "addStairSideFence",
+        "addStairLandingSideFence",
+        "zOffset"
+      ]
+    },
+    {
+      "path": "js/world/surfaces.js",
+      "bytes": 6754,
+      "sha256": "4ab510109603b5685b6243ddf3425fa63b96fc9026c288aba2d06e56fbce8fc7",
+      "lines": 109,
+      "declarations": [
+        "altarFireRefs",
+        "altarFireLight",
+        "altarEmberRefs",
+        "createAltarFlameGeometry",
+        "updateAltarFire",
+        "splitSurfaceRegionAroundRect",
+        "createCobblestoneFloor",
+        "roomWallUnitGeometry",
+        "addRoomWallBatch"
+      ]
+    },
+    {
+      "path": "js/world/visuals/regions.js",
+      "bytes": 33238,
+      "sha256": "2fe580ead47f5b957dbdf5f6fa0339c48d4a54865bc25f475135ed3bd0357a13",
+      "lines": 503,
+      "declarations": [
+        "LOCATION_VISUAL_PALETTES",
+        "getLocationVisualPalette",
+        "collectRegionalWallFaces",
+        "addArchedWallDetails",
+        "addStreetPuddles",
+        "addStreetCrates",
+        "buildYharnamStreetVisuals",
+        "buildCathedralInteriorVisuals",
+        "buildGothicChasmAtmosphere",
+        "appendCastleWeb",
+        "buildNightmareCastleVisuals",
+        "cathedralGroundTierAtmosphere",
+        "cathedralGroundFogTexture",
+        "getCathedralGroundFogTexture",
+        "isCathedralWallDetailClear",
+        "addCathedralGroundTierVisuals",
+        "updateCathedralGroundTierAtmosphere",
+        "resetCathedralGroundTierAtmosphere",
+        "buildRegionalVisuals"
+      ]
+    },
+    {
+      "path": "source/hunter.glb",
+      "bytes": 18623216,
+      "sha256": "f211d1bee267f99c4dcb00351d6072d4f4bae1f1b8108e2971cf2b185f343e95"
+    },
+    {
+      "path": "tests/dev-constructor-button.test.js",
+      "bytes": 12977,
+      "sha256": "e28435f4ea37b56a753b25b6abf27094bc472ccd5ccf79bb83396fbd0e21600e",
+      "lines": 344,
+      "declarations": [
+        "assert",
+        "fs",
+        "path",
+        "test",
+        "vm",
+        "projectRoot",
+        "baseEditorMap",
+        "sandboxSource",
+        "verifierHash",
+        "createHarness",
+        "submitPassword",
+        "unlockDevTools"
+      ]
+    },
+    {
+      "path": "tests/tutorial.test.js",
+      "bytes": 33790,
+      "sha256": "98cedf470bb9af51dd88763ad23c7d35d06e90e2cc26bd5853cb2a2bbf289659",
+      "lines": 936,
+      "declarations": [
+        "assert",
+        "fs",
+        "path",
+        "test",
+        "vm",
+        "projectRoot",
+        "tutorialSource",
+        "COMPLETION_KEY",
+        "ACTIONS",
+        "makeRect",
+        "makeStyle",
+        "FakeElement",
+        "FakeDocument",
+        "FakeMutationObserver",
+        "makeClock",
+        "isElementVisible",
+        "computedStyleFor",
+        "sourceWithStepActions",
+        "createHarness",
+        "px",
+        "focusBox",
+        "enemy",
+        "start",
+        "waitNext",
+        "reachStep5",
+        "reachLockOn",
+        "activateWaitingLockOn",
+        "fakeC",
+        "assertWaiting"
+      ]
+    },
+    {
+      "path": "tests/weapon-durability.test.js",
+      "bytes": 11537,
+      "sha256": "523b5c6202b7d9817af0efbbed688cf1510666f7bfb5892ffd316696045e9f77",
+      "lines": 244,
+      "declarations": [
+        "assert",
+        "fs",
+        "path",
+        "test",
+        "vm",
+        "source",
+        "start",
+        "end",
+        "attackSource",
+        "position",
+        "enemy",
+        "harness"
+      ]
+    },
+    {
+      "path": "tools/build.py",
+      "bytes": 3030,
+      "sha256": "e50d1ea1819cb4fc14cf543f56410c7aa4a030a4d85eee47b2024fac582c5263",
+      "lines": 65
+    },
+    {
+      "path": "tools/docs/CREDITS.md",
+      "bytes": 1516,
+      "sha256": "00601e418e7ca957258c7121374930f7fc44eb42cf41c2de46f3ba9cbb0654ad",
+      "lines": 19
+    },
+    {
+      "path": "tools/docs/README.md",
+      "bytes": 7765,
+      "sha256": "0c2a5a50437b911d7ddab89ffd97de882529e522372d3036f96247cb906407b1",
+      "lines": 46
+    },
+    {
+      "path": "tools/docs/SESSION_HANDOFF_RU.md",
+      "bytes": 28957,
+      "sha256": "2548f330b6b16d2ef6bd153976803ad9914dfb728624c4bca123460056d8ca3c",
+      "lines": 144
+    },
+    {
+      "path": "tools/docs/TODO.md",
+      "bytes": 16416,
+      "sha256": "6dfe0d032d8a1f70c3af1d904f7df56d187273292ec4ed57e02f06c25400e79a",
+      "lines": 88
+    },
+    {
+      "path": "tools/level-editor/editor.css",
+      "bytes": 11740,
+      "sha256": "a1bbc875eb360f6bdea608edca57c3c052748aa05e6937bd3fab1801542b9600",
+      "lines": 110
+    },
+    {
+      "path": "tools/level-editor/editor.js",
+      "bytes": 69222,
+      "sha256": "f7e2462b932fbb16a9623aa639679dfa82b4e86359ee54441b7ba21dbd918cbd",
+      "lines": 1298,
+      "declarations": [
+        "BUILD_VERSION",
+        "NS",
+        "$",
+        "svg",
+        "H",
+        "SAFE",
+        "RAW",
+        "uidCounter",
+        "newRoomId",
+        "expand",
+        "defaultState",
+        "KIND_STYLE",
+        "KINDS",
+        "kindNames",
+        "state",
+        "activeStage",
+        "selection",
+        "editMode",
+        "justDragged",
+        "embeddedMode",
+        "EDITOR_SLOT_PREFIX",
+        "embeddedSlot",
+        "STORAGE_KEY",
+        "lastSavedStateJSON",
+        "cloneEditorState",
+        "postToGame",
+        "updateEmbeddedSlotButtons",
+        "renderEditorState",
+        "initializeEmbeddedEditor",
+        "el",
+        "text",
+        "xy",
+        "wingXY",
+        "roomShape",
+        "roomTypes",
+        "lantern",
+        "deadmark",
+        "esc",
+        "render",
+        "drawLegend",
+        "drawShafts",
+        "drawRoomShape",
+        "drawFloors",
+        "drawWings",
+        "drawFinal",
+        "restoreSelection",
+        "updateDetail",
+        "roomCard",
+        "selectFloor",
+        "selectRoom",
+        "selectWingRoom",
+        "stageAllows",
+        "applyFilters",
+        "renderStageButtons",
+        "renderKindButtons",
+        "onStageClick",
+        "toUser",
+        "attachRoomEvents",
+        "openDrawer",
+        "closeDrawer",
+        "field",
+        "inputText",
+        "inputArea",
+        "inputNumber",
+        "btn",
+        "renderEditorLists",
+        "buildFloorEditor",
+        "buildRoomEditor",
+        "renderObjectEditor",
+        "addRoom",
+        "toast",
+        "saveState",
+        "loadState",
+        "exportJSON",
+        "generateThreeJSData",
+        "validateMap",
+        "scene",
+        "init3DPreview",
+        "buildLevelFromJSON",
+        "addPlayerControls3D",
+        "animate3D",
+        "copyManusPrompt",
+        "boot"
+      ]
+    },
+    {
+      "path": "tools/level-editor/generated-preview.js",
+      "bytes": 18482,
+      "sha256": "37b43381deeb58f9c68c4a3eb7d2df326d8e6a66f5934f86d972ee5bff8bfbeb",
+      "lines": 252,
+      "declarations": []
+    },
+    {
+      "path": "tools/level-editor/index.html",
+      "bytes": 15451,
+      "sha256": "8431cb68137d8b153c19a950f8edc96d5fa3559e6639449351e2df600c42fe8d",
+      "lines": 131
+    },
+    {
+      "path": "tools/level-editor/js/bootstrap.js",
+      "bytes": 5532,
+      "sha256": "8f54c40583b442ccb608bde2092f3b45f355d187d817672fc3abe4cd15ad033e",
+      "lines": 117,
+      "declarations": [
+        "boot"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/clipboard.js",
+      "bytes": 2089,
+      "sha256": "c047e733d50d4e81c171b64aa9a0c0c2b09e4a5274722901a40ecca2b0eaf21d",
+      "lines": 29,
+      "declarations": [
+        "copyManusPrompt"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/data-model.js",
+      "bytes": 13193,
+      "sha256": "9ad80cb20e440f30a0f9ed233941c8d690590e4be6ee9776f518bf5160975faf",
+      "lines": 169,
+      "declarations": [
+        "NS",
+        "$",
+        "svg",
+        "H",
+        "SAFE",
+        "RAW",
+        "uidCounter",
+        "newRoomId",
+        "expand",
+        "defaultState",
+        "KIND_STYLE",
+        "KINDS",
+        "kindNames"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/drag.js",
+      "bytes": 1887,
+      "sha256": "7f7770c8dd255c397d08ab23b00f9c03c6b8af53cf1b56366c934afe32868b72",
+      "lines": 50,
+      "declarations": [
+        "toUser",
+        "attachRoomEvents"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/drawer.js",
+      "bytes": 10274,
+      "sha256": "a58898ff6200a0907e8d211798906f47d46e0728bfb8306d51a463e1f8252b18",
+      "lines": 187,
+      "declarations": [
+        "openDrawer",
+        "closeDrawer",
+        "field",
+        "inputText",
+        "inputArea",
+        "inputNumber",
+        "btn",
+        "renderEditorLists",
+        "buildFloorEditor",
+        "buildRoomEditor",
+        "renderObjectEditor",
+        "addRoom"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/filters.js",
+      "bytes": 2547,
+      "sha256": "9d69d2d9163896aba28021b0e87a69276b738484642d6e71a9a33552ba03beff",
+      "lines": 58,
+      "declarations": [
+        "stageAllows",
+        "applyFilters",
+        "renderStageButtons",
+        "renderKindButtons",
+        "onStageClick"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/game-data.js",
+      "bytes": 4100,
+      "sha256": "74eb6953907a892abed426d6334a59acb519e4f5538417c271982faf16e2c042",
+      "lines": 103,
+      "declarations": [
+        "generateThreeJSData"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/preview-3d.js",
+      "bytes": 5862,
+      "sha256": "e5486baa0a48a71ccaf20972a5849795aee0c91efac8d1593a1ba1d7801c2d0a",
+      "lines": 155,
+      "declarations": [
+        "init3DPreview",
+        "buildLevelFromJSON",
+        "addPlayerControls3D",
+        "animate3D"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/render.js",
+      "bytes": 9921,
+      "sha256": "b185bef7df7cf25bbff70d2ae1a71585c6f62cba8471a7be75e2a94039d0f143",
+      "lines": 145,
+      "declarations": [
+        "render",
+        "drawLegend",
+        "drawShafts",
+        "drawRoomShape",
+        "drawFloors",
+        "drawWings",
+        "drawFinal"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/selection.js",
+      "bytes": 3300,
+      "sha256": "9bd60327cc776890e274fde80df1283b0fff780f9f70b05d23aac27fbaab1a1d",
+      "lines": 57,
+      "declarations": [
+        "restoreSelection",
+        "updateDetail",
+        "roomCard",
+        "selectFloor",
+        "selectRoom",
+        "selectWingRoom"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/state.js",
+      "bytes": 5158,
+      "sha256": "b59d559dc2821e840035a62b51d1cb4a00f905f10f39c253070a42f172bccd20",
+      "lines": 68,
+      "declarations": [
+        "state",
+        "activeStage",
+        "selection",
+        "editMode",
+        "justDragged",
+        "embeddedMode",
+        "EDITOR_SLOT_PREFIX",
+        "embeddedSlot",
+        "STORAGE_KEY",
+        "lastSavedStateJSON",
+        "cloneEditorState",
+        "postToGame",
+        "updateEmbeddedSlotButtons",
+        "renderEditorState",
+        "initializeEmbeddedEditor",
+        "el",
+        "text",
+        "xy",
+        "wingXY",
+        "roomShape",
+        "roomTypes",
+        "lantern",
+        "deadmark",
+        "esc"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/storage.js",
+      "bytes": 1796,
+      "sha256": "ee30fa5243f75703e7f0222f4a334f0a9e8c67ecec169e564e056423cd96af6c",
+      "lines": 44,
+      "declarations": [
+        "toast",
+        "saveState",
+        "loadState",
+        "exportJSON"
+      ]
+    },
+    {
+      "path": "tools/level-editor/js/validation.js",
+      "bytes": 2722,
+      "sha256": "e8489c0ee5fefd833d516ba9a121551194b99c0766c5eced1518ca5218936062",
+      "lines": 62,
+      "declarations": [
+        "validateMap",
+        "scene"
+      ]
+    },
+    {
+      "path": "tools/levelgen/README.md",
+      "bytes": 4680,
+      "sha256": "23adad0dbc46951254fc7cb48958369112643c8df4fc3a73124624bfcca7c428",
+      "lines": 65
+    },
+    {
+      "path": "tools/levelgen/build.sh",
+      "bytes": 631,
+      "sha256": "e1c318d78e7cf2925c0f0c369f357f0a364df466b918721015b46c1222bd6d46",
+      "lines": 14
+    },
+    {
+      "path": "tools/levelgen/build_blender_scene.py",
+      "bytes": 21965,
+      "sha256": "d1deda3ee8a396b94772dc8d7e3e9aeeac94abf219ecfa847d26a2b126fdf65f",
+      "lines": 464
+    },
+    {
+      "path": "tools/levelgen/build_cathedral_slice.py",
+      "bytes": 6363,
+      "sha256": "d25348acc28dd4cbcf11b88c09e6d003a9fbb9260bf0df1efaf7e04b75ebe774",
+      "lines": 79
+    },
+    {
+      "path": "tools/levelgen/generate_layout.py",
+      "bytes": 16898,
+      "sha256": "3442f4c6078c2d6f9993797c4a5cb65da10f7e02749adb54b70ea6a8ae44973f",
+      "lines": 364
+    },
+    {
+      "path": "tools/levelgen/generate_preset2.py",
+      "bytes": 1204,
+      "sha256": "8bbb1b7f269055b8f86aabba3607057f0593a2193140c3bce6e9a77d3c7e48e6",
+      "lines": 30
+    },
+    {
+      "path": "tools/levelgen/validate_export.py",
+      "bytes": 3831,
+      "sha256": "2219ea681548f14b24e6e498d8422ca5f1e3c649fa1f96ecbc793a567a0c5b47",
+      "lines": 86
+    },
+    {
+      "path": "tools/runtime-manifest.json",
+      "bytes": 3669,
+      "sha256": "ea1cad827e79c7e1a9d2fde0c3448744da78ceee4760a2771e6008aced4bf9e2",
+      "lines": 115
+    }
+  ],
+  "references": [
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 20,
+      "reference": "index.html"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 22,
+      "reference": "tools/runtime-manifest.json"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 26,
+      "reference": "js/audio/music.js"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 26,
+      "reference": "js/ui/settings.js"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 28,
+      "reference": "index.html"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 42,
+      "reference": "js/dist/game.js"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 42,
+      "reference": "css/dist/game.css"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 42,
+      "reference": "tools/level-editor/editor.js"
+    },
+    {
+      "source": "assets/levels/spider-castle/generated/dungeon-runtime.json",
+      "line": 20927,
+      "reference": "bb_gothic_dungeon.glb"
+    },
+    {
+      "source": "css/dist/game.css",
+      "line": 440,
+      "reference": "../../assets/backgrounds/cathedral-menu-background.webp?v=refactor-20261205-2-music"
+    },
+    {
+      "source": "css/theme.css",
+      "line": 15,
+      "reference": "../assets/backgrounds/cathedral-menu-background.webp"
+    },
+    {
+      "source": "index.html",
+      "line": 6,
+      "reference": "assets/ui/CherepKinjalMob.png?v=refactor-20261205-2-music"
+    },
+    {
+      "source": "index.html",
+      "line": 9,
+      "reference": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+    },
+    {
+      "source": "index.html",
+      "line": 10,
+      "reference": "https://cdn.jsdelivr.net/npm/meshoptimizer@0.18.1/meshopt_decoder.js"
+    },
+    {
+      "source": "index.html",
+      "line": 11,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/math/SimplexNoise.js"
+    },
+    {
+      "source": "index.html",
+      "line": 12,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"
+    },
+    {
+      "source": "index.html",
+      "line": 13,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SSAOShader.js"
+    },
+    {
+      "source": "index.html",
+      "line": 14,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"
+    },
+    {
+      "source": "index.html",
+      "line": 15,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"
+    },
+    {
+      "source": "index.html",
+      "line": 16,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"
+    },
+    {
+      "source": "index.html",
+      "line": 17,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js"
+    },
+    {
+      "source": "index.html",
+      "line": 18,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"
+    },
+    {
+      "source": "index.html",
+      "line": 19,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"
+    },
+    {
+      "source": "index.html",
+      "line": 20,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"
+    },
+    {
+      "source": "index.html",
+      "line": 21,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SSAOPass.js"
+    },
+    {
+      "source": "index.html",
+      "line": 22,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"
+    },
+    {
+      "source": "index.html",
+      "line": 23,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"
+    },
+    {
+      "source": "index.html",
+      "line": 24,
+      "reference": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"
+    },
+    {
+      "source": "index.html",
+      "line": 25,
+      "reference": "js/dist/game.js?v=refactor-20261205-2-music"
+    },
+    {
+      "source": "index.html",
+      "line": 26,
+      "reference": "css/dist/game.css?v=refactor-20261205-2-music"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 5,
+      "reference": "MOB/hunter/hunter-light.glb"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 6,
+      "reference": "MOB/goblin_enemy.glb"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 7,
+      "reference": "MOB/optimized/beast_low.glb"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 8,
+      "reference": "MOB/spider.glb"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 9,
+      "reference": "MOB/spider/spider.glb"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 10,
+      "reference": "MOB/spider/Spider_Model.glb"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 13,
+      "reference": "assets/audio/music/2Pac.mp3"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 14,
+      "reference": "assets/audio/music/BloodMoon.mp3"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 15,
+      "reference": "assets/audio/music/hunter.mp3"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 17,
+      "reference": "assets/ui/CherepKinjalMob.png"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 20,
+      "reference": "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 21,
+      "reference": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 22,
+      "reference": "assets/levels/spider-castle/generated/textures/stone_ao.png"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 23,
+      "reference": "assets/levels/spider-castle/generated/dungeon-layout-preset2.json"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 26,
+      "reference": "tools/level-editor/index.html"
+    },
+    {
+      "source": "js/core/asset-paths.js",
+      "line": 27,
+      "reference": "assets/maps/editor/level.json"
+    },
+    {
+      "source": "js/dev/level-sandbox.js",
+      "line": 200,
+      "reference": "tools/level-editor/index.html"
+    },
+    {
+      "source": "js/dev/level-sandbox.js",
+      "line": 211,
+      "reference": "level.json"
+    },
+    {
+      "source": "js/dev/level-sandbox.js",
+      "line": 247,
+      "reference": " · шаблон level.json"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 9,
+      "reference": "MOB/hunter/hunter-light.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 10,
+      "reference": "MOB/goblin_enemy.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 11,
+      "reference": "MOB/optimized/beast_low.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 12,
+      "reference": "MOB/spider.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 13,
+      "reference": "MOB/spider/spider.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 14,
+      "reference": "MOB/spider/Spider_Model.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 17,
+      "reference": "assets/audio/music/2Pac.mp3"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 18,
+      "reference": "assets/audio/music/BloodMoon.mp3"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 19,
+      "reference": "assets/audio/music/hunter.mp3"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 21,
+      "reference": "assets/ui/CherepKinjalMob.png"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 24,
+      "reference": "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 25,
+      "reference": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 26,
+      "reference": "assets/levels/spider-castle/generated/textures/stone_ao.png"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 27,
+      "reference": "assets/levels/spider-castle/generated/dungeon-layout-preset2.json"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 30,
+      "reference": "tools/level-editor/index.html"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 31,
+      "reference": "assets/maps/editor/level.json"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 3603,
+      "reference": "wall-albedo.webp"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 3604,
+      "reference": "floor-albedo.webp"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 3605,
+      "reference": "stained-glass.webp"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 6678,
+      "reference": "cathedral_ground_slice.glb"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 8899,
+      "reference": "tools/level-editor/index.html"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 8910,
+      "reference": "level.json"
+    },
+    {
+      "source": "js/dist/game.js",
+      "line": 8946,
+      "reference": " · шаблон level.json"
+    },
+    {
+      "source": "js/world/chapel.js",
+      "line": 22,
+      "reference": "wall-albedo.webp"
+    },
+    {
+      "source": "js/world/chapel.js",
+      "line": 23,
+      "reference": "floor-albedo.webp"
+    },
+    {
+      "source": "js/world/chapel.js",
+      "line": 24,
+      "reference": "stained-glass.webp"
+    },
+    {
+      "source": "js/world/loaders/cathedral.js",
+      "line": 12,
+      "reference": "cathedral_ground_slice.glb"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 9,
+      "reference": "assets/maps/editor/level.json"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 11,
+      "reference": "js/dev/level-sandbox.js"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 148,
+      "reference": "assets/maps/editor/level.json"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 148,
+      "reference": "tools/level-editor/index.html"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 176,
+      "reference": "js/dev/level-sandbox.js"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 209,
+      "reference": "index.html"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 305,
+      "reference": "js/dev/level-sandbox.js"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 335,
+      "reference": "js/dev/level-sandbox.js"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 336,
+      "reference": "tools/level-editor/index.html"
+    },
+    {
+      "source": "tests/dev-constructor-button.test.js",
+      "line": 336,
+      "reference": "tools/level-editor/editor.js"
+    },
+    {
+      "source": "tests/tutorial.test.js",
+      "line": 8,
+      "reference": "js/ui/tutorial.js"
+    },
+    {
+      "source": "tests/tutorial.test.js",
+      "line": 542,
+      "reference": "js/ui/tutorial.js"
+    },
+    {
+      "source": "tests/weapon-durability.test.js",
+      "line": 7,
+      "reference": "../js/combat/actions.js"
+    },
+    {
+      "source": "tests/weapon-durability.test.js",
+      "line": 203,
+      "reference": "../js/world/campaign-targets.js"
+    },
+    {
+      "source": "tests/weapon-durability.test.js",
+      "line": 203,
+      "reference": "../js/world/horizon.js"
+    },
+    {
+      "source": "tools/build.py",
+      "line": 16,
+      "reference": "tools/runtime-manifest.json"
+    },
+    {
+      "source": "tools/build.py",
+      "line": 61,
+      "reference": "tools/refactor/build-record.json"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 9,
+      "reference": "index.html"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 10,
+      "reference": "style.css"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 11,
+      "reference": "js/00-state.js"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 12,
+      "reference": "js/01-feedback.js"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 13,
+      "reference": "js/02-rendering.js"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 14,
+      "reference": "js/03-models.js"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 15,
+      "reference": "js/04-world.js"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 16,
+      "reference": "js/05-entities.js"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 17,
+      "reference": "js/06-ui.js"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 18,
+      "reference": "js/07-gameplay.js"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 39,
+      "reference": "index.html"
+    },
+    {
+      "source": "tools/docs/README.md",
+      "line": 42,
+      "reference": "assets/levelgen/cathedral_ground_slice.glb"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 54,
+      "reference": "index.html"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 55,
+      "reference": "style.css"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 56,
+      "reference": "js/00-state.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 57,
+      "reference": "js/01-feedback.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 58,
+      "reference": "js/02-rendering.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 59,
+      "reference": "js/03-models.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 60,
+      "reference": "js/hunter-rig.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 60,
+      "reference": "03-models.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 61,
+      "reference": "js/04-world.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 62,
+      "reference": "js/05-entities.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 63,
+      "reference": "js/06-ui.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 64,
+      "reference": "js/07-gameplay.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 82,
+      "reference": "source/hunter.glb"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 82,
+      "reference": "hunter_light.glb"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 89,
+      "reference": "js/04-world.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 89,
+      "reference": "js/07-gameplay.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 96,
+      "reference": "js/04-world.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 96,
+      "reference": "js/07-gameplay.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 96,
+      "reference": "js/05-entities.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 133,
+      "reference": "hunter-rig.js"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 133,
+      "reference": "hunter_light.glb"
+    },
+    {
+      "source": "tools/docs/SESSION_HANDOFF_RU.md",
+      "line": 142,
+      "reference": "assets/levelgen/cathedral_ground_slice.glb"
+    },
+    {
+      "source": "tools/level-editor/editor.js",
+      "line": 799,
+      "reference": "bloodborne-map.json"
+    },
+    {
+      "source": "tools/level-editor/generated-preview.js",
+      "line": 12,
+      "reference": "../../assets/levels/spider-castle/generated/dungeon-layout.json"
+    },
+    {
+      "source": "tools/level-editor/generated-preview.js",
+      "line": 13,
+      "reference": "../../assets/levels/spider-castle/generated/dungeon-layout-preset2.json"
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "line": 8,
+      "reference": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "line": 9,
+      "reference": "editor.css?v=refactor-20261205-2-music"
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "line": 43,
+      "reference": "application/json,.json"
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "line": 128,
+      "reference": "editor.js?v=refactor-20261205-2-music"
+    },
+    {
+      "source": "tools/level-editor/index.html",
+      "line": 129,
+      "reference": "generated-preview.js?v=refactor-20261205-2-music"
+    },
+    {
+      "source": "tools/level-editor/js/storage.js",
+      "line": 33,
+      "reference": "bloodborne-map.json"
+    },
+    {
+      "source": "tools/levelgen/README.md",
+      "line": 43,
+      "reference": "assets/levels/spider-castle/generated/dungeon-layout.json"
+    },
+    {
+      "source": "tools/levelgen/README.md",
+      "line": 44,
+      "reference": "assets/levels/spider-castle/generated/dungeon-layout-preset2.json"
+    },
+    {
+      "source": "tools/levelgen/README.md",
+      "line": 45,
+      "reference": "js/data/dungeon-layout.js"
+    },
+    {
+      "source": "tools/levelgen/README.md",
+      "line": 46,
+      "reference": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb"
+    },
+    {
+      "source": "tools/levelgen/README.md",
+      "line": 47,
+      "reference": "assets/levels/spider-castle/generated/bb_gothic_dungeon.blend"
+    },
+    {
+      "source": "tools/levelgen/README.md",
+      "line": 48,
+      "reference": "assets/levels/spider-castle/generated/dungeon-runtime.json"
+    },
+    {
+      "source": "tools/levelgen/README.md",
+      "line": 49,
+      "reference": "assets/levels/spider-castle/generated/textures/stone_{albedo,normal,roughness,ao}.png"
+    },
+    {
+      "source": "tools/levelgen/build.sh",
+      "line": 13,
+      "reference": "$OUT/dungeon-layout.json"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 119,
+      "reference": "stone_albedo.png"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 120,
+      "reference": "stone_normal.png"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 121,
+      "reference": "stone_roughness.png"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 122,
+      "reference": "stone_ao.png"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 345,
+      "reference": "dungeon-layout.json"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 361,
+      "reference": "dungeon-layout.json"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 378,
+      "reference": "stone_albedo.png; stone_normal.png; stone_roughness.png; stone_ao.png"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 435,
+      "reference": "bb_gothic_dungeon.glb"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 437,
+      "reference": "dungeon-runtime.json"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 439,
+      "reference": "bb_gothic_dungeon.blend"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 442,
+      "reference": "bb_gothic_dungeon.glb"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 451,
+      "reference": "dungeon-runtime.json"
+    },
+    {
+      "source": "tools/levelgen/build_blender_scene.py",
+      "line": 457,
+      "reference": "assets/levels/spider-castle/generated/dungeon-layout.json"
+    },
+    {
+      "source": "tools/levelgen/build_cathedral_slice.py",
+      "line": 4,
+      "reference": "cathedral_ground_slice.glb"
+    },
+    {
+      "source": "tools/levelgen/generate_layout.py",
+      "line": 67,
+      "reference": "stone_albedo.png"
+    },
+    {
+      "source": "tools/levelgen/generate_layout.py",
+      "line": 68,
+      "reference": "stone_normal.png"
+    },
+    {
+      "source": "tools/levelgen/generate_layout.py",
+      "line": 69,
+      "reference": "stone_roughness.png"
+    },
+    {
+      "source": "tools/levelgen/generate_layout.py",
+      "line": 70,
+      "reference": "stone_ao.png"
+    },
+    {
+      "source": "tools/levelgen/generate_layout.py",
+      "line": 348,
+      "reference": "js/data/dungeon-layout.js"
+    },
+    {
+      "source": "tools/levelgen/generate_layout.py",
+      "line": 354,
+      "reference": "dungeon-layout.json"
+    },
+    {
+      "source": "tools/levelgen/generate_layout.py",
+      "line": 360,
+      "reference": "dungeon-layout.json"
+    },
+    {
+      "source": "tools/levelgen/generate_preset2.py",
+      "line": 11,
+      "reference": "dungeon-layout-preset2.json"
+    },
+    {
+      "source": "tools/levelgen/validate_export.py",
+      "line": 44,
+      "reference": "bb_gothic_dungeon.glb"
+    },
+    {
+      "source": "tools/levelgen/validate_export.py",
+      "line": 45,
+      "reference": "dungeon-layout.json"
+    },
+    {
+      "source": "tools/levelgen/validate_export.py",
+      "line": 46,
+      "reference": "dungeon-runtime.json"
+    },
+    {
+      "source": "tools/levelgen/validate_export.py",
+      "line": 75,
+      "reference": "stone_albedo.png"
+    },
+    {
+      "source": "tools/levelgen/validate_export.py",
+      "line": 75,
+      "reference": "stone_normal.png"
+    },
+    {
+      "source": "tools/levelgen/validate_export.py",
+      "line": 75,
+      "reference": "stone_roughness.png"
+    },
+    {
+      "source": "tools/levelgen/validate_export.py",
+      "line": 75,
+      "reference": "stone_ao.png"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 5,
+      "reference": "js/core/asset-paths.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 6,
+      "reference": "js/data/dungeon-layout.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 7,
+      "reference": "js/core/state.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 8,
+      "reference": "js/audio/sfx.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 9,
+      "reference": "js/audio/music.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 10,
+      "reference": "js/core/save-system.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 11,
+      "reference": "js/ui/notifications.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 12,
+      "reference": "js/ui/hud.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 13,
+      "reference": "js/effects/transient.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 14,
+      "reference": "js/gameplay/bloodstain.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 15,
+      "reference": "js/combat/status-effects.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 16,
+      "reference": "js/effects/attack.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 17,
+      "reference": "js/ui/minimap.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 18,
+      "reference": "js/rendering/brightness.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 19,
+      "reference": "js/ui/stage-plan.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 20,
+      "reference": "js/rendering/pipeline.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 21,
+      "reference": "js/rendering/moon.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 22,
+      "reference": "js/effects/atmosphere.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 23,
+      "reference": "js/models/player-placeholder.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 24,
+      "reference": "js/models/hunter-rig.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 25,
+      "reference": "js/models/normalization.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 26,
+      "reference": "js/models/hunter-animation.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 27,
+      "reference": "js/models/procedural-skeleton.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 28,
+      "reference": "js/models/enemy-animation.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 29,
+      "reference": "js/models/enemy-loader.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 30,
+      "reference": "js/world/materials/surfaces.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 31,
+      "reference": "js/world/surfaces.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 32,
+      "reference": "js/world/stairs.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 33,
+      "reference": "js/world/generation/random.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 34,
+      "reference": "js/world/chapel.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 35,
+      "reference": "js/world/generation/stage-floor.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 36,
+      "reference": "js/world/ambient/crypt.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 37,
+      "reference": "js/world/spawn-placement.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 38,
+      "reference": "js/world/interactables.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 39,
+      "reference": "js/world/floor-collision.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 40,
+      "reference": "js/world/architecture.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 41,
+      "reference": "js/world/routes/mountain.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 42,
+      "reference": "js/world/routes/chasm.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 43,
+      "reference": "js/world/campaign-targets.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 44,
+      "reference": "js/world/horizon.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 45,
+      "reference": "js/world/generation/maze.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 46,
+      "reference": "js/rendering/world-visibility.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 47,
+      "reference": "js/world/resource-lifecycle.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 48,
+      "reference": "js/entities/health-bars.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 49,
+      "reference": "js/world/visuals/regions.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 50,
+      "reference": "js/world/routes/cathedral-exterior.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 51,
+      "reference": "js/entities/enemies.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 52,
+      "reference": "js/entities/world-objects.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 53,
+      "reference": "js/world/menu-scene.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 54,
+      "reference": "js/world/room-architecture.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 55,
+      "reference": "js/world/materials/surface-merge.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 56,
+      "reference": "js/world/loaders/cathedral.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 57,
+      "reference": "js/world/loaders/dungeon.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 58,
+      "reference": "js/world/location-loader.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 59,
+      "reference": "js/world/dream.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 60,
+      "reference": "js/ui/progression-menus.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 61,
+      "reference": "js/input/controls.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 62,
+      "reference": "js/input/bindings.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 63,
+      "reference": "js/ui/pause.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 64,
+      "reference": "js/ui/about.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 65,
+      "reference": "js/ui/settings.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 66,
+      "reference": "js/ui/fullscreen.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 67,
+      "reference": "js/combat/tools.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 68,
+      "reference": "js/combat/actions.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 69,
+      "reference": "js/combat/targeting.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 70,
+      "reference": "js/ui/world-prompts.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 71,
+      "reference": "js/dev/level-sandbox.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 72,
+      "reference": "js/ui/tutorial.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 73,
+      "reference": "js/effects/enemy-limbs.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 74,
+      "reference": "js/gameplay/enemy-ai.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 75,
+      "reference": "js/world/physics.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 76,
+      "reference": "js/gameplay/death.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 77,
+      "reference": "js/effects/rain.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 78,
+      "reference": "js/gameplay/loop.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 79,
+      "reference": "js/core/start-game.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 80,
+      "reference": "js/ui/orientation.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 81,
+      "reference": "js/core/bootstrap.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 84,
+      "reference": "css/base.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 85,
+      "reference": "css/hud-controls-effects.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 86,
+      "reference": "css/menus.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 87,
+      "reference": "css/responsive.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 88,
+      "reference": "css/theme.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 89,
+      "reference": "css/interface-extras.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 90,
+      "reference": "css/dev-tools.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 91,
+      "reference": "css/mobile-overrides.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 92,
+      "reference": "css/tutorial.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 93,
+      "reference": "css/components.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 96,
+      "reference": "js/dist/game.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 97,
+      "reference": "css/dist/game.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 98,
+      "reference": "tools/level-editor/editor.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 101,
+      "reference": "tools/level-editor/js/data-model.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 102,
+      "reference": "tools/level-editor/js/state.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 103,
+      "reference": "tools/level-editor/js/render.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 104,
+      "reference": "tools/level-editor/js/selection.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 105,
+      "reference": "tools/level-editor/js/filters.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 106,
+      "reference": "tools/level-editor/js/drag.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 107,
+      "reference": "tools/level-editor/js/drawer.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 108,
+      "reference": "tools/level-editor/js/storage.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 109,
+      "reference": "tools/level-editor/js/game-data.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 110,
+      "reference": "tools/level-editor/js/validation.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 111,
+      "reference": "tools/level-editor/js/preview-3d.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 112,
+      "reference": "tools/level-editor/js/clipboard.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 113,
+      "reference": "tools/level-editor/js/bootstrap.js"
+    }
+  ],
+  "identical_files": []
+}

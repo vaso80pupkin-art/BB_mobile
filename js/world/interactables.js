@@ -1,0 +1,230 @@
+function createGateLever(parent,gate,x,z,floorY,side){
+  const group=new THREE.Group();
+  const metal=new THREE.MeshStandardMaterial({color:0x534631,metalness:0.78,roughness:0.36});
+  const brass=new THREE.MeshStandardMaterial({color:0x9b783f,metalness:0.82,roughness:0.3,emissive:0x241605});
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.34,0.25,10),metal);
+  base.position.y=0.13;group.add(base);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,0.92,8),metal);
+  post.position.y=0.68;group.add(post);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.72,0.18),brass);
+  handle.position.set(0.22,0.88,0);handle.rotation.z=-0.48;group.add(handle);
+  group.position.set(x,floorY,z);parent.add(group);
+  const interactable={type:'gateLever',gate,group,handle,x,z,y:floorY,side};
+  gate.levers.push(interactable);worldInteractables.push(interactable);
+}
+
+function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
+  const group=new THREE.Group();
+  const frameMat=new THREE.MeshStandardMaterial({color:0x302b2e,metalness:0.48,roughness:0.7});
+  const panelMat=new THREE.MeshStandardMaterial({color:0x4a292a,metalness:0.38,roughness:0.68});
+  const width=5.45,height=10.6,thickness=0.46;
+  const postGeo=new THREE.BoxGeometry(0.42,height+0.5,0.62);
+  for(const side of [-1,1]){
+    const post=new THREE.Mesh(postGeo,frameMat);post.position.set(x+side*(width/2+0.26),floorY+(height+0.5)/2,z);post.castShadow=true;group.add(post);
+  }
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(width+0.95,0.55,0.72),frameMat);
+  lintel.position.set(x,floorY+height+0.16,z);lintel.castShadow=true;group.add(lintel);
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(width,height,thickness),panelMat);
+  panel.position.set(x,floorY+height/2,z);panel.castShadow=true;panel.receiveShadow=true;group.add(panel);
+  const collider={minX:x-width/2,maxX:x+width/2,minY:floorY,maxY:floorY+height,minZ:z-thickness/2,maxZ:z+thickness/2,cx:x,cy:floorY+height/2,cz:z,w:width,h:height,d:thickness,floorY};
+  scene.add(group);envObjects.push({mesh:group});wallColliders.push(collider);
+  const gate={group,panel,collider,levers:[],opened:false,opening:false,openElapsed:0,panelStartY:panel.position.y,panelRise:height+0.7,locationIndex,floorIndex};
+  shortcutGates.push(gate);
+  if(options.farSideOnly) createGateLever(group,gate,x,z+3.45,floorY,'north');
+  else{
+    createGateLever(group,gate,x,z-3.45,floorY,'south');
+    createGateLever(group,gate,x,z+3.45,floorY,'north');
+  }
+  return gate;
+}
+
+function addStageElevator(x,z,lowerY,upperY,coverUpperShaft=true){
+  const group=new THREE.Group();
+  const steel=new THREE.MeshStandardMaterial({color:0x34383c,metalness:0.82,roughness:0.42});
+  const brass=new THREE.MeshStandardMaterial({color:0x8b6e3e,metalness:0.78,roughness:0.34});
+  const shaftHeight=upperY-lowerY+5;
+  for(const sx of [-2.85,2.85]) for(const sz of [-2.85,2.85]){
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(0.28,shaftHeight,0.28),steel);
+    beam.position.set(x+sx,lowerY+shaftHeight/2-0.3,z+sz);beam.castShadow=true;group.add(beam);
+  }
+  for(const y of [lowerY+0.25,upperY+0.25]){
+    for(const side of [-1,1]){
+      const across=new THREE.Mesh(new THREE.BoxGeometry(5.9,0.22,0.22),brass);
+      across.position.set(x,y,z+side*2.95);group.add(across);
+      const along=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.22,5.9),brass);
+      along.position.set(x+side*2.95,y,z);group.add(along);
+    }
+  }
+  const cabin=new THREE.Group();
+  const platform=new THREE.Mesh(new THREE.BoxGeometry(5.25,0.45,5.25),steel);
+  platform.position.y=0.22;platform.castShadow=true;platform.receiveShadow=true;cabin.add(platform);
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(4.85,0.08,4.85),new THREE.MeshStandardMaterial({color:0x5a5143,metalness:0.58,roughness:0.52}));
+  deck.position.y=0.48;deck.receiveShadow=true;cabin.add(deck);
+  for(const side of [-1,1]) for(const axis of [0,1]){
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(axis===0?4.7:0.14,0.85,axis===0?0.14:4.7),brass);
+    rail.position.set(axis===0?0:side*2.35,0.9,axis===0?side*2.35:0);cabin.add(rail);
+  }
+  let topCover=null;
+  if(coverUpperShaft){
+    topCover=new THREE.Mesh(new THREE.BoxGeometry(6.5,0.14,6.5),steel);
+    topCover.position.set(x,upperY-0.07,z);topCover.castShadow=false;topCover.receiveShadow=true;
+    topCover.visible=lowerY<upperY-0.7;group.add(topCover);
+  }
+  cabin.position.set(x,lowerY,z);group.add(cabin);
+  scene.add(group);envObjects.push({mesh:group});
+  const elevator={x,z,lowerY,upperY,currentY:lowerY,targetY:lowerY,moving:false,rider:false,group,cabin,topCover,speed:8.5};
+  stageElevators.push(elevator);
+  const rideButton=new THREE.Group();
+  const button=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.24,0.12,10),brass);button.position.y=0.64;rideButton.add(button);cabin.add(rideButton);
+  const rideInteractable={type:'elevatorRide',elevator,group:rideButton,x,z,y:lowerY+0.64};
+  worldInteractables.push(rideInteractable);elevator.rideInteractable=rideInteractable;
+  for(let floorIndex=0;floorIndex<2;floorIndex++){
+    const floorY=FLOOR_LEVELS[floorIndex],panelGroup=new THREE.Group();
+    const base=new THREE.Mesh(new THREE.BoxGeometry(0.68,1.25,0.4),steel);base.position.y=0.63;panelGroup.add(base);
+    const callButton=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),brass);callButton.position.set(0,0.82,0.24);panelGroup.add(callButton);
+    panelGroup.position.set(x+4.1,floorY,z);group.add(panelGroup);
+    worldInteractables.push({type:'elevatorCall',elevator,group:panelGroup,x:x+4.1,z,y:floorY,floorIndex});
+  }
+  return elevator;
+}
+function addCampaignExit(destination,x,z,floorY){
+  const group=new THREE.Group();
+  const stone=new THREE.MeshStandardMaterial({color:0x403943,roughness:0.84,metalness:0.12});
+  const trim=new THREE.MeshStandardMaterial({color:0x806343,roughness:0.58,metalness:0.62});
+  const glow=new THREE.MeshBasicMaterial({color:0x49304f,transparent:true,opacity:0.44,side:THREE.DoubleSide,depthWrite:false});
+  for(const side of [-1,1]){
+    const post=new THREE.Mesh(new THREE.BoxGeometry(0.42,4.2,0.52),stone);
+    post.position.set(side*1.72,2.1,0);post.castShadow=true;group.add(post);
+  }
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(4.05,0.5,0.58),trim);
+  lintel.position.set(0,4.3,0);lintel.castShadow=true;group.add(lintel);
+  const portal=new THREE.Mesh(new THREE.PlaneGeometry(2.75,3.35),glow);
+  portal.position.set(0,1.9,0.08);group.add(portal);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.48,0.075,8,24),trim);
+  ring.position.set(0,2.05,0.18);group.add(ring);
+  group.position.set(x,floorY,z);scene.add(group);envObjects.push({mesh:group});
+  const exit={type:'campaignExit',destination,x,z,y:floorY,group};
+  worldInteractables.push(exit);
+  return exit;
+}
+function campaignExitPrompt(destination){
+  if(destination===1&&!campaignProgress.cityBoss)return 'ВЫХОД ЗАКРЫТ — ПОБЕДИТЕ БОССА';
+  if(destination===2){
+    if(!campaignProgress.buildingBoss)return 'ВЫХОД ЗАКРЫТ — ПОБЕДИТЕ БОССА';
+    if(!campaignProgress.liftActivated)return 'ВЫХОД ЗАКРЫТ — СНАЧАЛА АКТИВИРУЙТЕ ЛИФТ';
+  }
+  if(destination===3){
+    if(!campaignProgress.mountainBoss)return 'ВЫХОД ЗАКРЫТ — ПОБЕДИТЕ БОССА';
+    if(!campaignProgress.castleChainShot)return 'ВЫХОД ЗАКРЫТ — СТРЕЛЯЙТЕ ПО ЦЕПИ';
+  }
+  return 'ПЕРЕЙТИ: '+LOCATIONS[destination];
+}
+
+function updateStageMechanics(dt){
+  if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET)return;
+  shortcutGates.forEach(gate=>{
+    if(!gate.opening) return;
+    gate.openElapsed+=dt;
+    const t=Math.min(1,gate.openElapsed/1.5),eased=t*t*(3-2*t);
+    gate.panel.position.y=gate.panelStartY+gate.panelRise*eased;
+    if(t>=1){
+      gate.opening=false;gate.opened=true;
+      wallColliders=wallColliders.filter(box=>box!==gate.collider);
+      rebuildWallCollisionGrid();
+      notify('КОРОТКИЙ ПУТЬ ОТКРЫТ');SaveSystem.save();
+    }
+  });
+  stageElevators.forEach(elevator=>{
+    const coverVisible=!elevator.rider&&elevator.currentY<elevator.upperY-0.7;
+    if(elevator.topCover&&elevator.topCover.visible!==coverVisible)elevator.topCover.visible=coverVisible;
+    if(!elevator.moving) return;
+    const direction=Math.sign(elevator.targetY-elevator.currentY);
+    elevator.currentY+=direction*elevator.speed*dt;
+    if((direction>0&&elevator.currentY>=elevator.targetY)||(direction<0&&elevator.currentY<=elevator.targetY)){
+      elevator.currentY=elevator.targetY;elevator.moving=false;
+      if(elevator.rider){
+        hunter.position.y=elevator.currentY+0.4;
+        if(currentLocation===1&&!campaignProgress.liftActivated){campaignProgress.liftActivated=true;SaveSystem.save();notify('ЛИФТ АКТИВИРОВАН — ВЕРХНИЙ ВЫХОД ДОСТУПЕН');}
+        currentFloorIndex=elevator.currentY>=(elevator.lowerY+elevator.upperY)/2?1:0;
+        updateStageLocationLabel(true);
+      }
+      elevator.rider=false;
+      sfx('liftStop');
+      notify('ЛИФТ ПРИБЫЛ');
+    }
+    elevator.cabin.position.y=elevator.currentY;
+    if(elevator.rider) hunter.position.y=elevator.currentY+0.4;
+    elevator.rideInteractable.y=elevator.currentY+0.64;
+  });
+}
+
+function checkWorldInteractableProximity(){
+  nearbyWorldInteractable=null;
+  if(!hunter||gameMode!==GameMode.PLAYING) return;
+  const prompt=$('worldInteractPrompt');
+  const menuOpen=['lanternMenu','weaponMenu','gemMenu','teleportMenu','pauseMenu','settingsMenu'].some(id=>$(id)?.classList.contains('active'));
+  let nearest=4.0;
+  if(!menuOpen&&!player.isAttacking&&!player.isDodging){
+    worldInteractables.forEach(item=>{
+      const d=Math.hypot(hunter.position.x-item.x,hunter.position.z-item.z);
+      if(d<nearest&&Math.abs(hunter.position.y-item.y)<2.8){nearest=d;nearbyWorldInteractable=item;}
+    });
+  }
+  if(nearbyWorldInteractable){
+    if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof handleDevSandboxInteraction==='function'){
+      const labels={devTravel:nearbyWorldInteractable.label,devShortcut:nearbyWorldInteractable.label,devBossExit:nearbyWorldInteractable.label,devItem:'ПОДОБРАТЬ: '+nearbyWorldInteractable.label};
+      prompt.textContent=labels[nearbyWorldInteractable.type]||'ИСПОЛЬЗОВАТЬ';
+      prompt.classList.add('show');
+      return;
+    }
+    prompt.textContent=nearbyWorldInteractable.type==='gateLever'?'РЫЧАГ — ОТКРЫТЬ КОРОТКИЙ ПУТЬ':
+      nearbyWorldInteractable.type==='secretWall'?'КАМНИ ПОКРЫТЫ ТРЕЩИНАМИ — ПРОБЕЙТЕ ИХ ОРУЖИЕМ':
+      nearbyWorldInteractable.type==='campaignExit'?campaignExitPrompt(nearbyWorldInteractable.destination):
+      nearbyWorldInteractable.type==='elevatorCall'?'ВЫЗВАТЬ ЛИФТ':
+      nearbyWorldInteractable.elevator.moving?'ЛИФТ ДВИЖЕТСЯ':'ЛИФТ — ПОДЪЁМ / СПУСК';
+    prompt.classList.add('show');
+  } else prompt.classList.remove('show');
+}
+
+function activateNearbyWorldObject(){
+  const item=nearbyWorldInteractable;
+  if(!item||gameMode!==GameMode.PLAYING) return;
+  if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof handleDevSandboxInteraction==='function'){
+    if(handleDevSandboxInteraction(item))return;
+  }
+  if(item.type==='secretWall'){notify('ЗАВАЛ НУЖНО РАЗРУШИТЬ УДАРОМ ОРУЖИЯ');return;}
+  if(item.type==='gateLever'){
+    const gate=item.gate;
+    if(gate.opened||gate.opening){notify('ВОРОТА УЖЕ ОТКРЫВАЮТСЯ');return;}
+    gate.opening=true;gate.openElapsed=0;
+    gate.levers.forEach(lever=>lever.handle.material.color.setHex(0x44bb66));
+    worldInteractables=worldInteractables.filter(entry=>entry.gate!==gate);
+    sfx('lever');notify('ВОРОТА ОТКРЫВАЮТСЯ');
+    return;
+  }
+  if(item.type==='campaignExit'){
+    if(!canEnterLocation(item.destination)){notify(campaignExitPrompt(item.destination));return;}
+    const destinationName=LOCATIONS[item.destination];
+    loadLocation(item.destination);SaveSystem.save();updateHUD();startAmbient();
+    notify('ПЕРЕХОД: '+destinationName);
+    return;
+  }
+  const elevator=item.elevator;
+  if(elevator.moving){notify('ЛИФТ УЖЕ ДВИЖЕТСЯ');return;}
+  const onPlatform=Math.hypot(hunter.position.x-elevator.x,hunter.position.z-elevator.z)<2.1&&Math.abs(hunter.position.y-(elevator.currentY+0.4))<1.4;
+  if(item.type==='elevatorCall'){
+    const requestedY=FLOOR_LEVELS[item.floorIndex];
+    if(Math.abs(elevator.currentY-requestedY)<0.8){
+      if(onPlatform){
+        elevator.targetY=item.floorIndex===0?elevator.upperY:elevator.lowerY;
+        elevator.rider=true;
+      } else {notify('ЛИФТ УЖЕ НА ЭТАЖЕ — ВСТАНЬТЕ НА ПЛАТФОРМУ');return;}
+    } else {elevator.targetY=requestedY;elevator.rider=false;}
+  } else {
+    if(!onPlatform){notify('ВСТАНЬТЕ НА ПЛАТФОРМУ');return;}
+    elevator.targetY=elevator.currentY<(elevator.lowerY+elevator.upperY)/2?elevator.upperY:elevator.lowerY;
+    elevator.rider=true;
+  }
+  elevator.moving=true;sfx('liftStart');
+}
+

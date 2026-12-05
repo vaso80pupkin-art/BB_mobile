@@ -1,0 +1,1298 @@
+/* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
+const BUILD_VERSION="refactor-20261205-2-music";
+
+/* --- tools/level-editor/js/data-model.js --- */
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const svg=$('map');
+const H='class="editor-highlight"';
+
+/* ================= ДАННЫЕ ПО УМОЛЧАНИЮ ================= */
+const SAFE=['Нет — безопасная зона','—'];
+
+const RAW={
+ floors:[
+  {id:'base',title:'ЦОКОЛЬ',stage:1,stageName:'СТАРТ · ЭТАП 1',cx:800,cy:1280,color:'#376376',edge:'#8ec3d5',
+   description:'Стартовая зона и первый фонарь. Центральная петля связывает вход, зал и переходы; короткий боковой коридор заканчивается тупиком.',
+   rooms:[
+    ['Вход',0,0,'start','2 заражённых горожанина (слабые, учат бою)','Ампула крови ×1'],
+    ['Склеп',1,0,'room','3–4 крысы-падальщика из стен','Эхо крови ×2'],
+    ['Тайник',2,0,'secret-dead','Нет — награда за поиск','Руна/камень улучшения (редкий)'],
+    ['Колодец',0,1,'room','2 горожанина с вилами у воды','Ртутные пули ×5'],
+    ['Центр',1,1,'room','Гончая + 1–2 горожанина (первый «арена-бой»)','Ампула крови ×2'],
+    ['Арсенал',2,1,'room','1 вооружённый горожанин-страж','Оружие 2-го типа или патроны ×10'],
+    ['Фонарь',0,2,'lantern',SAFE[0],SAFE[1]],
+    ['Лифт',1,2,'lift','Нет — механизм лифта','—'],
+    ['Верёвочная',2,2,'rope','1 горожанина-часовой у лестницы','Эхо крови ×1']
+   ],
+   edges:[[0,1],[1,2],[0,3],[3,4],[4,5],[3,6],[4,7],[5,8],[7,8],[6,7]]},
+
+  {id:'f1',title:'1-Й ЭТАЖ',stage:1,stageName:'ЭТАП 1 · БОСС-ЗАТВОР',cx:800,cy:1040,color:'#4b754f',edge:'#acd492',
+   description:'Первый этаж открывается из цоколя. Галерея и архив образуют обходную петлю; боссовая дверь закрывает только подъём к этапу 2.',
+   rooms:[
+    ['Подъём',0,0,'room','2 горожанина с факелами','Ампула крови ×1'],
+    ['Галерея',1,0,'room','Волна: 3 горожанина с двух сторон','Ртутные пули ×5'],
+    ['Тайник',2,0,'secret-dead','Нет — награда за поиск','Редкая руна или ключ-артефакт'],
+    ['Лифт',0,1,'lift','1 страж у рычага','—'],
+    ['Двор',1,1,'room','Гончая ×2 + горожанин (развилка боя)','Эхо крови ×3'],
+    ['Архив',2,1,'room','2 прокажённых из шкафов (засада)','Свиток/подсказка, ампула ×1'],
+    ['Фонарь',0,2,'lantern',SAFE[0],SAFE[1]],
+    ['Верёвочная',1,2,'rope','1 часовой','Ампула крови ×1'],
+    ['Босс',2,2,'boss','Босс этажа + 0–2 приспешника','Награда: открывает подъём на 2-й этаж, много эха']
+   ],
+   edges:[[0,1],[1,2],[0,3],[3,4],[4,5],[3,6],[4,7],[5,8],[7,8],[6,7]]},
+
+  {id:'f2',title:'2-Й ЭТАЖ',stage:2,stageName:'ЭТАП 2 · ВОСТОЧНОЕ РАСШИРЕНИЕ',cx:800,cy:800,color:'#997348',edge:'#efc47b',
+   description:'Внешняя зона уходит за восточную грань блока. Маршрут делает два поворота, обходит обрыв и возвращается зелёным шорткатом в основную петлю.',
+   rooms:[
+    ['Подъём',0,0,'room','2 горожанина-охотника','Ампула крови ×1'],
+    ['Зал',1,0,'room','3 заражённых + 1 крепкий «элита»','Ртутные пули ×6'],
+    ['Тайник',2,0,'secret-dead','Нет — награда за поиск','Редкая руна'],
+    ['Лифт',0,1,'lift','1 страж лифта','—'],
+    ['Перекрёсток',1,1,'room','Гончие ×2 + звероподобный (развилка)','Эхо крови ×3'],
+    ['Галерея',2,1,'room','2 вороны-падальщика + 1 горожанин','Ампула крови ×2'],
+    ['Фонарь',0,2,'lantern',SAFE[0],SAFE[1]],
+    ['Верёвочная',1,2,'rope','1 часовой','Эхо крови ×1'],
+    ['Босс',2,2,'boss','Босс этажа + приспешники','Награда: подъём на 3-й этаж']
+   ],
+   edges:[[0,1],[1,2],[0,3],[3,4],[4,5],[3,6],[4,7],[5,8],[7,8],[6,7]]},
+
+  {id:'f3',title:'3-Й ЭТАЖ',stage:3,stageName:'ЭТАП 3 · ЗАПАДНОЕ ЗЕРКАЛО',cx:800,cy:560,color:'#66578b',edge:'#c1b1ee',
+   description:'Внешняя зона зеркально перенесена на запад. Комнаты переходят в уступы и мост над разрывом; короткий проход возвращает к другому крылу основной петли.',
+   rooms:[
+    ['Подъём',0,0,'room','2 церковных стража','Ампула крови ×2'],
+    ['Крыло',1,0,'room','3 стража + 1 жрец-заклинатель','Ртутные пули ×6'],
+    ['Тайник',2,0,'secret-dead','Нет — награда за поиск','Редкая руна/материал'],
+    ['Лифт',0,1,'lift','1 страж лифта','—'],
+    ['Круглый зал',1,1,'room','Круглый бой: 4 врага волнами','Эхо крови ×4'],
+    ['Галерея',2,1,'room','2 жреца на балконах (дальний огонь)','Ампула крови ×2'],
+    ['Фонарь',0,2,'lantern',SAFE[0],SAFE[1]],
+    ['Верёвочная',1,2,'rope','1 часовой','Ампула крови ×1'],
+    ['Босс',2,2,'boss','Босс этажа + 1–2 приспешника','Награда: подъём на 4-й этаж']
+   ],
+   edges:[[0,1],[1,2],[0,3],[3,4],[4,5],[3,6],[4,7],[5,8],[7,8],[6,7]]},
+
+  {id:'f4',title:'4-Й ЭТАЖ',stage:4,stageName:'ЭТАП 4 · ДВОЙНОЕ ЗЕРКАЛО',cx:800,cy:320,color:'#8c505c',edge:'#eeabb3',
+   description:'На верхнем уровне добавлены две внешние ветви на противоположных сторонах основного блока. После босса 4-го этажа открывается отдельная арена финального босса.',
+   rooms:[
+    ['Подъём',0,0,'room','2 охотника-отступника','Ампула крови ×2'],
+    ['Неф',1,0,'room','Длинный зал: 4 врага поочерёдно','Ртутные пули ×8'],
+    ['Тайник',2,0,'secret-dead','Нет — награда за поиск','Редкая руна высшего уровня'],
+    ['Лифт',0,1,'lift','1 элитный страж','—'],
+    ['Перекрёсток',1,1,'room','2 охотника + 1 кровавое чудовище','Эхо крови ×5'],
+    ['Галерея',2,1,'room','3 элитных врага (самая плотная комната)','Ампула крови ×3'],
+    ['Фонарь',0,2,'lantern',SAFE[0],SAFE[1]],
+    ['Верёвочная',1,2,'rope','1 элитный часовой','Ампула крови ×1'],
+    ['Босс 4',2,2,'boss','Босс 4-го этажа','Награда: открывает финальную арену']
+   ],
+   edges:[[0,1],[1,2],[0,3],[3,4],[4,5],[3,6],[4,7],[5,8],[7,8],[6,7]]}
+ ],
+
+ wings:[
+  {id:'wing2',stage:2,title:'ЭТАП 2 · ВОСТОК',cx:1300,cy:820,color:'#756293',edge:'#c3b4e6',shape:'east',
+   rooms:[['Выход',0,0,'room','2 вороны + 1 горожанин','Ампула ×1'],
+          ['Поворот',1,0,'room','Засада: 3 врага на повороте','Эхо крови ×2'],
+          ['Мост',2,1,'room','1 страж моста (риск падения)','Ртутные пули ×4'],
+          ['Уступ',1,2,'room','2 падальщика у обрыва','Редкая руна'],
+          ['Шорткат',0,2,'shortcut','Нет — безопасный выход','Открытый шорткат, ампула ×1']],
+   edges:[[0,1],[1,2],[2,3],[3,4],[4,0],[1,3]],shortcuts:[[3,4]]},
+
+  {id:'wing3',stage:3,title:'ЭТАП 3 · ЗАПАД',cx:305,cy:580,color:'#756293',edge:'#c3b4e6',shape:'west',
+   rooms:[['Выход',2,0,'room','2 церковных стража','Ампула ×1'],
+          ['Поворот',1,0,'room','Засада: 3 врага + жрец','Эхо крови ×3'],
+          ['Мост',0,1,'room','Страж моста','Ртутные пули ×5'],
+          ['Уступ',1,2,'room','2 жреца на уступе','Редкая руна'],
+          ['Шорткат',2,2,'shortcut','Нет — безопасный выход','Открытый шорткат, ампула ×1']],
+   edges:[[0,1],[1,2],[2,3],[3,4],[4,0],[1,3]],shortcuts:[[3,4]]},
+
+  {id:'wing4a',stage:4,title:'4 · СЕВЕРНОЕ КРЫЛО',cx:1265,cy:290,color:'#80648a',edge:'#d0b2dc',shape:'east',
+   rooms:[['Склон',0,0,'room','2 охотника','Ампула ×2'],
+          ['Поворот',1,0,'room','Засада: 3 элитных врага','Эхо крови ×4'],
+          ['Мост',2,1,'room','Элитный страж моста','Ртутные пули ×6'],
+          ['Шорткат',1,2,'shortcut','Нет — безопасный выход','Открытый шорткат, ампула ×1']],
+   edges:[[0,1],[1,2],[1,3]],shortcuts:[[1,3]]},
+
+  {id:'wing4b',stage:4,title:'4 · ЮЖНОЕ КРЫЛО',cx:305,cy:390,color:'#80648a',edge:'#d0b2dc',shape:'west',
+   rooms:[['Порог',2,0,'room','2 охотника-отступника','Ампула ×2'],
+          ['Развилка',1,0,'room','Развилка: 3 врага с разных сторон','Эхо крови ×4'],
+          ['Уступ',0,1,'room','2 элитных на уступе','Редкая руна'],
+          ['Шорткат',1,2,'shortcut','Нет — безопасный выход','Открытый шорткат, ампула ×1']],
+   edges:[[0,1],[1,2],[1,3]],shortcuts:[[1,3]]}
+ ]
+};
+
+/* ================= МОДЕЛЬ ================= */
+let uidCounter=0;
+function newRoomId(){
+  const used=new Set();
+  state.floors.forEach(f=>f.rooms.forEach(r=>used.add(r.id)));
+  state.wings.forEach(w=>w.rooms.forEach(r=>used.add(r.id)));
+  let id;do{id='r'+(++uidCounter);}while(used.has(id));
+  return id;
+}
+
+function expand(raw){
+  const st={
+    version:1,
+    stageButtons:[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}],
+    kindButtons:[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}],
+    floors:[],wings:[]
+  };
+  raw.floors.forEach(f=>{
+    const rooms=f.rooms.map((a,i)=>({id:f.id+'-'+i,name:a[0],c:a[1],r:a[2],kind:a[3]||'room',enemies:a[4]||'—',items:a[5]||'—'}));
+    st.floors.push({id:f.id,title:f.title,stage:f.stage,stageName:f.stageName,cx:f.cx,cy:f.cy,color:f.color,edge:f.edge,
+      description:f.description,rooms:rooms,edges:f.edges.map(p=>[rooms[p[0]].id,rooms[p[1]].id])});
+  });
+  raw.wings.forEach(w=>{
+    const rooms=w.rooms.map((a,i)=>({id:w.id+'-'+i,name:a[0],c:a[1],r:a[2],kind:a[3]||'room',enemies:a[4]||'—',items:a[5]||'—'}));
+    st.wings.push({id:w.id,stage:w.stage,title:w.title,cx:w.cx,cy:w.cy,color:w.color,edge:w.edge,shape:w.shape,rooms:rooms,
+      edges:w.edges.map(p=>[rooms[p[0]].id,rooms[p[1]].id]),
+      shortcuts:(w.shortcuts||[]).map(p=>[rooms[p[0]].id,rooms[p[1]].id])});
+  });
+  return st;
+}
+const defaultState=()=>expand(RAW);
+
+const KIND_STYLE={
+  'room':{fill:'#1d292e'},
+  'start':{fill:'#2b3a33',stroke:'#9fd8b8'},
+  'lantern':{fill:'#42391f',stroke:'#ffd17b'},
+  'lift':{fill:'#1d292e',stroke:'#e7ece3'},
+  'rope':{fill:'#2b2a1f',stroke:'#eacb86'},
+  'boss':{fill:'#572f2b',stroke:'#f2a06c'},
+  'secret':{fill:'#3a2844',stroke:'#d4a9e8'},
+  'secret-dead':{fill:'#3a2844',stroke:'#d4a9e8'},
+  'dead':{fill:'#3a2b28',stroke:'#e0a08a'},
+  'shortcut':{fill:'#293c2d',stroke:'#a9d38f'}
+};
+const KINDS=[['room','Обычная комната'],['start','Старт'],['lantern','Фонарь возрождения'],['lift','Лифт'],
+  ['rope','Верёвочная лестница'],['boss','Босс'],['secret','Секрет'],['dead','Тупик'],
+  ['secret-dead','Секрет · тупик'],['shortcut','Шорткат']];
+const kindNames={room:'обычная комната',lantern:'фонарь возрождения',lift:'лифт',rope:'верёвочная лестница',boss:'босс',
+  start:'старт',secret:'секрет','secret-dead':'секрет · тупик',dead:'тупик',shortcut:'шорткат'};
+
+
+;
+
+/* --- tools/level-editor/js/state.js --- */
+/* ================= СОСТОЯНИЕ ================= */
+let state=defaultState();
+let activeStage='all',activeKind='all';
+let selection=null;
+let editMode=false;
+let justDragged=false;
+const embeddedMode=new URLSearchParams(window.location.search).get('embedded')==='1'&&window.parent!==window;
+const EDITOR_SLOT_PREFIX='bb-map-editor-slot-v1-P';
+let embeddedSlot=1;
+let STORAGE_KEY=embeddedMode?EDITOR_SLOT_PREFIX+'1':'bb-map-editor-v1';
+let lastSavedStateJSON='';
+
+function cloneEditorState(value){return JSON.parse(JSON.stringify(value));}
+function postToGame(type,extra={}){
+  if(!embeddedMode)return;
+  window.parent.postMessage(Object.assign({channel:'bb-map-editor',type,slot:embeddedSlot},extra),window.location.origin);
+}
+function updateEmbeddedSlotButtons(){
+  document.querySelectorAll('[data-editor-slot]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.editorSlot)===embeddedSlot)));
+  const status=$('embedded-slot-status');if(status)status.textContent='Редакторский слот P'+embeddedSlot+' · отдельная тестовая карта; сохранение не меняет штатный layout игры.';
+}
+function renderEditorState(){
+  selection=null;activeStage='all';activeKind='all';
+  if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
+  if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
+  renderStageButtons();renderKindButtons();renderEditorLists();render();selectFloor(state.floors[0].id);renderObjectEditor();
+}
+function initializeEmbeddedEditor(){
+  if(!embeddedMode)return;
+  document.body.classList.add('embedded-mode');
+  const details=$('legacy-map-editor');if(details)details.open=true;
+  window.addEventListener('message',event=>{
+    if(event.source!==window.parent||event.origin!==window.location.origin)return;
+    const message=event.data;if(!message||message.channel!=='bb-map-editor')return;
+    if(message.type==='BB_MAP_EDITOR_INIT'){
+      const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
+      embeddedSlot=slot;STORAGE_KEY=EDITOR_SLOT_PREFIX+slot;
+      if(message.map&&Array.isArray(message.map.floors)&&Array.isArray(message.map.wings))state=cloneEditorState(message.map);
+      else if(!loadState())state=defaultState();
+      renderEditorState();lastSavedStateJSON=JSON.stringify(state);updateEmbeddedSlotButtons();
+      const save=$('save-state');if(save)save.textContent='Редакторский слот P'+slot+' · изменения сохраняются отдельно';
+      return;
+    }
+    if(message.type==='BB_MAP_EDITOR_REQUEST_SLOT'){
+      const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
+      if(lastSavedStateJSON&&JSON.stringify(state)!==lastSavedStateJSON&&!window.confirm('В текущем слоте есть несохранённые изменения. Переключиться без сохранения?'))return;
+      postToGame('BB_MAP_EDITOR_SELECT_SLOT',{slot});return;
+    }
+  });
+  document.querySelectorAll('[data-editor-slot]').forEach(button=>button.addEventListener('click',()=>{
+    const slot=Number(button.dataset.editorSlot);if(slot!==embeddedSlot)postToGame('BB_MAP_EDITOR_REQUEST_SLOT',{slot});
+  }));
+  $('apply-editor-map')?.addEventListener('click',()=>postToGame('BB_MAP_EDITOR_APPLY',{map:cloneEditorState(state)}));
+  postToGame('BB_MAP_EDITOR_READY');
+}
+
+/* ================= SVG ХЕЛПЕРЫ ================= */
+function el(tag,attrs,parent){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n}
+function text(parent,x,y,value,attrs={}){const n=el('text',Object.assign({x:x,y:y,'font-family':'Inter,system-ui,sans-serif'},attrs),parent);n.textContent=value;return n}
+function xy(cx,cy,c,r){return{x:cx+(c-r)*60,y:cy+15+(c+r)*25}}
+function wingXY(w,c,r){return{x:w.cx+(c-r)*46,y:w.cy+12+(c+r)*21}}
+function roomShape(x,y,w,h){w=w||82;h=h||40;return x+','+(y-h/2)+' '+(x+w/2)+','+y+' '+x+','+(y+h/2)+' '+(x-w/2)+','+y}
+function roomTypes(kind){if(kind==='secret-dead')return 'secret deadend';if(['secret','shortcut','boss'].indexOf(kind)>=0)return kind;return ''}
+function lantern(parent,x,y){el('circle',{cx:x,cy:y,r:10,fill:'#2b2519',stroke:'#ffd17b','stroke-width':2},parent);text(parent,x,y+3,'✦',{'text-anchor':'middle',fill:'#ffe4a6','font-size':10,'font-weight':900})}
+function deadmark(parent,x,y){el('path',{d:'M'+(x+27)+' '+(y-2)+' l9 -7 l8 7 l-8 7Z',fill:'#d56e69',stroke:'#f1b4a9','stroke-width':1},parent);text(parent,x+36,y+2,'×',{'text-anchor':'middle',fill:'#fff0dc','font-size':9,'font-weight':900})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+/* ================= ОТРИСОВКА ================= */
+
+;
+
+/* --- tools/level-editor/js/render.js --- */
+function render(){
+  ['shafts','voids','deck-shells','corridors','wings','rooms','icons','labels'].forEach(id=>{const n=$(id);if(n)n.innerHTML=''});
+  drawLegend();
+  drawShafts();
+  drawFloors();
+  drawWings();
+  drawFinal();
+  applyFilters();
+  restoreSelection();
+}
+
+function drawLegend(){
+  const legend=$('legend');if(!legend)return;legend.innerHTML='';
+  state.floors.forEach((f,i)=>{
+    const y=60+i*23;
+    el('rect',{x:20,y:y-12,width:15,height:15,rx:2,fill:f.color,stroke:f.edge,'stroke-width':1.3},legend);
+    text(legend,48,y,f.title,{'font-size':11.5,fill:'#cbd3cf'});
+  });
+}
+
+function drawShafts(){
+  const F=state.floors;
+  for(let i=0;i<F.length-1;i++){
+    const a=F[i],b=F[i+1];
+    el('path',{d:'M'+(a.cx-205)+' '+(a.cy+58)+' L'+(b.cx-205)+' '+(b.cy+58),fill:'none',stroke:'#e7ece3','stroke-width':4,'marker-start':'url(#bothLift)','marker-end':'url(#bothLift)',opacity:.78},$('shafts'));
+    el('path',{d:'M'+(a.cx+205)+' '+(a.cy+58)+' L'+(b.cx+205)+' '+(b.cy+58),fill:'none',stroke:'#eacb86','stroke-width':3.5,'stroke-dasharray':'7 5','marker-start':'url(#bothRope)','marker-end':'url(#bothRope)',opacity:.88},$('shafts'));
+  }
+  if(F.length>1){
+    const lower=F[0],first=F[1];
+    el('path',{d:'M'+(lower.cx-226)+' '+(lower.cy+65)+' L'+(first.cx-226)+' '+(first.cy+65),fill:'none',stroke:'#f3e1b4','stroke-width':5,'marker-end':'url(#short)'},$('shafts'));
+    text($('labels'),lower.cx-234,(lower.cy+first.cy)/2+62,'СТАРТОВЫЙ ПОДЪЁМ',{'text-anchor':'end',fill:'#f6e8c8','font-size':9,'font-weight':800});
+  }
+  for(let i=1;i<F.length-1;i++){
+    const a=F[i],b=F[i+1],x=800+242,y=(a.cy+b.cy)/2+55;
+    el('path',{d:'M'+x+' '+(y+18)+' L'+x+' '+(y-18),fill:'none',stroke:'#f1a45f','stroke-width':4,'marker-end':'url(#unlock)'},$('shafts'));
+    el('circle',{cx:x+24,cy:y,r:13,fill:'#3a231f',stroke:'#f1a45f','stroke-width':1.8},$('shafts'));
+    text($('shafts'),x+24,y+4,'B',{'text-anchor':'middle',fill:'#ffe0c3','font-size':10,'font-weight':900});
+    text($('shafts'),x+44,y+3,'БОСС → ЭТАЖ '+(i+1),{fill:'#f2bd83','font-size':8.5,'font-weight':800});
+  }
+}
+
+function drawRoomShape(g,room,pos,w,h,edge,fs,cls){
+  const kind=room.kind||'room';
+  const st=KIND_STYLE[kind]||{};
+  const fill=st.fill||'#1d292e';
+  const stroke=st.stroke||edge;
+  el('polygon',{points:roomShape(pos.x,pos.y,w,h),fill:fill,stroke:stroke,'stroke-width':(kind==='boss')?2.3:1.8,opacity:.98},g);
+  text(g,pos.x,pos.y+3,room.name,{'text-anchor':'middle',class:cls||'',fill:kind==='boss'?'#ffe0c5':'#f0eee5','font-size':fs});
+  if(kind==='lantern')lantern(g,pos.x-27,pos.y-12);
+  if(kind==='dead'||kind==='secret-dead')deadmark(g,pos.x,pos.y);
+  if(kind==='secret'||kind==='secret-dead'){el('circle',{cx:pos.x-31,cy:pos.y-11,r:7,fill:'#2d1f35',stroke:'#e3c1f5','stroke-width':1.2},g);text(g,pos.x-31,pos.y-8,'✦',{'text-anchor':'middle',fill:'#f0d8ff','font-size':8,'font-weight':900})}
+  if(kind==='shortcut'){el('circle',{cx:pos.x+31,cy:pos.y-11,r:8,fill:'#1e3021',stroke:'#a9d38f','stroke-width':1.3},g);text(g,pos.x+31,pos.y-8,'↩',{'text-anchor':'middle',fill:'#d7efc7','font-size':8,'font-weight':900})}
+  if(kind==='boss'){el('circle',{cx:pos.x+31,cy:pos.y-11,r:8,fill:'#281b19',stroke:'#f3a164','stroke-width':1.3},g);text(g,pos.x+31,pos.y-8,'B',{'text-anchor':'middle',fill:'#ffd4ad','font-size':8,'font-weight':900})}
+}
+
+function drawFloors(){
+  for(const f of state.floors){
+    const g=el('g',{class:'floor','data-floor':f.id,'data-stage':f.stage,tabindex:0,role:'button','aria-label':f.title+': выбрать уровень'},$('deck-shells'));
+    el('path',{d:'M'+(f.cx-220)+' '+(f.cy+52)+' L'+f.cx+' '+(f.cy+135)+' L'+f.cx+' '+(f.cy+153)+' L'+(f.cx-220)+' '+(f.cy+70)+'Z',fill:'#202b31',stroke:'#182126'},g);
+    el('path',{d:'M'+(f.cx+220)+' '+(f.cy+52)+' L'+f.cx+' '+(f.cy+135)+' L'+f.cx+' '+(f.cy+153)+' L'+(f.cx+220)+' '+(f.cy+70)+'Z',fill:'#263239',stroke:'#182126'},g);
+    el('path',{d:'M'+f.cx+' '+(f.cy-35)+' L'+(f.cx+220)+' '+(f.cy+52)+' L'+f.cx+' '+(f.cy+135)+' L'+(f.cx-220)+' '+(f.cy+52)+'Z',class:'shell-top',fill:f.color,stroke:f.edge,'stroke-width':2.3,opacity:.42},g);
+    text(g,f.cx,f.cy-17,f.title,{'text-anchor':'middle',fill:'#fff0d8','font-size':13,'font-weight':850,'letter-spacing':'.8'});
+    text(g,f.cx+220,f.cy+88,f.stageName,{'text-anchor':'end',fill:f.edge,'font-size':8.5,'font-weight':750,'letter-spacing':'.4'});
+
+    const pos={},pts=f.rooms.map(r=>xy(f.cx,f.cy,r.c,r.r));
+    f.rooms.forEach((r,i)=>{pos[r.id]=pts[i]});
+    for(const e of f.edges){
+      const a=pos[e[0]],b=pos[e[1]];if(!a||!b)continue;
+      el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,fill:'none',stroke:'#f2ebdb','stroke-width':5,'stroke-linecap':'round',opacity:.82},$('corridors'));
+    }
+    const rg=el('g',{class:'floor-rooms','data-parent':f.id},$('rooms'));
+    f.rooms.forEach(r=>{
+      const p=pos[r.id];
+      const node=el('g',{class:'room','data-id':r.id,'data-floor':f.id,'data-stage':f.stage,'data-types':roomTypes(r.kind)},rg);
+      drawRoomShape(node,r,p,82,40,f.edge,9.5,'roomtext');
+      attachRoomEvents(node,r,{type:'floor',floor:f});
+    });
+
+    const transport=el('g',{class:'transport-icons','data-floor':f.id},$('icons'));
+    el('rect',{x:f.cx-216,y:f.cy+48,width:22,height:22,rx:3,fill:'#152025',stroke:'#ecede2','stroke-width':2},transport);
+    text(transport,f.cx-205,f.cy+63,'L',{'text-anchor':'middle',fill:'#f2f0e6','font-size':12,'font-weight':900});
+    el('circle',{cx:f.cx+205,cy:f.cy+59,r:12,fill:'#152025',stroke:'#eacb86','stroke-width':2},transport);
+    text(transport,f.cx+205,f.cy+63,'↕',{'text-anchor':'middle',fill:'#f4d99c','font-size':13,'font-weight':900});
+    lantern(transport,f.cx-158,f.cy-9);
+    text(transport,f.cx-143,f.cy-6,'ВОЗРОЖДЕНИЕ',{'text-anchor':'start',fill:'#ffe0a0','font-size':8.5,'font-weight':850,'letter-spacing':'.2'});
+    if(f.stage===1&&f.id===state.floors[0].id)text(transport,f.cx-158,f.cy+9,'ТОЧКА СТАРТА',{'text-anchor':'start',fill:'#d9c799','font-size':8});
+  }
+}
+
+function drawWings(){
+  for(const w of state.wings){
+    const cx=w.cx,cy=w.cy;
+    const vg=el('g',{'data-stage':w.stage,'data-wing':w.id},$('voids'));
+    el('path',{d:'M'+(cx-132)+' '+(cy-34)+' L'+(cx-34)+' '+(cy-82)+' L'+(cx+126)+' '+(cy-26)+' L'+(cx+103)+' '+(cy+66)+' L'+(cx-28)+' '+(cy+89)+' L'+(cx-136)+' '+(cy+34)+'Z',fill:'#0a1116',stroke:w.edge,'stroke-width':1.5,'stroke-dasharray':'6 5',opacity:.88},vg);
+
+    const g=el('g',{class:'wing','data-stage':w.stage,'data-wing':w.id,tabindex:0,role:'button','aria-label':w.title},$('wings'));
+    text(g,cx,cy-94,w.title,{'text-anchor':'middle',fill:w.edge,'font-size':9.5,'font-weight':850,'letter-spacing':'.5'});
+
+    const pos={},ps=w.rooms.map(r=>wingXY(w,r.c,r.r));
+    w.rooms.forEach((r,i)=>{pos[r.id]=ps[i]});
+
+    for(const e of w.edges){
+      const a=pos[e[0]],b=pos[e[1]];if(!a||!b)continue;
+      const sc=w.shortcuts.some(s=>(s[0]===e[0]&&s[1]===e[1])||(s[0]===e[1]&&s[1]===e[0]));
+      el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,fill:'none',stroke:sc?'#a9d38f':'#d8c8ed','stroke-width':sc?5:4,'stroke-linecap':'round','marker-end':sc?'url(#short)':'none',opacity:.9},$('corridors'));
+    }
+
+    const main=state.floors.filter(f=>f.stage===w.stage)[0]||state.floors[0];
+    const first=w.rooms[0],last=w.rooms[w.rooms.length-1];
+    if(main&&first&&last){
+      const start=pos[first.id],finish=pos[last.id];
+      let entry,back;
+      if(w.shape==='east'){entry={x:main.cx+187,y:main.cy+30};back={x:main.cx+170,y:main.cy+98}}
+      else{entry={x:main.cx-187,y:main.cy+30};back={x:main.cx-170,y:main.cy+98}}
+      el('path',{d:'M'+entry.x+' '+entry.y+' L'+start.x+' '+start.y,fill:'none',stroke:'#d8c8ed','stroke-width':4},$('corridors'));
+      el('path',{d:'M'+finish.x+' '+finish.y+' L'+back.x+' '+back.y,fill:'none',stroke:'#a9d38f','stroke-width':5,'marker-end':'url(#short)'},$('corridors'));
+    }
+
+    w.rooms.forEach(r=>{
+      const p=pos[r.id];
+      const node=el('g',{class:'wing-room','data-id':r.id,'data-wing':w.id,'data-stage':w.stage,'data-types':roomTypes(r.kind)},$('rooms'));
+      drawRoomShape(node,r,p,68,34,w.edge,8.5,'');
+      attachRoomEvents(node,r,{type:'wing',wing:w});
+    });
+
+    for(let i=0;i<3;i++){const tx=cx-18+i*17,ty=cy-4+(i%2)*20;el('path',{d:'M'+tx+' '+(ty+13)+' l8 -15 l9 15Z',fill:'#414853',stroke:'#737b88','stroke-width':.8},g)}
+    text(g,cx+4,cy+62,'ОБРЫВ / МОСТ',{'text-anchor':'middle',fill:'#dfd1f3','font-size':8,'font-weight':800});
+  }
+}
+
+function drawFinal(){
+  const finalG=el('g',{class:'final-zone','data-stage':'final'},$('wings'));
+  el('path',{d:'M1005 397 C1140 367 1250 363 1382 350',fill:'none',stroke:'#f1a45f','stroke-width':5,'marker-end':'url(#unlock)'},finalG);
+  text(finalG,1200,345,'ПОСЛЕ БОССА 4-ГО ЭТАЖА',{'text-anchor':'middle',fill:'#ffc08a','font-size':10,'font-weight':850});
+  el('path',{d:'M1400 286 L1600 286 L1655 335 L1600 385 L1400 385 L1360 335Z',fill:'#241b22',stroke:'#e5a276','stroke-width':2.2},finalG);
+  text(finalG,1505,316,'ФИНАЛЬНАЯ',{'text-anchor':'middle',fill:'#f2d7bf','font-size':11,'font-weight':800});
+  text(finalG,1505,340,'АРЕНА · БОСС',{'text-anchor':'middle',fill:'#ffe3c7','font-size':13,'font-weight':900});
+  text(finalG,1505,365,'ВНЕ ЭТАЖА 4',{'text-anchor':'middle',fill:'#bf9c87','font-size':9,'font-weight':800});
+  el('path',{d:'M1655 335 H1701',fill:'none',stroke:'#e8c77f','stroke-width':4,'marker-end':'url(#unlock)'},finalG);
+  el('rect',{x:1705,y:302,width:145,height:66,rx:5,fill:'#253126',stroke:'#a9d38f','stroke-width':1.8},finalG);
+  text(finalG,1777,329,'ПОБЕДА',{'text-anchor':'middle',fill:'#d8edc9','font-size':11,'font-weight':850});
+  text(finalG,1777,350,'→ NEW GAME',{'text-anchor':'middle',fill:'#eff8e8','font-size':13,'font-weight':900});
+}
+
+/* ================= ВЫДЕЛЕНИЕ / ПАНЕЛЬ ================= */
+
+;
+
+/* --- tools/level-editor/js/selection.js --- */
+function restoreSelection(){
+  document.querySelectorAll('.selected').forEach(n=>n.classList.remove('selected'));
+  if(!selection)return;
+  let n=null;
+  if(selection.type==='floor')n=document.querySelector('.floor[data-floor="'+selection.floorId+'"]');
+  else if(selection.type==='room')n=document.querySelector('.room[data-floor="'+selection.floorId+'"][data-id="'+selection.roomId+'"]');
+  else if(selection.type==='wing-room')n=document.querySelector('.wing-room[data-wing="'+selection.wingId+'"][data-id="'+selection.roomId+'"]');
+  if(n)n.classList.add('selected');
+}
+
+function updateDetail(f){
+  $('detail-title').textContent=f.title;
+  $('detail-stage').textContent=f.stageName;
+  const list=f.rooms.map(r=>{
+    const tag=r.kind==='secret-dead'?' [СЕКРЕТ · ТУПИК]':r.kind==='boss'?' [БОСС]':r.kind==='lantern'?' [ФОНАРЬ]':r.kind==='shortcut'?' [ШОРТКАТ]':'';
+    return '<div class="editor-detail-room" data-detail-floor="'+esc(f.id)+'" data-detail-room="'+esc(r.id)+'"><b '+H+'>'+esc(r.name)+esc(tag)+'</b><br>⚔ '+esc(r.enemies)+'<br>◆ '+esc(r.items)+'</div>';
+  }).join('');
+  $('detail-copy').innerHTML='<b '+H+'>Маршрут:</b><br>'+esc(f.description)+'<br><br><b '+H+'>Комнаты (нажмите для подробностей):</b><br>'+list+'<br><b '+H+'>Связи:</b><br>Лифт и верёвочная лестница стоят в противоположных углах, двусторонние между открытыми уровнями.';
+  $('detail-copy').scrollTop=0;
+}
+
+function roomCard(title,sub,kindText,enemies,items,back){
+  $('detail-title').textContent=title;
+  $('detail-stage').textContent=sub;
+  $('detail-copy').innerHTML='<b '+H+'>Тип:</b> '+esc(kindText)+'<br><br><b '+H+'>⚔ Враги (спавн):</b><br>'+esc(enemies)+'<br><br><b '+H+'>◆ Предметы:</b><br>'+esc(items)+'<br><br>'+back;
+  $('detail-copy').scrollTop=0;
+}
+
+function selectFloor(id){
+  const f=state.floors.filter(x=>x.id===id)[0];if(!f)return;
+  selection={type:'floor',floorId:id};
+  render();
+  updateDetail(f);
+  if(editMode){openDrawer();buildFloorEditor(f);}
+}
+
+function selectRoom(floorId,roomId){
+  const f=state.floors.filter(x=>x.id===floorId)[0];if(!f)return;
+  const room=f.rooms.filter(x=>x.id===roomId)[0];if(!room)return;
+  selection={type:'room',floorId:floorId,roomId:roomId};
+  render();
+  roomCard(room.name,f.title+' · '+f.stageName,kindNames[room.kind]||'обычная комната',room.enemies,room.items,
+    '<a href="#" class="editor-floor-link" data-detail-floor="'+esc(f.id)+'">← ко всему этажу</a>');
+  if(editMode){openDrawer();buildRoomEditor(room,{type:'floor',floor:f});}
+}
+
+function selectWingRoom(wingId,roomId){
+  const w=state.wings.filter(x=>x.id===wingId)[0];if(!w)return;
+  const room=w.rooms.filter(x=>x.id===roomId)[0];if(!room)return;
+  selection={type:'wing-room',wingId:wingId,roomId:roomId};
+  render();
+  const f=state.floors.filter(x=>x.stage===w.stage)[0]||state.floors[0];
+  roomCard(room.name,w.title,kindNames[room.kind]||'внешняя комната',room.enemies,room.items,
+    '<a href="#" class="editor-floor-link" data-detail-floor="'+esc(f.id)+'">← к этажу</a>');
+  if(editMode){openDrawer();buildRoomEditor(room,{type:'wing',wing:w});}
+}
+
+
+;
+
+/* --- tools/level-editor/js/filters.js --- */
+/* ================= ФИЛЬТРЫ ================= */
+function stageAllows(stage){
+  if(activeStage==='all')return true;
+  if(activeStage==='final')return stage==='final'||Number(stage)<=4;
+  return Number(stage)<=Number(activeStage);
+}
+function applyFilters(){
+  document.querySelectorAll('.floor,.wing,.final-zone,#voids > g').forEach(node=>{
+    node.classList.toggle('dim',!stageAllows(node.dataset.stage));
+  });
+  document.querySelectorAll('.room,.wing-room').forEach(node=>{
+    const types=(node.dataset.types||'').split(/\s+/).filter(Boolean);
+    const kindAllows=activeKind==='all'||types.indexOf(activeKind)>=0;
+    node.classList.toggle('kind-dim',!stageAllows(node.dataset.stage)||!kindAllows);
+  });
+  let count;
+  if(activeKind==='all'){count=document.querySelectorAll('.room:not(.kind-dim),.wing-room:not(.kind-dim)').length}
+  else{count=document.querySelectorAll('.room[data-types~="'+activeKind+'"]:not(.kind-dim),.wing-room[data-types~="'+activeKind+'"]:not(.kind-dim)').length}
+  const kb=state.kindButtons.filter(b=>b.key===activeKind)[0];
+  $('kind-summary').textContent=activeKind==='all'?('Показаны все комнаты · '+count):((kb?kb.label:activeKind)+' · '+count+' комнат');
+}
+
+/* ================= КНОПКИ ТУЛБАРА ================= */
+function renderStageButtons(){
+  const host=$('stage-buttons');host.innerHTML='';
+  state.stageButtons.forEach(b=>{
+    const btn=document.createElement('button');
+    btn.dataset.stage=b.key;btn.textContent=b.label;
+    btn.setAttribute('aria-pressed',String(activeStage===b.key));
+    btn.addEventListener('click',()=>onStageClick(b.key));
+    host.appendChild(btn);
+  });
+}
+function renderKindButtons(){
+  const host=$('kind-buttons');host.innerHTML='';
+  state.kindButtons.forEach(b=>{
+    const btn=document.createElement('button');
+    btn.dataset.kind=b.key;btn.textContent=b.label;
+    btn.setAttribute('aria-pressed',String(activeKind===b.key));
+    btn.addEventListener('click',()=>{activeKind=b.key;renderKindButtons();applyFilters();});
+    host.appendChild(btn);
+  });
+}
+function onStageClick(key){
+  activeStage=key;
+  renderStageButtons();
+  applyFilters();
+  if(key==='final'){selectFloor(state.floors[state.floors.length-1].id);}
+  else if(key==='all'){selectFloor(state.floors[0].id);}
+  else{
+    const st=Number(key);
+    const cand=state.floors.filter(f=>f.stage<=st);
+    const last=cand[cand.length-1]||state.floors[0];
+    selectFloor(last.id);
+  }
+}
+
+/* ================= ПЕРЕТАСКИВАНИЕ ================= */
+
+;
+
+/* --- tools/level-editor/js/drag.js --- */
+function toUser(e){
+  const ctm=svg.getScreenCTM();
+  if(!ctm)return{x:e.clientX,y:e.clientY};
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(ctm.inverse());
+  return{x:p.x,y:p.y};
+}
+function attachRoomEvents(g,room,ctx){
+  g.addEventListener('click',e=>{
+    if(justDragged){justDragged=false;return;}
+    e.stopPropagation();
+    if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);
+    else selectWingRoom(ctx.wing.id,room.id);
+  });
+  if(!editMode)return;
+  let dragging=false,startPt=null,startC=0,startR=0,moved=false;
+  g.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    e.stopPropagation();e.preventDefault();
+    const p=toUser(e);
+    startPt=p;startC=room.c;startR=room.r;dragging=true;moved=false;
+    try{g.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  g.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    const p=toUser(e);
+    const dx=p.x-startPt.x,dy=p.y-startPt.y;
+    if(Math.abs(dx)>3||Math.abs(dy)>3)moved=true;
+    g.setAttribute('transform','translate('+dx+' '+dy+')');
+  });
+  const finish=e=>{
+    if(!dragging)return;
+    dragging=false;
+    try{g.releasePointerCapture(e.pointerId)}catch(err){}
+    if(!moved){g.removeAttribute('transform');return;}
+    justDragged=true;
+    setTimeout(()=>{justDragged=false;},350);
+    const p=toUser(e);
+    const dx=p.x-startPt.x,dy=p.y-startPt.y;
+    const sx=ctx.type==='floor'?60:46, sy=ctx.type==='floor'?25:21;
+    const dc=(dx/sx+dy/sy)/2, dr=(dy/sy-dx/sx)/2;
+    room.c=Math.round((startC+dc)*4)/4;
+    room.r=Math.round((startR+dr)*4)/4;
+    if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);
+    else selectWingRoom(ctx.wing.id,room.id);
+  };
+  g.addEventListener('pointerup',finish);
+  g.addEventListener('pointercancel',()=>{dragging=false;g.removeAttribute('transform')});
+}
+
+/* ================= ПАНЕЛЬ РЕДАКТОРА ================= */
+
+;
+
+/* --- tools/level-editor/js/drawer.js --- */
+function openDrawer(){$('editor').classList.add('open');$('editor').setAttribute('aria-hidden','false');}
+function closeDrawer(){$('editor').classList.remove('open');$('editor').setAttribute('aria-hidden','true');}
+
+function field(labelText,node){
+  const w=document.createElement('label');w.className='ed-f';
+  const s=document.createElement('span');s.textContent=labelText;
+  w.appendChild(s);w.appendChild(node);return w;
+}
+function inputText(value,onInput){
+  const i=document.createElement('input');i.type='text';i.value=value==null?'':value;
+  i.addEventListener('input',()=>onInput(i.value));return i;
+}
+function inputArea(value,onInput){
+  const t=document.createElement('textarea');t.value=value==null?'':value;
+  t.addEventListener('input',()=>onInput(t.value));return t;
+}
+function inputNumber(value,onInput){
+  const i=document.createElement('input');i.type='number';i.step='0.5';i.value=value;
+  i.addEventListener('change',()=>{const v=parseFloat(i.value);if(!isNaN(v))onInput(v);});
+  return i;
+}
+function btn(label,cls,onClick){
+  const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;
+  b.addEventListener('click',onClick);return b;
+}
+
+function renderEditorLists(){
+  [['ed-stage-list',state.stageButtons],['ed-kind-list',state.kindButtons]].forEach(pair=>{
+    const host=$(pair[0]);host.innerHTML='';
+    const arr=pair[1];
+    arr.forEach((b,i)=>{
+      const row=document.createElement('div');row.className='ed-row';
+      const inp=document.createElement('input');inp.type='text';inp.value=b.label;
+      inp.addEventListener('input',()=>{
+        b.label=inp.value;
+        if(arr===state.stageButtons)renderStageButtons();else renderKindButtons();
+      });
+      const up=btn('▲','',()=>{if(i>0){const t=arr[i-1];arr[i-1]=arr[i];arr[i]=t;renderEditorLists();if(arr===state.stageButtons)renderStageButtons();else renderKindButtons();}});
+      const dn=btn('▼','',()=>{if(i<arr.length-1){const t=arr[i+1];arr[i+1]=arr[i];arr[i]=t;renderEditorLists();if(arr===state.stageButtons)renderStageButtons();else renderKindButtons();}});
+      up.title='Переместить выше';dn.title='Переместить ниже';
+      row.appendChild(inp);row.appendChild(up);row.appendChild(dn);
+      host.appendChild(row);
+    });
+  });
+}
+
+function buildFloorEditor(f){
+  const host=$('ed-object');host.innerHTML='';
+  const t=document.createElement('div');t.className='ed-title';t.textContent=f.title;host.appendChild(t);
+
+  host.appendChild(field('Название этажа',inputText(f.title,v=>{
+    f.title=v;t.textContent=v;render();
+  })));
+  host.appendChild(field('Подпись этапа',inputText(f.stageName,v=>{f.stageName=v;render();})));
+  host.appendChild(field('Описание маршрута',inputArea(f.description,v=>{f.description=v;})));
+
+  const stageSel=document.createElement('select');
+  [1,2,3,4].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent='Этап '+n;stageSel.appendChild(o)});
+  stageSel.value=f.stage;
+  stageSel.addEventListener('change',()=>{f.stage=Number(stageSel.value);render();});
+  host.appendChild(field('Этап',stageSel));
+
+  const bts=document.createElement('div');bts.className='ed-btns';
+  bts.appendChild(btn('＋ Добавить комнату','good',()=>addRoom(f)));
+  host.appendChild(bts);
+
+  const info=document.createElement('p');info.className='ed-hint';
+  info.textContent='Комнат: '+f.rooms.length+' · связей: '+f.edges.length+'. Кликните по комнате, чтобы изменить её свойства, или перетащите её мышью.';
+  host.appendChild(info);
+}
+
+function buildRoomEditor(room,ctx){
+  const host=$('ed-object');host.innerHTML='';
+  const t=document.createElement('div');t.className='ed-title';t.textContent=room.name||'Комната';host.appendChild(t);
+
+  host.appendChild(field('Название',inputText(room.name,v=>{room.name=v;t.textContent=v||'Комната';render();})));
+  host.appendChild(field('⚔ Враги',inputArea(room.enemies,v=>{room.enemies=v;})));
+  host.appendChild(field('◆ Предметы',inputArea(room.items,v=>{room.items=v;})));
+
+  const kindSel=document.createElement('select');
+  KINDS.forEach(k=>{const o=document.createElement('option');o.value=k[0];o.textContent=k[1];kindSel.appendChild(o)});
+  kindSel.value=room.kind||'room';
+  kindSel.addEventListener('change',()=>{room.kind=kindSel.value;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);});
+  host.appendChild(field('Тип комнаты',kindSel));
+
+  const posWrap=document.createElement('div');posWrap.className='ed-two';
+  posWrap.appendChild(field('Колонка (c)',inputNumber(room.c,v=>{room.c=v;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);})));
+  posWrap.appendChild(field('Ряд (r)',inputNumber(room.r,v=>{room.r=v;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);})));
+  host.appendChild(posWrap);
+
+  if(ctx.type==='floor'){
+    const fs=document.createElement('select');
+    state.floors.forEach(f=>{const o=document.createElement('option');o.value=f.id;o.textContent=f.title;fs.appendChild(o)});
+    fs.value=ctx.floor.id;
+    fs.addEventListener('change',()=>{
+      const from=ctx.floor;
+      const to=state.floors.filter(x=>x.id===fs.value)[0];
+      if(!to||to===from)return;
+      from.rooms=from.rooms.filter(x=>x!==room);
+      from.edges=from.edges.filter(e=>e[0]!==room.id&&e[1]!==room.id);
+      to.rooms.push(room);
+      selectRoom(to.id,room.id);
+      toast('Комната перенесена на «'+to.title+'»');
+    });
+    host.appendChild(field('Этаж размещения',fs));
+  }
+
+  /* связи */
+  const list=ctx.type==='floor'?ctx.floor.edges:ctx.wing.edges;
+  const roomSet=ctx.type==='floor'?ctx.floor.rooms:ctx.wing.rooms;
+  const h=document.createElement('div');h.className='ed-f';const sp=document.createElement('span');sp.textContent='Связи';h.appendChild(sp);
+  const chips=document.createElement('div');chips.className='chips';
+  const mine=list.filter(e=>e[0]===room.id||e[1]===room.id);
+  if(!mine.length){const e=document.createElement('span');e.className='ed-hint';e.textContent='Связей нет';chips.appendChild(e);}
+  mine.forEach(e=>{
+    const otherId=e[0]===room.id?e[1]:e[0];
+    const other=roomSet.filter(x=>x.id===otherId)[0];
+    const chip=document.createElement('span');chip.className='chip';
+    const b=document.createElement('b');b.textContent=other?other.name:'?';chip.appendChild(b);
+    const x=document.createElement('i');x.textContent='×';x.title='Удалить связь';
+    x.addEventListener('click',()=>{
+      const idx=list.indexOf(e);if(idx>=0)list.splice(idx,1);
+      if(ctx.type==='wing'){const si=ctx.wing.shortcuts.indexOf(e);if(si>=0)ctx.wing.shortcuts.splice(si,1);}
+      if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);
+    });
+    chip.appendChild(x);chips.appendChild(chip);
+  });
+  h.appendChild(chips);
+  host.appendChild(h);
+
+  const addSel=document.createElement('select');
+  const empty=document.createElement('option');empty.value='';empty.textContent='＋ добавить связь…';addSel.appendChild(empty);
+  roomSet.forEach(o=>{
+    if(o.id===room.id)return;
+    const connected=list.some(e=>(e[0]===room.id&&e[1]===o.id)||(e[1]===room.id&&e[0]===o.id));
+    if(connected)return;
+    const op=document.createElement('option');op.value=o.id;op.textContent=o.name;addSel.appendChild(op);
+  });
+  addSel.addEventListener('change',()=>{
+    if(!addSel.value)return;
+    list.push([room.id,addSel.value]);
+    if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);
+  });
+  host.appendChild(addSel);
+
+  const bts=document.createElement('div');bts.className='ed-btns';
+  bts.appendChild(btn('＋ Дублировать','',()=>{
+    const copy={id:newRoomId(),name:room.name+' (копия)',c:room.c+1,r:room.r,kind:room.kind,enemies:room.enemies,items:room.items};
+    roomSet.push(copy);
+    list.push([room.id,copy.id]);
+    if(ctx.type==='floor')selectRoom(ctx.floor.id,copy.id);else selectWingRoom(ctx.wing.id,copy.id);
+  }));
+  bts.appendChild(btn('🗑 Удалить комнату','danger',()=>{
+    if(!confirm('Удалить комнату «'+room.name+'»?'))return;
+    const i=roomSet.indexOf(room);if(i>=0)roomSet.splice(i,1);
+    for(let k=list.length-1;k>=0;k--){if(list[k][0]===room.id||list[k][1]===room.id)list.splice(k,1);}
+    if(ctx.type==='wing'){for(let k=ctx.wing.shortcuts.length-1;k>=0;k--){const s=ctx.wing.shortcuts[k];if(s[0]===room.id||s[1]===room.id)ctx.wing.shortcuts.splice(k,1);}}
+    if(ctx.type==='floor')selectFloor(ctx.floor.id);else selectFloor((state.floors.filter(f=>f.stage===ctx.wing.stage)[0]||state.floors[0]).id);
+    toast('Комната удалена');
+  }));
+  host.appendChild(bts);
+}
+
+function renderObjectEditor(){
+  if(!selection){$('ed-object').innerHTML='<p class="ed-hint">Кликните по комнате или этажу на схеме.</p>';return;}
+  if(selection.type==='floor'){
+    const f=state.floors.filter(x=>x.id===selection.floorId)[0];if(f)buildFloorEditor(f);
+  }else if(selection.type==='room'){
+    const f=state.floors.filter(x=>x.id===selection.floorId)[0];if(!f)return;
+    const r=f.rooms.filter(x=>x.id===selection.roomId)[0];if(r)buildRoomEditor(r,{type:'floor',floor:f});
+  }else if(selection.type==='wing-room'){
+    const w=state.wings.filter(x=>x.id===selection.wingId)[0];if(!w)return;
+    const r=w.rooms.filter(x=>x.id===selection.roomId)[0];if(r)buildRoomEditor(r,{type:'wing',wing:w});
+  }
+}
+
+function addRoom(f){
+  const used={};f.rooms.forEach(r=>{used[r.c+','+r.r]=true});
+  let c=0,r=3;
+  outer:for(let rr=0;rr<6;rr++){for(let cc=0;cc<6;cc++){if(!used[cc+','+rr]){c=cc;r=rr;break outer;}}}
+  const room={id:newRoomId(),name:'Новая комната',c:c,r:r,kind:'room',enemies:'—',items:'—'};
+  f.rooms.push(room);
+  selectRoom(f.id,room.id);
+  toast('Комната добавлена на «'+f.title+'»');
+}
+
+/* ================= СОХРАНЕНИЕ ================= */
+
+;
+
+/* --- tools/level-editor/js/storage.js --- */
+function toast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1900);
+}
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+    lastSavedStateJSON=JSON.stringify(state);
+    $('save-state').textContent='Сохранено в браузере · '+new Date().toLocaleTimeString();
+    postToGame('BB_MAP_EDITOR_SAVE',{map:cloneEditorState(state)});
+    toast('Сохранено');
+  }catch(e){
+    $('save-state').textContent='Хранилище недоступно — используйте экспорт JSON';
+    toast('Не удалось сохранить в браузере');
+  }
+}
+function loadState(){
+  try{
+    const s=localStorage.getItem(STORAGE_KEY);
+    if(!s)return false;
+    const o=JSON.parse(s);
+    if(!o||!o.floors||!o.stageButtons)return false;
+    state=o;
+    $('save-state').textContent='Загружено сохранение из браузера';
+    return true;
+  }catch(e){return false;}
+}
+function exportJSON(){
+  try{
+    const blob=new Blob([JSON.stringify(state,null,1)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='bloodborne-map.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    toast('Файл выгружен');
+  }catch(e){toast('Экспорт недоступен')}
+}
+
+/* ================================================================= */
+/* ================= НОВЫЕ ФУНКЦИИ: 3D, ВАЛИДАЦИЯ, MANUS ========= */
+/* ================================================================= */
+
+// 1. ГЕНЕРАЦИЯ ДАННЫХ ДЛЯ THREE.JS
+
+;
+
+/* --- tools/level-editor/js/game-data.js --- */
+function generateThreeJSData() {
+  const rooms3D = [];
+  let floorIndex = 0;
+  
+  // Собираем все комнаты из основных этажей
+  state.floors.forEach(f => {
+    f.rooms.forEach(r => {
+      // Преобразуем сетку c/r в 3D координаты. 
+      // Y растет вверх с каждым этажом.
+      const x = r.c * 15;
+      const z = r.r * 15;
+      const y = floorIndex * 12; 
+      
+      rooms3D.push({
+        id: r.id,
+        name: r.name,
+        type: r.kind === 'secret-dead' ? 'secret' : (r.kind || 'room'),
+        position: { x: x, y: y, z: z },
+        size: { w: 12, h: 8, d: 12 },
+        hasLantern: r.kind === 'lantern',
+        floorName: f.title,
+        connections: []
+      });
+    });
+    floorIndex++;
+  });
+
+  // Собираем комнаты из крыльев (привязываем к соответствующему этажу по stage)
+  state.wings.forEach(w => {
+    const baseFloor = state.floors.find(f => f.stage === w.stage) || state.floors[0];
+    const fIndex = state.floors.indexOf(baseFloor);
+    const y = fIndex >= 0 ? fIndex * 12 : 0;
+
+    w.rooms.forEach(r => {
+      const x = r.c * 15 + (w.shape === 'east' ? 40 : -40); // Сдвиг крыльев в стороны
+      const z = r.r * 15;
+      
+      rooms3D.push({
+        id: r.id,
+        name: r.name,
+        type: r.kind === 'secret-dead' ? 'secret' : (r.kind || 'room'),
+        position: { x: x, y: y, z: z },
+        size: { w: 10, h: 8, d: 10 },
+        hasLantern: r.kind === 'lantern',
+        floorName: w.title,
+        connections: []
+      });
+    });
+  });
+
+  // Создаем словарь для быстрого поиска
+  const roomMap = {};
+  rooms3D.forEach(r => roomMap[r.id] = r);
+
+  // Заполняем связи (edges)
+  state.floors.forEach(f => {
+    f.edges.forEach(edge => {
+      const r1 = roomMap[edge[0]];
+      const r2 = roomMap[edge[1]];
+      if (r1 && r2) {
+        const isShortcut = f.id.includes('wing') || (r1.type === 'shortcut' || r2.type === 'shortcut');
+        r1.connections.push({ target: r2.id, type: 'normal', isShortcut: isShortcut });
+        r2.connections.push({ target: r1.id, type: 'normal', isShortcut: isShortcut });
+      }
+    });
+    // Отдельно проверяем шорткаты в крыльях
+    const wing = state.wings.find(w => w.id === f.id); // на случай если wing затесался в floors (нет, но для безопасности)
+  });
+  
+  state.wings.forEach(w => {
+    w.edges.forEach(edge => {
+      const r1 = roomMap[edge[0]];
+      const r2 = roomMap[edge[1]];
+      if (r1 && r2) {
+        const isShortcut = w.shortcuts.some(s => (s[0]===edge[0] && s[1]===edge[1]) || (s[1]===edge[0] && s[0]===edge[1]));
+        r1.connections.push({ target: r2.id, type: isShortcut ? 'shortcut' : 'normal', isShortcut: isShortcut });
+        r2.connections.push({ target: r1.id, type: isShortcut ? 'shortcut' : 'normal', isShortcut: isShortcut });
+      }
+    });
+  });
+
+  // Связи между этажами (лифты/веревки - упрощенно соединяем комнаты с одинаковыми c,r на соседних этажах)
+  for (let i = 0; i < state.floors.length - 1; i++) {
+    const currentFloor = state.floors[i];
+    const nextFloor = state.floors[i+1];
+    
+    // Находим комнаты лифта и веревки (обычно они на позициях c=1, r=2 и c=2, r=2)
+    const currentLift = currentFloor.rooms.find(r => r.kind === 'lift');
+    const nextLift = nextFloor.rooms.find(r => r.kind === 'lift');
+    if (currentLift && nextLift) {
+      const r1 = roomMap[currentLift.id];
+      const r2 = roomMap[nextLift.id];
+      if (r1 && r2) {
+        r1.connections.push({ target: r2.id, type: 'lift', isShortcut: false });
+        r2.connections.push({ target: r1.id, type: 'lift', isShortcut: false });
+      }
+    }
+  }
+
+  return { version: "1.0", exportedAt: new Date().toISOString(), rooms: rooms3D };
+}
+
+// 2. ВАЛИДАТОР КАРТЫ
+
+;
+
+/* --- tools/level-editor/js/validation.js --- */
+function validateMap() {
+  const errors = [];
+  const warnings = [];
+  const allRooms = [];
+  const allEdges = [];
+
+  state.floors.forEach(f => {
+    f.rooms.forEach(r => allRooms.push({ ...r, floorName: f.title }));
+    f.edges.forEach(e => allEdges.push(e));
+  });
+  state.wings.forEach(w => {
+    w.rooms.forEach(r => allRooms.push({ ...r, floorName: w.title }));
+    w.edges.forEach(e => allEdges.push(e));
+  });
+
+  // Проверка 1: Изолированные комнаты (кроме стартовой)
+  allRooms.forEach(room => {
+    if (room.kind === 'start') return;
+    const hasConnection = allEdges.some(e => e[0] === room.id || e[1] === room.id);
+    if (!hasConnection) {
+      errors.push(`❌ Комната "${room.name}" (${room.floorName}) не имеет ни одной связи!`);
+    }
+  });
+
+  // Проверка 2: "Висячие" связи (ссылаются на несуществующую комнату)
+  const roomIds = new Set(allRooms.map(r => r.id));
+  allEdges.forEach(e => {
+    if (!roomIds.has(e[0])) errors.push(`❌ Связь ссылается на несуществующую комнату: ${e[0]}`);
+    if (!roomIds.has(e[1])) errors.push(`❌ Связь ссылается на несуществующую комнату: ${e[1]}`);
+  });
+
+  // Проверка 3: Секреты без пути
+  allRooms.forEach(room => {
+    if (room.kind === 'secret' || room.kind === 'secret-dead') {
+      const hasConnection = allEdges.some(e => e[0] === room.id || e[1] === room.id);
+      if (!hasConnection) warnings.push(`⚠️ Секретная комната "${room.name}" полностью оторвана от карты.`);
+    }
+  });
+
+  // Вывод результата
+  const outputDiv = document.createElement('div');
+  outputDiv.className = 'editor-validation-dialog';
+  
+  let html = '<h3 class="validation-heading">Результат проверки</h3>';
+  if (errors.length === 0 && warnings.length === 0) {
+    html += '<p class="validation-ok">✅ Ошибок не найдено! Карта топологически корректна.</p>';
+  } else {
+    if (errors.length > 0) {
+      html += '<div class="validation-errors"><b>ОШИБКИ:</b><br>' + errors.join('<br>') + '</div>';
+    }
+    if (warnings.length > 0) {
+      html += '<div class="validation-warnings"><b>ПРЕДУПРЕЖДЕНИЯ:</b><br>' + warnings.join('<br>') + '</div>';
+    }
+  }
+  html += '<button class="validation-close" data-validation-close="true">Закрыть</button>';
+  outputDiv.innerHTML = html;
+  document.body.appendChild(outputDiv);
+}
+
+// 3. THREE.JS 3D ПРЕВЬЮ
+let scene, camera, renderer, levelGroup, is3DAnimating = false;
+
+
+;
+
+/* --- tools/level-editor/js/preview-3d.js --- */
+function init3DPreview() {
+  const container = $('canvas3d-container');
+  const canvas = $('canvas3d');
+  
+  if (renderer) return; // Уже инициализировано
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0a0a);
+
+  camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+  camera.position.set(0, 40, 60);
+  camera.lookAt(0, 0, 0);
+
+  renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+
+  // Свет
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+  scene.add(ambientLight);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(20, 50, 20);
+  scene.add(dirLight);
+
+  buildLevelFromJSON(generateThreeJSData());
+  addPlayerControls3D(canvas);
+  
+  is3DAnimating = true;
+  animate3D();
+}
+
+function buildLevelFromJSON(levelData) {
+  if (levelGroup) scene.remove(levelGroup);
+  levelGroup = new THREE.Group();
+  
+  const roomColors = {
+    start: 0x4ade80, room: 0x376376, lantern: 0xe8c77f,
+    lift: 0x8ec3d5, rope: 0xeacb86, boss: 0xf87171,
+    secret: 0x997348, shortcut: 0x60a5fa, dead: 0x555555
+  };
+
+  levelData.rooms.forEach(room => {
+    // Стены комнаты (полупрозрачные)
+    const geometry = new THREE.BoxGeometry(room.size.w, room.size.h, room.size.d);
+    const material = new THREE.MeshStandardMaterial({
+      color: roomColors[room.type] || 0x888888,
+      transparent: true, opacity: 0.4, side: THREE.BackSide
+    });
+    const roomMesh = new THREE.Mesh(geometry, material);
+    roomMesh.position.set(room.position.x, room.position.y + room.size.h / 2, room.position.z);
+    levelGroup.add(roomMesh);
+
+    // Пол
+    const floorGeo = new THREE.PlaneGeometry(room.size.w, room.size.d);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, side: THREE.DoubleSide });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(room.position.x, room.position.y, room.position.z);
+    levelGroup.add(floor);
+
+    // Фонарь
+    if (room.hasLantern) {
+      const light = new THREE.PointLight(0xffd700, 1.5, 25);
+      light.position.set(room.position.x, room.position.y + 5, room.position.z);
+      levelGroup.add(light);
+      const lanternGeo = new THREE.SphereGeometry(0.5, 16, 16);
+      const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+      const lantern = new THREE.Mesh(lanternGeo, lanternMat);
+      lantern.position.copy(light.position);
+      levelGroup.add(lantern);
+    }
+
+    // Двери / Связи
+    room.connections.forEach(conn => {
+      const target = levelData.rooms.find(r => r.id === conn.target);
+      if (!target) return;
+
+      const midX = (room.position.x + target.position.x) / 2;
+      const midY = (room.position.y + target.position.y) / 2 + 2;
+      const midZ = (room.position.z + target.position.z) / 2;
+
+      let doorColor = 0x8b4513; // Коричневый
+      if (conn.type === 'shortcut') doorColor = 0x60a5fa; // Синий
+      if (room.type === 'boss' || target.type === 'boss') doorColor = 0xdc2626; // Красный
+
+      const doorGeo = new THREE.BoxGeometry(3, 5, 0.3);
+      const doorMat = new THREE.MeshStandardMaterial({ color: doorColor });
+      const door = new THREE.Mesh(doorGeo, doorMat);
+      door.position.set(midX, midY, midZ);
+      door.lookAt(target.position.x, midY, target.position.z);
+      levelGroup.add(door);
+    });
+  });
+
+  scene.add(levelGroup);
+  
+  // Центрируем камеру на уровне
+  if (levelData.rooms.length > 0) {
+    const midRoom = levelData.rooms[Math.floor(levelData.rooms.length / 2)];
+    camera.position.set(midRoom.position.x, midRoom.position.y + 30, midRoom.position.z + 40);
+    camera.lookAt(midRoom.position.x, midRoom.position.y, midRoom.position.z);
+  }
+}
+
+function addPlayerControls3D(canvas) {
+  const keys = {};
+  document.addEventListener('keydown', (e) => keys[e.key.toLowerCase()] = true);
+  document.addEventListener('keyup', (e) => keys[e.key.toLowerCase()] = false);
+
+  let mouseX = 0, mouseY = 0;
+  let isMouseDown = false;
+
+  canvas.addEventListener('mousedown', () => isMouseDown = true);
+  canvas.addEventListener('mouseup', () => isMouseDown = false);
+  canvas.addEventListener('mouseleave', () => isMouseDown = false);
+  canvas.addEventListener('mousemove', (e) => {
+    if (isMouseDown) {
+      mouseX += e.movementX * 0.005;
+      mouseY += e.movementY * 0.005;
+      mouseY = Math.max(-Math.PI / 2.5, Math.min(Math.PI / 2.5, mouseY));
+    }
+  });
+
+  // Сохраняем функцию обновления в глобальной области для animate3D
+  window.updateCamera3D = function() {
+    if (!is3DAnimating) return;
+    const speed = 0.5;
+    const direction = new THREE.Vector3();
+    camera.getWorldDirection(direction);
+    direction.y = 0;
+    direction.normalize();
+
+    const right = new THREE.Vector3();
+    right.crossVectors(direction, camera.up).normalize();
+
+    if (keys['w'] || keys['arrowup']) camera.position.addScaledVector(direction, speed);
+    if (keys['s'] || keys['arrowdown']) camera.position.addScaledVector(direction, -speed);
+    if (keys['a'] || keys['arrowleft']) camera.position.addScaledVector(right, -speed);
+    if (keys['d'] || keys['arrowright']) camera.position.addScaledVector(right, speed);
+    if (keys['q']) camera.position.y -= speed;
+    if (keys['e']) camera.position.y += speed;
+
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = -mouseX;
+    camera.rotation.x = -mouseY;
+  };
+}
+
+function animate3D() {
+  if (!is3DAnimating) return;
+  requestAnimationFrame(animate3D);
+  if (window.updateCamera3D) window.updateCamera3D();
+  renderer.render(scene, camera);
+}
+
+// 4. ПРОМПТ ДЛЯ MANUS
+
+;
+
+/* --- tools/level-editor/js/clipboard.js --- */
+function copyManusPrompt() {
+  const jsonData = generateThreeJSData();
+  const prompt = `Я обновил карту уровня в редакторе. Вот актуальный JSON с данными:
+
+\`\`\`json
+${JSON.stringify(jsonData, null, 2)}
+\`\`\`
+
+**ЗАДАЧА ДЛЯ MANUS:**
+1. Возьми мой текущий код игры на Three.js (game.js / index.html).
+2. Добавь в него функцию \`buildLevelFromJSON(levelData)\`, которая читает этот JSON и строит 3D-мир:
+   - Создавай BoxGeometry для каждой комнаты по координатам \`position\` и \`size\`.
+   - Если \`type === 'boss'\`, делай комнату/дверь красной.
+   - Если \`hasLantern === true\`, добавь PointLight и светящуюся сферу.
+   - Создавай двери (BoxGeometry) между комнатами на основе массива \`connections\`. Если \`isShortcut === true\`, делай дверь синей.
+3. Вызови эту функцию при инициализации сцены, загрузив данные (можно захардкодить этот JSON в переменную для теста, или загрузить из файла level.json).
+4. Добавь простое управление камерой (WASD + мышь), чтобы я мог проверить топологию.
+5. Сохрани изменения и опубликуй на GitHub Pages.
+
+**ВАЖНО:** Не переписывай всю игру с нуля! Только добавь функцию построения уровня из JSON и управление камерой для тестов.`;
+
+  navigator.clipboard.writeText(prompt).then(() => {
+    toast('✅ Промпт скопирован! Вставьте его в чат с Manus.');
+  }).catch(() => {
+    toast('❌ Не удалось скопировать. Проверьте разрешения браузера.');
+  });
+}
+
+// Привязка новых кнопок
+
+;
+
+/* --- tools/level-editor/js/bootstrap.js --- */
+$('validate-btn').addEventListener('click', validateMap);
+$('preview-3d-btn').addEventListener('click', () => {
+  $('modal-3d').classList.add('open');
+  // Небольшая задержка, чтобы контейнер отрисовался перед инициализацией Three.js
+  setTimeout(() => {
+    init3DPreview();
+    // Пересчет размера canvas при открытии модального окна
+    if (renderer) {
+      const container = $('canvas3d-container');
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      buildLevelFromJSON(generateThreeJSData()); // Перестроить с актуальными данными
+    }
+  }, 100);
+});
+$('close-3d-btn').addEventListener('click', () => {
+  $('modal-3d').classList.remove('open');
+  is3DAnimating = false; // Остановить рендер для экономии ресурсов
+});
+$('manus-prompt-btn').addEventListener('click', copyManusPrompt);
+
+// Адаптация размера 3D canvas при ресайзе окна
+window.addEventListener('resize', () => {
+  if (renderer && $('modal-3d').classList.contains('open')) {
+    const container = $('canvas3d-container');
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+  }
+});
+
+/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+function boot(){
+  loadState();
+  renderStageButtons();
+  renderKindButtons();
+  renderEditorLists();
+  render();
+  selectFloor(state.floors[0].id);
+  renderObjectEditor();
+  lastSavedStateJSON=JSON.stringify(state);
+}
+
+document.querySelectorAll('button[data-stage]').forEach(()=>{}); // заглушка, кнопки создаются динамически
+
+$('edit-toggle').addEventListener('click',()=>{
+  editMode=!editMode;
+  $('edit-toggle').setAttribute('aria-pressed',String(editMode));
+  $('edit-toggle').classList.toggle('on',editMode);
+  $('edit-toggle').textContent=editMode?'✓ Режим редактирования':'✎ Включить редактирование';
+  document.body.classList.toggle('editing',editMode);
+  if(editMode){openDrawer();renderObjectEditor();}
+  else{closeDrawer();}
+  render();
+  toast(editMode?'Редактирование включено: комнаты можно перетаскивать':'Редактирование выключено');
+});
+$('ed-close').addEventListener('click',()=>{closeDrawer();});
+$('save-btn').addEventListener('click',saveState);
+$('export-btn').addEventListener('click',exportJSON);
+$('import-btn').addEventListener('click',()=>$('import-file').click());
+$('import-file').addEventListener('change',e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const o=JSON.parse(rd.result);
+      if(!o||!o.floors)throw new Error('bad');
+      state=o;
+      if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
+      if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
+      selection=null;
+      activeStage='all';activeKind='all';
+      renderStageButtons();renderKindButtons();renderEditorLists();
+      render();selectFloor(state.floors[0].id);renderObjectEditor();
+      toast('Импортировано');
+    }catch(err){toast('Ошибка импорта файла')}
+  };
+  rd.readAsText(file);
+  e.target.value='';
+});
+$('reset-btn').addEventListener('click',()=>{
+  if(!confirm('Сбросить карту к исходной схеме? Все правки будут потеряны.'))return;
+  state=defaultState();
+  selection=null;activeStage='all';activeKind='all';
+  try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
+  renderStageButtons();renderKindButtons();renderEditorLists();
+  render();selectFloor(state.floors[0].id);renderObjectEditor();
+  $('save-state').textContent='Исходная схема';
+  if(embeddedMode)saveState();
+  toast('Сброшено к оригиналу');
+});
+
+/* делегирование клика по этажам и крыльям (создаются динамически) */
+document.addEventListener('click',e=>{
+  const floorNode=e.target.closest?e.target.closest('.floor'):null;
+  if(floorNode){if(!justDragged)selectFloor(floorNode.dataset.floor);return;}
+  const wingNode=e.target.closest?e.target.closest('.wing'):null;
+  if(wingNode){
+    const f=state.floors.filter(x=>x.stage===Number(wingNode.dataset.stage))[0];
+    if(f)selectFloor(f.id);
+  }
+},true);
+document.addEventListener('click',event=>{
+  const close=event.target.closest?.('[data-validation-close]');
+  if(close){close.parentElement.remove();return;}
+  const target=event.target.closest?.('[data-detail-floor]');
+  if(!target)return;
+  event.preventDefault();
+  if(target.dataset.detailRoom)selectRoom(target.dataset.detailFloor,target.dataset.detailRoom);
+  else selectFloor(target.dataset.detailFloor);
+});
+initializeEmbeddedEditor();
+boot();
+window.selectFloor=selectFloor;
+window.selectRoom=selectRoom;
+window.selectWingRoom=selectWingRoom;
+
+;

@@ -1,0 +1,124 @@
+@media (orientation: portrait) {
+  .menu-title { font-size: 40px; letter-spacing: 1px; }
+  .menu-subtitle { font-size: 12px; letter-spacing: 5px; padding-left: 5px; margin-top: 6px; }
+  .menu-logo-wrap { margin-bottom: 30px; }
+  .menu-btn { padding: 12px 30px; min-width: 240px; font-size: 13px; letter-spacing: 3px; }
+  .menu-ornament { width: 200px; margin-top: 14px; }
+  .hp-wrap { top: 10px; left: 10px; width: 180px; }
+  .hp-bg, .stam-bg, .frenzy-bg { width: 180px; }
+  .hp-bg { height: 20px; }
+  .hp-text { font-size: 11px; }
+  .stam-bg { height: 8px; margin-top: 3px; }
+  .frenzy-bg { height: 5px; margin-top: 2px; }
+  .minimap { top: 76px; left: 10px; width: 82px; height: 82px; border-width: 2px; }
+  .level-box { top: 164px; left: 10px; font-size: 11px; padding: 4px 12px; letter-spacing: 1px; }
+  .ng-box { top: 192px; left: 10px; font-size: 10px; padding: 3px 10px; }
+  .settings-btn { top: 10px; right: 106px; width: 38px; height: 38px; font-size: 18px; }
+  .pause-btn { top: 10px; right: 58px; width: 38px; height: 38px; font-size: 16px; }
+  .fullscreen-btn { top: 10px; right: 10px; width: 38px; height: 38px; font-size: 18px; }
+  .echoes-box { top: 58px; right: 10px; padding: 3px 8px; gap: 5px; border-width: 1.5px; }
+  .insight-box { top: 86px; right: 10px; padding: 3px 8px; gap: 5px; border-width: 1.5px; }
+  .shards-box { top: 114px; right: 10px; padding: 3px 8px; gap: 5px; border-width: 1.5px; }
+  .vial-box { top: 142px; right: 10px; padding: 3px 8px; gap: 5px; border-width: 1.5px; }
+  .bullet-box { top: 170px; right: 10px; padding: 3px 8px; gap: 5px; border-width: 1.5px; }
+  .durability-box { top: 198px; right: 10px; padding: 3px 8px; gap: 5px; border-width: 1.5px; }
+  .combo-box { top: 228px; right: 10px; font-size: 12px; padding: 4px 10px; }
+  .beast-box { top: 258px; right: 10px; font-size: 11px; padding: 5px 12px; }
+  .echoes-box .num, .insight-box .num, .shards-box .num, .vial-box .num, .bullet-box .num, .durability-box .num { font-size: 12px; }
+  .echoes-box .icon, .insight-box .icon, .shards-box .icon, .vial-box .icon, .bullet-box .icon, .durability-box .icon { font-size: 13px; }
+  .location-name { top: 16px; font-size: 14px; letter-spacing: 3px; max-width: 55%; }
+  .controls { bottom: 8px; padding: 0 8px; }
+  .left-stick { width: 115px; height: 115px; }
+  .stick-knob { width: 48px; height: 48px; }
+  .right-side { gap: 8px; }
+  .btn-grid { gap: 6px; }
+  .act-btn { width: 54px; height: 54px; }
+  .act-btn svg { width: 25px; height: 25px; }
+  .weapon-durability-percent, .gun-ammo-count { top: -6px; right: -6px; min-width: 25px; height: 19px; padding: 1px 4px; font-size: 9px; }
+  .weapon-durability-bar { left: 7px; right: 7px; bottom: 4px; height: 4px; }
+  .vial-btn { width: 48px; height: 48px; }
+  .vial-btn svg { width: 23px; height: 23px; }
+  .vial-btn-count { right: -4px; bottom: -4px; min-width: 21px; height: 21px; padding: 1px 4px; font-size: 11px; }
+  .tool-hotbar { bottom: 8px; gap: 5px; }
+  .tool-slot { width: 40px; height: 40px; }
+  .tool-slot .tool-icon { font-size: 17px; }
+  .tool-slot .tool-count { font-size: 9px; padding: 0 4px; bottom: -1px; right: -1px; }
+  .boss-wrap { bottom: 265px; width: 90%; max-width: none; }
+  .boss-name { font-size: 16px; letter-spacing: 3px; margin-bottom: 5px; }
+  .boss-bg { height: 18px; }
+  .prey-text { font-size: 34px; letter-spacing: 5px; }
+  .death-text { font-size: 40px; letter-spacing: 8px; }
+  .notif { font-size: 12px; padding: 10px 18px; letter-spacing: 2px; }
+  .tutorial { font-size: 10px; padding: 6px 14px; bottom: 265px; letter-spacing: 1px; white-space: normal; max-width: 90%; text-align: center; }
+  #lanternPrompt, #dollPrompt, #worldInteractPrompt { font-size: 12px; padding: 10px 20px; bottom: 250px; letter-spacing: 2px; }
+  .bloodstain-hint { font-size: 11px; padding: 6px 14px; }
+  .ach-popup { padding: 8px 16px; gap: 8px; top: 60px; }
+  .ach-popup .ach-icon { font-size: 24px; }
+  .ach-popup .ach-info p { font-size: 12px; }
+  .dream-panel, .pause-panel, .settings-panel { max-width: 94%; padding: 14px; max-height: 78vh; }
+  .dream-stats { grid-template-columns: 1fr; gap: 6px; }
+  .stat-row { font-size: 12px; padding: 6px 10px; }
+  .dream-action { font-size: 11px; padding: 7px 12px; }
+  .pause-tab, .settings-tab { font-size: 10px; padding: 5px 10px; }
+  .track-btn { font-size: 10px; padding: 6px 8px; }
+}
+@media (orientation: landscape) {
+  .menu-title { font-size: 56px; }
+  .menu-subtitle { font-size: 15px; letter-spacing: 10px; }
+  .hp-wrap { top: 10px; left: 10px; width: 220px; }
+  .hp-bg, .stam-bg, .frenzy-bg { width: 220px; }
+  .hp-bg { height: 22px; }
+  .stam-bg { height: 8px; }
+  .frenzy-bg { height: 5px; }
+  .minimap { top: 68px; left: 10px; width: 90px; height: 90px; }
+  .level-box { top: 166px; left: 10px; font-size: 11px; padding: 4px 12px; }
+  .ng-box { top: 194px; left: 10px; font-size: 10px; padding: 3px 10px; }
+  .settings-btn { top: 10px; right: 108px; width: 40px; height: 40px; font-size: 18px; }
+  .pause-btn { top: 10px; right: 58px; width: 40px; height: 40px; font-size: 16px; }
+  .fullscreen-btn { top: 10px; right: 10px; width: 40px; height: 40px; font-size: 18px; }
+  .echoes-box { top: 58px; right: 10px; padding: 4px 10px; gap: 6px; }
+  .insight-box { top: 88px; right: 10px; padding: 4px 10px; gap: 6px; }
+  .shards-box { top: 118px; right: 10px; padding: 4px 10px; gap: 6px; }
+  .vial-box { top: 148px; right: 10px; padding: 4px 10px; gap: 6px; }
+  .bullet-box { top: 178px; right: 10px; padding: 4px 10px; gap: 6px; }
+  .durability-box { top: 208px; right: 10px; padding: 4px 10px; gap: 6px; }
+  .combo-box { top: 240px; right: 10px; }
+  .beast-box { top: 272px; right: 10px; }
+  .echoes-box .num, .insight-box .num, .shards-box .num, .vial-box .num, .bullet-box .num, .durability-box .num { font-size: 14px; }
+  .echoes-box .icon, .insight-box .icon, .shards-box .icon, .vial-box .icon, .bullet-box .icon, .durability-box .icon { font-size: 15px; }
+  .location-name { top: 14px; font-size: 18px; letter-spacing: 4px; max-width: 35%; }
+  .controls { bottom: 12px; padding: 0 max(15px,env(safe-area-inset-right)) 0 max(15px,env(safe-area-inset-left)); }
+  .left-stick { width: 130px; height: 130px; }
+  .stick-knob { width: 54px; height: 54px; }
+  .act-btn { width: 60px; height: 60px; }
+  .act-btn svg { width: 30px; height: 30px; }
+  .weapon-durability-percent, .gun-ammo-count { top: -7px; right: -7px; min-width: 28px; height: 21px; font-size: 10px; }
+  .weapon-durability-bar { left: 8px; right: 8px; bottom: 5px; height: 4px; }
+  .vial-btn { width: 54px; height: 54px; }
+  .vial-btn svg { width: 26px; height: 26px; }
+  .vial-btn-count { right: -5px; bottom: -5px; min-width: 23px; height: 23px; font-size: 12px; }
+  .btn-grid { gap: 8px; }
+  .tool-hotbar { bottom: 12px; gap: 6px; }
+  .tool-slot { width: 46px; height: 46px; }
+  .tool-slot .tool-icon { font-size: 19px; }
+  .boss-wrap { bottom: 150px; }
+  .prey-text { font-size: 46px; }
+  .death-text { font-size: 56px; letter-spacing: 12px; }
+  .tutorial { bottom: 150px; }
+  #lanternPrompt, #dollPrompt, #worldInteractPrompt { bottom: 140px; }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .echoes-box { top: 54px; padding: 3px 8px; }
+  .insight-box { top: 82px; padding: 3px 8px; }
+  .shards-box { top: 110px; padding: 3px 8px; }
+  .vial-box { top: 138px; padding: 3px 8px; }
+  .bullet-box { top: 166px; padding: 3px 8px; }
+  .durability-box { top: 194px; padding: 3px 8px; }
+  .echoes-box .num, .insight-box .num, .shards-box .num, .vial-box .num, .bullet-box .num, .durability-box .num { font-size: 12px; }
+  .echoes-box .icon, .insight-box .icon, .shards-box .icon, .vial-box .icon, .bullet-box .icon, .durability-box .icon { font-size: 13px; }
+  .minimap { width: 80px; height: 80px; top: 62px; }
+  .hp-wrap { top: 8px; width: 200px; }
+  .hp-bg, .stam-bg, .frenzy-bg { width: 200px; }
+  .level-box { top: 150px; }
+  .ng-box { top: 176px; }
+}

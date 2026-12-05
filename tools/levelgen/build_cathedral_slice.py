@@ -1,7 +1,7 @@
 """Build a detailed open mountain canyon visual slice for Bloodborne: Hunter's Nightmare."""
 import bpy, math, random
 from pathlib import Path
-OUT=Path(__file__).resolve().parents[2]/'assets'/'levelgen'/'cathedral_ground_slice.glb'
+OUT=Path(__file__).resolve().parents[2]/'assets'/'levels'/'cathedral'/'vertical-slice'/'cathedral_ground_slice.glb'
 OUT.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 random.seed(19)

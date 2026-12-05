@@ -1,0 +1,187 @@
+function openDrawer(){$('editor').classList.add('open');$('editor').setAttribute('aria-hidden','false');}
+function closeDrawer(){$('editor').classList.remove('open');$('editor').setAttribute('aria-hidden','true');}
+
+function field(labelText,node){
+  const w=document.createElement('label');w.className='ed-f';
+  const s=document.createElement('span');s.textContent=labelText;
+  w.appendChild(s);w.appendChild(node);return w;
+}
+function inputText(value,onInput){
+  const i=document.createElement('input');i.type='text';i.value=value==null?'':value;
+  i.addEventListener('input',()=>onInput(i.value));return i;
+}
+function inputArea(value,onInput){
+  const t=document.createElement('textarea');t.value=value==null?'':value;
+  t.addEventListener('input',()=>onInput(t.value));return t;
+}
+function inputNumber(value,onInput){
+  const i=document.createElement('input');i.type='number';i.step='0.5';i.value=value;
+  i.addEventListener('change',()=>{const v=parseFloat(i.value);if(!isNaN(v))onInput(v);});
+  return i;
+}
+function btn(label,cls,onClick){
+  const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;
+  b.addEventListener('click',onClick);return b;
+}
+
+function renderEditorLists(){
+  [['ed-stage-list',state.stageButtons],['ed-kind-list',state.kindButtons]].forEach(pair=>{
+    const host=$(pair[0]);host.innerHTML='';
+    const arr=pair[1];
+    arr.forEach((b,i)=>{
+      const row=document.createElement('div');row.className='ed-row';
+      const inp=document.createElement('input');inp.type='text';inp.value=b.label;
+      inp.addEventListener('input',()=>{
+        b.label=inp.value;
+        if(arr===state.stageButtons)renderStageButtons();else renderKindButtons();
+      });
+      const up=btn('▲','',()=>{if(i>0){const t=arr[i-1];arr[i-1]=arr[i];arr[i]=t;renderEditorLists();if(arr===state.stageButtons)renderStageButtons();else renderKindButtons();}});
+      const dn=btn('▼','',()=>{if(i<arr.length-1){const t=arr[i+1];arr[i+1]=arr[i];arr[i]=t;renderEditorLists();if(arr===state.stageButtons)renderStageButtons();else renderKindButtons();}});
+      up.title='Переместить выше';dn.title='Переместить ниже';
+      row.appendChild(inp);row.appendChild(up);row.appendChild(dn);
+      host.appendChild(row);
+    });
+  });
+}
+
+function buildFloorEditor(f){
+  const host=$('ed-object');host.innerHTML='';
+  const t=document.createElement('div');t.className='ed-title';t.textContent=f.title;host.appendChild(t);
+
+  host.appendChild(field('Название этажа',inputText(f.title,v=>{
+    f.title=v;t.textContent=v;render();
+  })));
+  host.appendChild(field('Подпись этапа',inputText(f.stageName,v=>{f.stageName=v;render();})));
+  host.appendChild(field('Описание маршрута',inputArea(f.description,v=>{f.description=v;})));
+
+  const stageSel=document.createElement('select');
+  [1,2,3,4].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent='Этап '+n;stageSel.appendChild(o)});
+  stageSel.value=f.stage;
+  stageSel.addEventListener('change',()=>{f.stage=Number(stageSel.value);render();});
+  host.appendChild(field('Этап',stageSel));
+
+  const bts=document.createElement('div');bts.className='ed-btns';
+  bts.appendChild(btn('＋ Добавить комнату','good',()=>addRoom(f)));
+  host.appendChild(bts);
+
+  const info=document.createElement('p');info.className='ed-hint';
+  info.textContent='Комнат: '+f.rooms.length+' · связей: '+f.edges.length+'. Кликните по комнате, чтобы изменить её свойства, или перетащите её мышью.';
+  host.appendChild(info);
+}
+
+function buildRoomEditor(room,ctx){
+  const host=$('ed-object');host.innerHTML='';
+  const t=document.createElement('div');t.className='ed-title';t.textContent=room.name||'Комната';host.appendChild(t);
+
+  host.appendChild(field('Название',inputText(room.name,v=>{room.name=v;t.textContent=v||'Комната';render();})));
+  host.appendChild(field('⚔ Враги',inputArea(room.enemies,v=>{room.enemies=v;})));
+  host.appendChild(field('◆ Предметы',inputArea(room.items,v=>{room.items=v;})));
+
+  const kindSel=document.createElement('select');
+  KINDS.forEach(k=>{const o=document.createElement('option');o.value=k[0];o.textContent=k[1];kindSel.appendChild(o)});
+  kindSel.value=room.kind||'room';
+  kindSel.addEventListener('change',()=>{room.kind=kindSel.value;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);});
+  host.appendChild(field('Тип комнаты',kindSel));
+
+  const posWrap=document.createElement('div');posWrap.className='ed-two';
+  posWrap.appendChild(field('Колонка (c)',inputNumber(room.c,v=>{room.c=v;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);})));
+  posWrap.appendChild(field('Ряд (r)',inputNumber(room.r,v=>{room.r=v;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);})));
+  host.appendChild(posWrap);
+
+  if(ctx.type==='floor'){
+    const fs=document.createElement('select');
+    state.floors.forEach(f=>{const o=document.createElement('option');o.value=f.id;o.textContent=f.title;fs.appendChild(o)});
+    fs.value=ctx.floor.id;
+    fs.addEventListener('change',()=>{
+      const from=ctx.floor;
+      const to=state.floors.filter(x=>x.id===fs.value)[0];
+      if(!to||to===from)return;
+      from.rooms=from.rooms.filter(x=>x!==room);
+      from.edges=from.edges.filter(e=>e[0]!==room.id&&e[1]!==room.id);
+      to.rooms.push(room);
+      selectRoom(to.id,room.id);
+      toast('Комната перенесена на «'+to.title+'»');
+    });
+    host.appendChild(field('Этаж размещения',fs));
+  }
+
+  /* связи */
+  const list=ctx.type==='floor'?ctx.floor.edges:ctx.wing.edges;
+  const roomSet=ctx.type==='floor'?ctx.floor.rooms:ctx.wing.rooms;
+  const h=document.createElement('div');h.className='ed-f';const sp=document.createElement('span');sp.textContent='Связи';h.appendChild(sp);
+  const chips=document.createElement('div');chips.className='chips';
+  const mine=list.filter(e=>e[0]===room.id||e[1]===room.id);
+  if(!mine.length){const e=document.createElement('span');e.className='ed-hint';e.textContent='Связей нет';chips.appendChild(e);}
+  mine.forEach(e=>{
+    const otherId=e[0]===room.id?e[1]:e[0];
+    const other=roomSet.filter(x=>x.id===otherId)[0];
+    const chip=document.createElement('span');chip.className='chip';
+    const b=document.createElement('b');b.textContent=other?other.name:'?';chip.appendChild(b);
+    const x=document.createElement('i');x.textContent='×';x.title='Удалить связь';
+    x.addEventListener('click',()=>{
+      const idx=list.indexOf(e);if(idx>=0)list.splice(idx,1);
+      if(ctx.type==='wing'){const si=ctx.wing.shortcuts.indexOf(e);if(si>=0)ctx.wing.shortcuts.splice(si,1);}
+      if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);
+    });
+    chip.appendChild(x);chips.appendChild(chip);
+  });
+  h.appendChild(chips);
+  host.appendChild(h);
+
+  const addSel=document.createElement('select');
+  const empty=document.createElement('option');empty.value='';empty.textContent='＋ добавить связь…';addSel.appendChild(empty);
+  roomSet.forEach(o=>{
+    if(o.id===room.id)return;
+    const connected=list.some(e=>(e[0]===room.id&&e[1]===o.id)||(e[1]===room.id&&e[0]===o.id));
+    if(connected)return;
+    const op=document.createElement('option');op.value=o.id;op.textContent=o.name;addSel.appendChild(op);
+  });
+  addSel.addEventListener('change',()=>{
+    if(!addSel.value)return;
+    list.push([room.id,addSel.value]);
+    if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);
+  });
+  host.appendChild(addSel);
+
+  const bts=document.createElement('div');bts.className='ed-btns';
+  bts.appendChild(btn('＋ Дублировать','',()=>{
+    const copy={id:newRoomId(),name:room.name+' (копия)',c:room.c+1,r:room.r,kind:room.kind,enemies:room.enemies,items:room.items};
+    roomSet.push(copy);
+    list.push([room.id,copy.id]);
+    if(ctx.type==='floor')selectRoom(ctx.floor.id,copy.id);else selectWingRoom(ctx.wing.id,copy.id);
+  }));
+  bts.appendChild(btn('🗑 Удалить комнату','danger',()=>{
+    if(!confirm('Удалить комнату «'+room.name+'»?'))return;
+    const i=roomSet.indexOf(room);if(i>=0)roomSet.splice(i,1);
+    for(let k=list.length-1;k>=0;k--){if(list[k][0]===room.id||list[k][1]===room.id)list.splice(k,1);}
+    if(ctx.type==='wing'){for(let k=ctx.wing.shortcuts.length-1;k>=0;k--){const s=ctx.wing.shortcuts[k];if(s[0]===room.id||s[1]===room.id)ctx.wing.shortcuts.splice(k,1);}}
+    if(ctx.type==='floor')selectFloor(ctx.floor.id);else selectFloor((state.floors.filter(f=>f.stage===ctx.wing.stage)[0]||state.floors[0]).id);
+    toast('Комната удалена');
+  }));
+  host.appendChild(bts);
+}
+
+function renderObjectEditor(){
+  if(!selection){$('ed-object').innerHTML='<p class="ed-hint">Кликните по комнате или этажу на схеме.</p>';return;}
+  if(selection.type==='floor'){
+    const f=state.floors.filter(x=>x.id===selection.floorId)[0];if(f)buildFloorEditor(f);
+  }else if(selection.type==='room'){
+    const f=state.floors.filter(x=>x.id===selection.floorId)[0];if(!f)return;
+    const r=f.rooms.filter(x=>x.id===selection.roomId)[0];if(r)buildRoomEditor(r,{type:'floor',floor:f});
+  }else if(selection.type==='wing-room'){
+    const w=state.wings.filter(x=>x.id===selection.wingId)[0];if(!w)return;
+    const r=w.rooms.filter(x=>x.id===selection.roomId)[0];if(r)buildRoomEditor(r,{type:'wing',wing:w});
+  }
+}
+
+function addRoom(f){
+  const used={};f.rooms.forEach(r=>{used[r.c+','+r.r]=true});
+  let c=0,r=3;
+  outer:for(let rr=0;rr<6;rr++){for(let cc=0;cc<6;cc++){if(!used[cc+','+rr]){c=cc;r=rr;break outer;}}}
+  const room={id:newRoomId(),name:'Новая комната',c:c,r:r,kind:'room',enemies:'—',items:'—'};
+  f.rooms.push(room);
+  selectRoom(f.id,room.id);
+  toast('Комната добавлена на «'+f.title+'»');
+}
+
+/* ================= СОХРАНЕНИЕ ================= */

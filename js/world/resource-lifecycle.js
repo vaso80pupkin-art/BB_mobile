@@ -1,0 +1,125 @@
+// Поколение меняется при любой очистке мира, включая переход в меню/сон.
+let worldLoadGeneration=0;
+const worldAssetTextures=new WeakMap();
+
+function isWorldLoadCurrent(generation,locationIndex){
+  return generation===worldLoadGeneration&&currentLocation===locationIndex&&!!scene&&
+    (gameMode===GameMode.PLAYING||gameMode===GameMode.PAUSED);
+}
+function ownWorldAssetTexture(root,texture){
+  if(!texture||!texture.isTexture)return;
+  let owned=worldAssetTextures.get(root);
+  if(!owned){owned=new Set();worldAssetTextures.set(root,owned);}
+  owned.add(texture);
+}
+function ownWorldAssetResources(root){
+  if(!root||typeof root.traverse!=='function')return;
+  root.traverse(node=>{
+    const materials=Array.isArray(node.material)?node.material:[node.material];
+    materials.forEach(material=>{
+      if(material)Object.values(material).forEach(value=>ownWorldAssetTexture(root,value));
+    });
+  });
+}
+function disposeDetachedWorldAsset(root){
+  ownWorldAssetResources(root);
+  disposeWorldObjectResources(root,{geometries:new Set(),materials:new Set()},
+    {geometries:new Set(),materials:new Set(),textures:new Set()});
+}
+
+function collectSharedWorldResources(){
+  const shared={geometries:new Set(),materials:new Set()};
+  const addRoot=root=>{
+    if(!root||typeof root.traverse!=='function') return;
+    root.traverse(node=>{
+      if(node.geometry) shared.geometries.add(node.geometry);
+      if(node.material){
+        const materials=Array.isArray(node.material)?node.material:[node.material];
+        materials.forEach(material=>{if(material) shared.materials.add(material);});
+      }
+    });
+  };
+  const addCache=cache=>Object.values(cache||{}).forEach(resource=>{
+    if(resource&&resource.isBufferGeometry) shared.geometries.add(resource);
+    if(resource&&resource.isMaterial) shared.materials.add(resource);
+  });
+  addRoot(hunterModelSource);
+  addRoot(spiderModelBundle&&spiderModelBundle.scene);
+  addRoot(spiderFallbackBundle&&spiderFallbackBundle.scene);
+  addRoot(darkSpiderModelBundle&&darkSpiderModelBundle.scene);
+  addRoot(hunterEnemyBundle&&hunterEnemyBundle.scene);
+  Object.values(extraModelBundles||{}).forEach(bundle=>addRoot(bundle&&bundle.scene));
+  addCache(cryptAtmosphereAssets);
+  addCache(horizonAssets);
+  return shared;
+}
+
+function disposeWorldObjectResources(root,shared,disposed){
+  if(!root||typeof root.traverse!=='function') return;
+  root.traverse(node=>{
+    const geometry=node.geometry;
+    if(geometry&&!shared.geometries.has(geometry)&&!disposed.geometries.has(geometry)){
+      disposed.geometries.add(geometry);
+      geometry.dispose();
+    }
+    if(node.material){
+      const materials=Array.isArray(node.material)?node.material:[node.material];
+      materials.forEach(material=>{
+        if(material&&!shared.materials.has(material)&&!disposed.materials.has(material)){
+          disposed.materials.add(material);
+          material.dispose();
+        }
+      });
+    }
+  });
+  // Только текстуры этого GLB, а не chapel/PBR/horizon-кэши.
+  const owned=worldAssetTextures.get(root);
+  if(owned){
+    if(!disposed.textures)disposed.textures=new Set();
+    owned.forEach(texture=>{
+      if(!disposed.textures.has(texture)){disposed.textures.add(texture);texture.dispose();}
+    });
+    worldAssetTextures.delete(root);
+  }
+}
+
+function clearWorld(){
+  worldLoadGeneration++;
+  if(!scene) return;
+  if(typeof clearGraphicsPointLights==='function')clearGraphicsPointLights();
+  if(typeof resetCathedralGroundTierAtmosphere==='function')resetCathedralGroundTierAtmosphere();
+  altarFireRefs.length=0;altarEmberRefs.length=0;altarFireLight=null;
+  if(worldTutorialTimers) worldTutorialTimers.forEach(clearTimeout);
+  worldTutorialTimers=[];
+  clearEnemyModelAttachQueue();
+  const shared=collectSharedWorldResources(),disposed={geometries:new Set(),materials:new Set()};
+  const removeObject=object=>{
+    if(!object) return;
+    scene.remove(object);
+    disposeWorldObjectResources(object,shared,disposed);
+  };
+  [...enemies,...chests,...lanterns,...envObjects].forEach(object=>removeObject(object&&object.mesh));
+  floorMeshes.forEach(removeObject);
+  wallMeshes.forEach(wall=>removeObject(wall&&(wall.mesh||(!wall.isDeco?wall:null))));
+  dustMotes.forEach(mote=>removeObject(mote&&mote.mesh));
+  ambientCreatures.forEach(creature=>removeObject(creature&&creature.mesh));
+  attackTrails.forEach(trail=>{removeObject(trail&&trail.mesh);if(trail&&trail.light) scene.remove(trail.light);});
+  parryIndicators.forEach(indicator=>removeObject(indicator&&indicator.mesh));
+  toolProjectiles.forEach(projectile=>removeObject(projectile&&projectile.mesh));
+  bloodParticles.forEach(particle=>removeObject(particle&&particle.mesh));
+  removeObject(doll);
+  removeObject(workshop);
+  removeObject(waystone);
+  removeObject(bloodStainMesh);
+  bloodStainMesh = null;
+  if(typeof releaseCathedralPbrSurfaceResources==='function')releaseCathedralPbrSurfaceResources();
+  enemies = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; lanterns = []; envObjects = [];
+  bloodParticles=[];dustMotes = []; ambientCreatures=[]; attackTrails = []; parryIndicators = []; toolProjectiles = [];
+  mountainWalkableSurfaces=[];mountainFallZones=[];mountainFloorVoids=[];
+  if(typeof cathedralExteriorBounds!=='undefined'){cathedralExteriorBounds=null;cathedralExteriorSurfaces=[];cathedralExteriorRamps=[];cathedralFatalFallZones=[];}
+  doll = null; workshop = null; waystone = null;
+  nearbyLantern = null; nearbyDoll = false; nearbyWorldInteractable=null;
+  shortcutGates=[]; stageElevators=[]; worldInteractables=[]; chainTarget=null; breakableBarriers=[];
+  if(typeof wallCollisionGrid!=='undefined')wallCollisionGrid.clear();
+  if(typeof window.resetDevSandboxTracking==='function')window.resetDevSandboxTracking();
+}

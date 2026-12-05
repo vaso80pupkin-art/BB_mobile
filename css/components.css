@@ -1,0 +1,25 @@
+/* Именованные стили вместо inline-атрибутов; динамические размеры остаются в JS. */
+.gem-slots-heading{text-align:center;color:#8a7858;font-size:12px;letter-spacing:2px;margin-bottom:8px}
+#gemSlots{text-align:center;margin-bottom:12px}
+.dream-actions-column{flex-direction:column;align-items:center}
+.dream-actions-spaced{margin-top:12px}
+.pause-heading{margin-bottom:10px}
+#btnContinue{display:none}
+.bestiary-entry.undiscovered{opacity:.4}
+.settings-row.settings-tip{border-left-color:#3a5a3a}
+.settings-tip .sr-label{margin-bottom:0}
+.settings-tip-copy{color:#8a7858;font-size:11px;line-height:1.5;margin-top:4px}
+.settings-checkbox-large{transform:scale(1.4)}
+.about-controls{color:#8a7858;font-size:11px;margin-top:10px;line-height:1.6}
+.about-controls-heading{color:#ddb858}
+
+.stat-row .stat-affordable{color:#55dd77}
+.stat-row .stat-unaffordable{color:#dd5555}
+.stat-row .stat-remaining{color:#ddb800}
+.stat-row .stat-shortfall{color:#dd4444}
+.stat-row .stat-damaged{color:#dd6666}
+.stat-row .stat-shards{color:#dd88aa}
+.stat-muted{color:#666}
+
+.dev-map-panel .dev-map-title-spaced{margin-top:14px}
+.dev-map-panel .dev-map-actions-spaced{margin-top:10px}

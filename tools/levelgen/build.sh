@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SEED="${SEED:-8042026}"
 BLENDER_BIN="${BLENDER_BIN:-blender}"
-OUT="$ROOT/assets/levelgen"
+OUT="$ROOT/assets/levels/spider-castle/generated"
 if ! command -v "$BLENDER_BIN" >/dev/null 2>&1; then
   echo "Blender CLI not found. Install Blender 4.x or set BLENDER_BIN." >&2
   exit 2

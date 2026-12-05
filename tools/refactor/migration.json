@@ -1,0 +1,243 @@
+{
+  "base": "c56086be0183c7921abcd5f5eedf912dde2f8519",
+  "source_groups": {
+    "js/00-state.js": {
+      "sha256": "fc90d0d1016ca8e3403d1ea1ea2f208f29c702e62c4687dabf545935a679ddc3",
+      "modules": [
+        "js/core/state.js",
+        "js/audio/sfx.js",
+        "js/audio/music.js",
+        "js/core/save-system.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/01-feedback.js": {
+      "sha256": "a4faa232b8815d5fd0ff25a33cab24f36f2b48a3a51e69d0c8c0560afd8026f9",
+      "modules": [
+        "js/ui/notifications.js",
+        "js/ui/hud.js",
+        "js/effects/transient.js",
+        "js/gameplay/bloodstain.js",
+        "js/combat/status-effects.js",
+        "js/effects/attack.js",
+        "js/ui/minimap.js",
+        "js/rendering/brightness.js",
+        "js/ui/stage-plan.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/02-rendering.js": {
+      "sha256": "56cced1add0cc8fe6ceb7c3c6e88254424d784762ff640318ea3d39465b90e8b",
+      "modules": [
+        "js/rendering/pipeline.js",
+        "js/rendering/moon.js",
+        "js/effects/atmosphere.js",
+        "js/models/player-placeholder.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/hunter-rig.js": {
+      "sha256": "3d71396a9210669c32a9572e7deae393126d3d633701a9003f5c06835961aed0",
+      "modules": [
+        "js/models/hunter-rig.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/03-models.js": {
+      "sha256": "16b01b05becc9a858fdad84e319de668d83441615fd6d1f0eb1491c3f0a90ae8",
+      "modules": [
+        "js/models/normalization.js",
+        "js/models/hunter-animation.js",
+        "js/models/procedural-skeleton.js",
+        "js/models/enemy-animation.js",
+        "js/models/enemy-loader.js",
+        "js/world/materials/surfaces.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/04-world.js": {
+      "sha256": "ccf4a287e23217afd16ed97344be7e93b621c16e567a4378827f5e3a5a7cf152",
+      "modules": [
+        "js/world/surfaces.js",
+        "js/world/stairs.js",
+        "js/world/generation/random.js",
+        "js/world/chapel.js",
+        "js/world/generation/stage-floor.js",
+        "js/world/ambient/crypt.js",
+        "js/world/spawn-placement.js",
+        "js/world/interactables.js",
+        "js/world/floor-collision.js",
+        "js/world/architecture.js",
+        "js/world/routes/mountain.js",
+        "js/world/routes/chasm.js",
+        "js/world/campaign-targets.js",
+        "js/world/horizon.js",
+        "js/world/generation/maze.js",
+        "js/rendering/world-visibility.js",
+        "js/world/resource-lifecycle.js",
+        "js/entities/health-bars.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/04a-regional-visuals.js": {
+      "sha256": "39588e09999ddcf44d3d917590a21a054df250fc5646f00cf948121ede0f52d5",
+      "modules": [
+        "js/world/visuals/regions.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/04b-cathedral-exterior.js": {
+      "sha256": "386c2cc12753ae72bfad933d94bad422575ca4cc3f8e404037ac724e2fd3195a",
+      "modules": [
+        "js/world/routes/cathedral-exterior.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/05-entities.js": {
+      "sha256": "1c3376316e1ece589e292a91ee37dfa8bf281e4932edaee896c52350ae7f21ca",
+      "modules": [
+        "js/entities/enemies.js",
+        "js/entities/world-objects.js",
+        "js/world/menu-scene.js",
+        "js/world/room-architecture.js",
+        "js/world/materials/surface-merge.js",
+        "js/world/loaders/cathedral.js",
+        "js/world/loaders/dungeon.js",
+        "js/world/location-loader.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/06-ui.js": {
+      "sha256": "3105c4b7821a411abef597324b3e27cb308068e2864df54c5eb10dec11f1e5f4",
+      "modules": [
+        "js/world/dream.js",
+        "js/ui/progression-menus.js",
+        "js/input/controls.js",
+        "js/input/bindings.js",
+        "js/ui/pause.js",
+        "js/ui/settings.js",
+        "js/ui/fullscreen.js",
+        "js/combat/tools.js",
+        "js/combat/actions.js",
+        "js/combat/targeting.js",
+        "js/ui/world-prompts.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/08-level-sandbox.js": {
+      "sha256": "7be293bb91323d80d8b2b1ee8104677220b551addff07a4bdb784dc444485731",
+      "modules": [
+        "js/dev/level-sandbox.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/tutorial.js": {
+      "sha256": "8f850dbc2a8a40e29d826a45a5b11cc86482ef60ec2544df0637e381cf7fc3ea",
+      "modules": [
+        "js/ui/tutorial.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "js/07-gameplay.js": {
+      "sha256": "83190cb552c99670cafb52f65516304b21cf4cef6407c3f4908db9f1ec5647cb",
+      "modules": [
+        "js/effects/enemy-limbs.js",
+        "js/gameplay/enemy-ai.js",
+        "js/world/physics.js",
+        "js/gameplay/death.js",
+        "js/effects/rain.js",
+        "js/gameplay/loop.js",
+        "js/core/start-game.js",
+        "js/ui/orientation.js",
+        "js/core/bootstrap.js"
+      ],
+      "extraction": "Побайтное сохранение всех блоков до отдельных точечных правок."
+    },
+    "style.css": {
+      "modules": [
+        "css/base.css",
+        "css/hud-controls-effects.css",
+        "css/menus.css",
+        "css/responsive.css",
+        "css/theme.css",
+        "css/interface-extras.css",
+        "css/dev-tools.css",
+        "css/mobile-overrides.css"
+      ],
+      "sha256": "5c17a85dbb8529112271232ac0dc7ff7507f49c085d2676e4a436082b95f616d"
+    }
+  },
+  "moves": {
+    "2Pac.mp3": "assets/audio/music/2Pac.mp3",
+    "BloodMoon.mp3": "assets/audio/music/BloodMoon.mp3",
+    "hunter.mp3": "assets/audio/music/hunter.mp3",
+    "CherepKinjalMob.png": "assets/ui/CherepKinjalMob.png",
+    "hunter_light.glb": "MOB/hunter/hunter-light.glb",
+    "assets/cathedral-menu-background.webp": "assets/backgrounds/cathedral-menu-background.webp",
+    "level.json": "assets/maps/editor/level.json",
+    "assets/levelgen/dungeon-layout.js": "js/data/dungeon-layout.js",
+    "assets/levelgen/dungeon-map-preview.js": "tools/level-editor/generated-preview.js",
+    "assets/levelgen/cathedral_ground_slice.glb": "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb",
+    "README.md": "tools/docs/README.md",
+    "CREDITS.md": "tools/docs/CREDITS.md",
+    "SESSION_HANDOFF_RU.md": "tools/docs/SESSION_HANDOFF_RU.md",
+    "TODO.md": "tools/docs/TODO.md",
+    "assets/levelgen/dungeon-layout.json": "assets/levels/spider-castle/generated/dungeon-layout.json",
+    "assets/levelgen/dungeon-layout-preset2.json": "assets/levels/spider-castle/generated/dungeon-layout-preset2.json",
+    "assets/levelgen/dungeon-runtime.json": "assets/levels/spider-castle/generated/dungeon-runtime.json",
+    "assets/levelgen/bb_gothic_dungeon.glb": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb",
+    "assets/levelgen/bb_gothic_dungeon.blend": "assets/levels/spider-castle/generated/bb_gothic_dungeon.blend",
+    "assets/levelgen/textures": "assets/levels/spider-castle/generated/textures",
+    "MAP.html": "tools/level-editor/index.html + editor.css + editor.js"
+  },
+  "deleted": [
+    {
+      "path": "B.jpeg",
+      "bytes": 184141,
+      "sha256": "50a8ae2c4e4d2c64999e13ed34f6537c46cc06e8c6eb50c6fa9ab68c6f32175f",
+      "reason": "Нет ссылок в runtime, динамических загрузках и инструментах."
+    },
+    {
+      "path": "MOB/1",
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "reason": "Однобайтовый неиспользуемый placeholder."
+    },
+    {
+      "path": "MOB/hunter/hunter.glb",
+      "bytes": 18623216,
+      "sha256": "f211d1bee267f99c4dcb00351d6072d4f4bae1f1b8108e2971cf2b185f343e95",
+      "reason": "Точный SHA-256 дубль source/hunter.glb; авторский оригинал сохранён."
+    },
+    {
+      "path": "MOB/paladin.glb",
+      "bytes": 6287568,
+      "sha256": "2ebbbd3341077587a30e790c5d4581310e0ed36e38f212c73d6daa856bf16a29",
+      "reason": "Не загружается; активная оптимизированная модель beast_low сохранена со всеми четырьмя клипами."
+    },
+    {
+      "path": "MOB/optimized/spider_low.glb",
+      "bytes": 178244,
+      "sha256": "b5c37c97dae3f60c21c39d061beb310058f37b618b5b7466b5357cd5b065aabc",
+      "reason": "Не используется ни одним loader/fallback; активные пауки и их анимации сохранены."
+    },
+    {
+      "path": "MOB/spider/spider1.glb",
+      "bytes": 46027648,
+      "sha256": "2742ac5e7b30883df5df578b46ded4a75bce10909f9e6745caedad17d63692e6",
+      "reason": "Неиспользуемый high-poly static mesh без анимаций; не выбран загрузчиками."
+    },
+    {
+      "path": "assets/chapel/wall-height.webp",
+      "bytes": 844612,
+      "sha256": "8ea4fe6475f52027369727055ddda63503e0a1fd093b97e3bc397f416f5f60e4",
+      "reason": "Не используется ни в материалах, ни в генераторах; рабочие albedo/процедурные normal/roughness сохранены."
+    },
+    {
+      "path": "assets/chapel/floor-height.webp",
+      "bytes": 819606,
+      "sha256": "fec9489b512add34ee963d9266af77bc062526e9d81fabf9393fe4ed4f6e3a8c",
+      "reason": "Не используется ни в материалах, ни в генераторах; рабочие карты сохранены."
+    }
+  ]
+}

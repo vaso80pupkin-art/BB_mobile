@@ -8,7 +8,7 @@ from pathlib import Path
 from generate_layout import build_layout
 
 SEED_PRESET_2 = 8042027
-OUTPUT = Path(__file__).resolve().parents[2] / "assets" / "levelgen" / "dungeon-layout-preset2.json"
+OUTPUT = Path(__file__).resolve().parents[2] / "assets" / "levels" / "spider-castle" / "generated" / "dungeon-layout-preset2.json"
 
 
 def main() -> None:

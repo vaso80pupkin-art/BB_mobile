@@ -454,8 +454,8 @@ def build_scene(layout_path: Path, out_dir: Path):
 def cli_args():
     raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", default="assets/levelgen/dungeon-layout.json")
-    parser.add_argument("--out", default="assets/levelgen")
+    parser.add_argument("--input", default="assets/levels/spider-castle/generated/dungeon-layout.json")
+    parser.add_argument("--out", default="assets/levels/spider-castle/generated")
     return parser.parse_args(raw)
 
 

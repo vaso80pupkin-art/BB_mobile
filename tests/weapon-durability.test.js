@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '../js/06-ui.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../js/combat/actions.js'), 'utf8');
 const start = source.indexOf('const TRICK_WEAPON_PROFILES =');
 const end = source.indexOf('function killEnemy(', start);
 assert.ok(start >= 0 && end > start, 'Найдены реальные обработчики атак');
@@ -55,7 +55,7 @@ function harness(weaponMode = 0) {
     },
     $() { return { style: {} }; },
   };
-  vm.runInNewContext(attackSource, context, { filename: 'js/06-ui.js:attack' });
+  vm.runInNewContext(attackSource, context, { filename: 'js/combat/actions.js:attack' });
   return { context, calls };
 }
 
@@ -200,7 +200,7 @@ for (const kind of ['roll', 'backstep', 'sprint', 'transform']) {
 
 test('Настоящая разрушаемая стена теряет HP и открывает проход, но не расходует прочность', () => {
   const { context: c } = harness();
-  const worldSource = fs.readFileSync(path.join(__dirname, '../js/04-world.js'), 'utf8');
+  const worldSource = fs.readFileSync(path.join(__dirname, '../js/world/campaign-targets.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '../js/world/horizon.js'), 'utf8');
   const from = worldSource.indexOf('function damageBreakableBarrier(');
   const to = worldSource.indexOf('function createDistantHorizon(', from);
   assert.ok(from >= 0 && to > from);

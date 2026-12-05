@@ -5,7 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const projectRoot = path.resolve(__dirname, '..');
-const tutorialSource = fs.readFileSync(path.join(projectRoot, 'js/tutorial.js'), 'utf8');
+const tutorialSource = fs.readFileSync(path.join(projectRoot, 'js/ui/tutorial.js'), 'utf8');
 const COMPLETION_KEY = 'bb_tutorial_completed_v1';
 const ACTIONS = ['move', 'camera', 'attack', 'health', 'heal', 'map', 'lockon'];
 
@@ -539,7 +539,7 @@ function createHarness({ mobile = false, target = null, sourceOverride = tutoria
   const source = Array.isArray(sourceOverride)
     ? sourceWithStepActions(sourceOverride)
     : sourceOverride;
-  vm.runInNewContext(source, context, { filename: 'js/tutorial.js' });
+  vm.runInNewContext(source, context, { filename: 'js/ui/tutorial.js' });
 
   return {
     context,

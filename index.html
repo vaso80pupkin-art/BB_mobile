@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="icon" type="image/png" href="CherepKinjalMob.png">
+<link rel="icon" type="image/png" href="assets/ui/CherepKinjalMob.png?v=refactor-20261205-2-music">
 <title>Bloodborne: Hunter's Nightmare - Complete Edition</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -22,21 +22,8 @@
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script defer src="assets/levelgen/dungeon-layout.js"></script>
-<script defer src="js/00-state.js"></script>
-<script defer src="js/01-feedback.js?v=20261205-ui"></script>
-<script defer src="js/02-rendering.js"></script>
-<script defer src="js/hunter-rig.js"></script>
-<script defer src="js/03-models.js"></script>
-<script defer src="js/04-world.js"></script>
-<script defer src="js/04a-regional-visuals.js"></script>
-<script defer src="js/04b-cathedral-exterior.js"></script>
-<script defer src="js/05-entities.js"></script>
-<script defer src="js/06-ui.js?v=20261205-durability-hit"></script>
-<script defer src="js/08-level-sandbox.js"></script>
-<script defer src="js/tutorial.js?v=20261205-tutorial-wait-target"></script>
-<script defer src="js/07-gameplay.js?v=20261205-ui"></script>
-<link rel="stylesheet" href="style.css?v=20261205-settings-scroll">
+<script defer src="js/dist/game.js?v=refactor-20261205-2-music"></script>
+<link rel="stylesheet" href="css/dist/game.css?v=refactor-20261205-2-music">
 </head>
 <body>
 <div id="canvas-container"></div>
@@ -260,16 +247,16 @@
 
 <div id="gemMenu"><div class="lantern-panel">
   <div class="lantern-header">💎 КРОВЯНЫЕ САМОЦВЕТЫ 💎</div>
-  <div style="text-align:center;color:#8a7858;font-size:12px;letter-spacing:2px;margin-bottom:8px">СЛОТЫ ОРУЖИЯ</div>
-  <div id="gemSlots" style="text-align:center;margin-bottom:12px"></div>
+  <div class="gem-slots-heading">СЛОТЫ ОРУЖИЯ</div>
+  <div id="gemSlots"></div>
   <div class="dream-stats" id="gemStats"></div>
   <div class="dream-actions"><button class="dream-action" id="btnCloseGems">ЗАКРЫТЬ</button></div>
 </div></div>
 
 <div id="teleportMenu"><div class="lantern-panel">
   <div class="lantern-header">🕯 ПУТЕВОДНЫЙ КАМЕНЬ 🕯</div>
-  <div id="teleportList" class="dream-actions" style="flex-direction:column;align-items:center"></div>
-  <div class="dream-actions" style="margin-top:12px"><button class="dream-action" id="btnCloseTeleport">НАЗАД</button></div>
+  <div id="teleportList" class="dream-actions dream-actions-column"></div>
+  <div class="dream-actions dream-actions-spaced"><button class="dream-action" id="btnCloseTeleport">НАЗАД</button></div>
 </div></div>
 
 <div id="settingsMenu"><div class="settings-panel">
@@ -289,7 +276,7 @@
 </div></div>
 
 <div id="pauseMenu"><div class="pause-panel">
-  <div class="lantern-header" style="margin-bottom:10px">⏸ ПАУЗА</div>
+  <div class="lantern-header pause-heading">⏸ ПАУЗА</div>
   <div class="pause-tabs">
     <button class="pause-tab active" data-tab="main">ГЛАВНОЕ</button>
     <button class="pause-tab" data-tab="stats">СТАТИСТИКА</button>
@@ -306,7 +293,7 @@
     <div class="menu-ornament"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
   </div>
   <button class="menu-btn" id="btnStart">Начать охоту</button>
-  <button class="menu-btn" id="btnContinue" style="display:none">Продолжить</button>
+  <button class="menu-btn" id="btnContinue">Продолжить</button>
   <button class="menu-project-btn" id="btnAboutProject">Этапы проекта</button>
   <div class="menu-footer">— <span>Hunter's Nightmare</span> —</div>
 </div>
