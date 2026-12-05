@@ -1,5 +1,5 @@
 {
-  "version": "refactor-20261205-2-music",
+  "version": "coordinates-20261205-2-highlight",
   "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет.",
   "scripts": [
     "js/core/asset-paths.js",
@@ -59,6 +59,8 @@
     "js/world/dream.js",
     "js/ui/progression-menus.js",
     "js/input/controls.js",
+    "js/dev/coordinate-highlight.js",
+    "js/dev/coordinate-debug.js",
     "js/input/bindings.js",
     "js/ui/pause.js",
     "js/ui/about.js",
@@ -90,7 +92,8 @@
     "css/dev-tools.css",
     "css/mobile-overrides.css",
     "css/tutorial.css",
-    "css/components.css"
+    "css/components.css",
+    "css/coordinate-debug.css"
   ],
   "outputs": {
     "script": "js/dist/game.js",

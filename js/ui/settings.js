@@ -132,6 +132,13 @@ function renderSettingsTab(tab){
         <div class="settings-help">Туториал запускается при начале охоты, если он ещё не был завершён. Настройка сохраняется на этом устройстве.</div>
         <button type="button" class="dream-action tutorial-repeat-btn" id="tutorialRepeatBtn">ПРОЙТИ ТУТОРИАЛ ЗАНОВО</button>
       </div>
+      <div class="settings-row">
+        <button type="button" class="coordinate-debug-toggle" id="coordinateDebugToggle" aria-pressed="${window.CoordinateDebug?.isEnabled()?'true':'false'}">
+          <span>Режим координат / Разметка стен</span>
+          <span class="coordinate-debug-toggle-state">${window.CoordinateDebug?.isEnabled()?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН'}</span>
+        </button>
+        <div class="settings-help">Координаты игрока и параметры стены/объекта по короткому касанию. Перетаскивайте сцену для обзора. Режим действует только до перезагрузки страницы, не сохраняется и не редактирует локации.</div>
+      </div>
     `;
     $('autoLockOnCheck').addEventListener('change', e => {
       autoLockOnEnabled = e.target.checked;
@@ -161,6 +168,13 @@ function renderSettingsTab(tab){
       if(window.Tutorial)Tutorial.resetCompletion();
       notify('ТУТОРИАЛ СБРОШЕН — НАЧНЁТСЯ ПРИ СЛЕДУЮЩЕМ СТАРТЕ');
       sfx('menu');
+    });
+    $('coordinateDebugToggle').addEventListener('click', e => {
+      if(!window.CoordinateDebug)return;
+      CoordinateDebug.setEnabled(!CoordinateDebug.isEnabled());
+      const enabled=CoordinateDebug.isEnabled();
+      e.currentTarget.setAttribute('aria-pressed',enabled?'true':'false');
+      e.currentTarget.querySelector('.coordinate-debug-toggle-state').textContent=enabled?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН';
     });
   } else if(tab === 'about'){
     renderAboutProject(c);

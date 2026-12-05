@@ -11,21 +11,21 @@
     "деплой"
   ],
   "base": "c56086be0183c7921abcd5f5eedf912dde2f8519",
-  "version": "refactor-20261205-2-music",
-  "head": "c56086be0183c7921abcd5f5eedf912dde2f8519",
-  "origin_main": "c56086be0183c7921abcd5f5eedf912dde2f8519",
+  "version": "coordinates-20261205-2-highlight",
+  "head": "ff9d31e766b40627af02a9774981454835c115ae",
+  "origin_main": "ff9d31e766b40627af02a9774981454835c115ae",
   "syntax": {
-    "javascript": 96,
+    "javascript": 99,
     "python_ast": 13,
-    "json": 12,
-    "css": 12,
+    "json": 13,
+    "css": 13,
     "shell_n": 1,
     "game_executed": false
   },
   "css_links": [
     {
       "source": "css/dist/game.css",
-      "url": "../../assets/backgrounds/cathedral-menu-background.webp?v=refactor-20261205-2-music",
+      "url": "../../assets/backgrounds/cathedral-menu-background.webp?v=coordinates-20261205-2-highlight",
       "target": "assets/backgrounds/cathedral-menu-background.webp"
     },
     {
@@ -58,7 +58,7 @@
       "source": "index.html",
       "tag": "link",
       "attribute": "href",
-      "url": "assets/ui/CherepKinjalMob.png?v=refactor-20261205-2-music",
+      "url": "assets/ui/CherepKinjalMob.png?v=coordinates-20261205-2-highlight",
       "target": "assets/ui/CherepKinjalMob.png"
     },
     {
@@ -184,14 +184,14 @@
       "source": "index.html",
       "tag": "script",
       "attribute": "src",
-      "url": "js/dist/game.js?v=refactor-20261205-2-music",
+      "url": "js/dist/game.js?v=coordinates-20261205-2-highlight",
       "target": "js/dist/game.js"
     },
     {
       "source": "index.html",
       "tag": "link",
       "attribute": "href",
-      "url": "css/dist/game.css?v=refactor-20261205-2-music",
+      "url": "css/dist/game.css?v=coordinates-20261205-2-highlight",
       "target": "css/dist/game.css"
     },
     {
@@ -205,21 +205,21 @@
       "source": "tools/level-editor/index.html",
       "tag": "link",
       "attribute": "href",
-      "url": "editor.css?v=refactor-20261205-2-music",
+      "url": "editor.css?v=coordinates-20261205-2-highlight",
       "target": "tools/level-editor/editor.css"
     },
     {
       "source": "tools/level-editor/index.html",
       "tag": "script",
       "attribute": "src",
-      "url": "editor.js?v=refactor-20261205-2-music",
+      "url": "editor.js?v=coordinates-20261205-2-highlight",
       "target": "tools/level-editor/editor.js"
     },
     {
       "source": "tools/level-editor/index.html",
       "tag": "script",
       "attribute": "src",
-      "url": "generated-preview.js?v=refactor-20261205-2-music",
+      "url": "generated-preview.js?v=coordinates-20261205-2-highlight",
       "target": "tools/level-editor/generated-preview.js"
     }
   ],
@@ -229,14 +229,14 @@
     "index.html"
   ],
   "manifest_counts": {
-    "scripts": 77,
-    "styles": 10,
+    "scripts": 79,
+    "styles": 11,
     "editor_scripts": 13
   },
   "build_sha256": {
-    "js/dist/game.js": "260661ffc4dd271447bff14025abbc05e966622b35b9a5a915c1086331be7473",
-    "css/dist/game.css": "a80d7b8d03a7a3efd5a14bedd18adfe49d19eeb3f8a3414485638f1b61b02a88",
-    "tools/level-editor/editor.js": "f7e2462b932fbb16a9623aa639679dfa82b4e86359ee54441b7ba21dbd918cbd"
+    "js/dist/game.js": "14aa2bcbfd2c15e33c5fab1f6bf6cc7de70b01e279dcb9c9807f3f503e69754a",
+    "css/dist/game.css": "719ef92913b8f5f12aec008c489cd5f2e1b98606636e6491e7b09d0cb15e2d93",
+    "tools/level-editor/editor.js": "f1b9413bd2d5dc32a820c0614354ade9038c5e747c9328400c0ccbdffc883997"
   },
   "explicit_assets": {
     "catalog": [

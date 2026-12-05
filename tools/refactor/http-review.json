@@ -1,8 +1,8 @@
 {
   "method": "Прямые HTTP GET и SHA-256; никакой HTML/JS не исполнялся.",
-  "checked_at": "2026-12-05T10:04:15.509651+00:00",
+  "checked_at": "2026-12-05T11:14:58.587274+00:00",
   "base_url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/",
-  "version": "refactor-20261205-2-music",
+  "version": "coordinates-20261205-1",
   "passed": true,
   "file_count": 27,
   "not_checked": [
@@ -16,7 +16,7 @@
   "files": [
     {
       "path": "MOB/goblin_enemy.glb",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/goblin_enemy.glb?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/goblin_enemy.glb?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "model/gltf-binary",
       "bytes": 5762792,
@@ -26,7 +26,7 @@
     },
     {
       "path": "MOB/hunter/hunter-light.glb",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/hunter/hunter-light.glb?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/hunter/hunter-light.glb?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "model/gltf-binary",
       "bytes": 4875256,
@@ -36,7 +36,7 @@
     },
     {
       "path": "MOB/optimized/beast_low.glb",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/optimized/beast_low.glb?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/optimized/beast_low.glb?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "model/gltf-binary",
       "bytes": 2416848,
@@ -46,7 +46,7 @@
     },
     {
       "path": "MOB/spider.glb",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider.glb?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider.glb?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "model/gltf-binary",
       "bytes": 1686148,
@@ -56,7 +56,7 @@
     },
     {
       "path": "MOB/spider/Spider_Model.glb",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider/Spider_Model.glb?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider/Spider_Model.glb?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "model/gltf-binary",
       "bytes": 261736,
@@ -66,7 +66,7 @@
     },
     {
       "path": "MOB/spider/spider.glb",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider/spider.glb?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/MOB/spider/spider.glb?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "model/gltf-binary",
       "bytes": 1111028,
@@ -76,7 +76,7 @@
     },
     {
       "path": "assets/audio/music/2Pac.mp3",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/2Pac.mp3?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/2Pac.mp3?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "audio/mpeg",
       "bytes": 6647329,
@@ -86,7 +86,7 @@
     },
     {
       "path": "assets/audio/music/BloodMoon.mp3",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/BloodMoon.mp3?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/BloodMoon.mp3?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "audio/mpeg",
       "bytes": 10163811,
@@ -96,7 +96,7 @@
     },
     {
       "path": "assets/audio/music/hunter.mp3",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/hunter.mp3?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/audio/music/hunter.mp3?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "audio/mpeg",
       "bytes": 8703421,
@@ -106,7 +106,7 @@
     },
     {
       "path": "assets/backgrounds/cathedral-menu-background.webp",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/backgrounds/cathedral-menu-background.webp?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/backgrounds/cathedral-menu-background.webp?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "image/webp",
       "bytes": 512776,
@@ -116,7 +116,7 @@
     },
     {
       "path": "assets/chapel/floor-albedo.webp",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/floor-albedo.webp?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/floor-albedo.webp?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "image/webp",
       "bytes": 264810,
@@ -126,7 +126,7 @@
     },
     {
       "path": "assets/chapel/stained-glass.webp",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/stained-glass.webp?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/stained-glass.webp?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "image/webp",
       "bytes": 260166,
@@ -136,7 +136,7 @@
     },
     {
       "path": "assets/chapel/wall-albedo.webp",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/wall-albedo.webp?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/chapel/wall-albedo.webp?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "image/webp",
       "bytes": 287040,
@@ -146,7 +146,7 @@
     },
     {
       "path": "assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "model/gltf-binary",
       "bytes": 402708,
@@ -156,7 +156,7 @@
     },
     {
       "path": "assets/levels/spider-castle/generated/bb_gothic_dungeon.glb",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/bb_gothic_dungeon.glb?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/bb_gothic_dungeon.glb?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "model/gltf-binary",
       "bytes": 7967900,
@@ -166,7 +166,7 @@
     },
     {
       "path": "assets/levels/spider-castle/generated/dungeon-layout-preset2.json",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/dungeon-layout-preset2.json?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/dungeon-layout-preset2.json?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "application/json",
       "bytes": 58849,
@@ -176,7 +176,7 @@
     },
     {
       "path": "assets/levels/spider-castle/generated/dungeon-layout.json",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/dungeon-layout.json?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/dungeon-layout.json?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "application/json",
       "bytes": 58863,
@@ -186,7 +186,7 @@
     },
     {
       "path": "assets/levels/spider-castle/generated/textures/stone_ao.png",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/textures/stone_ao.png?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/levels/spider-castle/generated/textures/stone_ao.png?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "image/png",
       "bytes": 1187,
@@ -196,7 +196,7 @@
     },
     {
       "path": "assets/maps/editor/level.json",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/maps/editor/level.json?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/maps/editor/level.json?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "application/json",
       "bytes": 25296,
@@ -206,7 +206,7 @@
     },
     {
       "path": "assets/ui/CherepKinjalMob.png",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/ui/CherepKinjalMob.png?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/assets/ui/CherepKinjalMob.png?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "image/png",
       "bytes": 214667,
@@ -216,37 +216,37 @@
     },
     {
       "path": "css/dist/game.css",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/css/dist/game.css?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/css/dist/game.css?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "text/css",
-      "bytes": 72675,
-      "sha256": "a80d7b8d03a7a3efd5a14bedd18adfe49d19eeb3f8a3414485638f1b61b02a88",
+      "bytes": 75643,
+      "sha256": "6aa1adffc57e6140f5eddb07f4ab62519d5bf7f75e609bcc25b404c0dade7f7d",
       "matches_local": true,
       "passed": true
     },
     {
       "path": "index.html",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/index.html?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/index.html?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "text/html",
-      "bytes": 19503,
-      "sha256": "0607d57b7b4f097e71a8cef7b6eb8f28577cc839cd6ed9c3c591b238101461ec",
+      "bytes": 19494,
+      "sha256": "e5a515fc51e6998489f620ba79bfdbf63faf0f799a8eb7947924e363cdc1cf59",
       "matches_local": true,
       "passed": true
     },
     {
       "path": "js/dist/game.js",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/js/dist/game.js?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/js/dist/game.js?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "text/javascript",
-      "bytes": 615130,
-      "sha256": "260661ffc4dd271447bff14025abbc05e966622b35b9a5a915c1086331be7473",
+      "bytes": 636601,
+      "sha256": "04efc4f8dd14692804d91358575d4af835c86f64cc0a656410578357136499c1",
       "matches_local": true,
       "passed": true
     },
     {
       "path": "tools/level-editor/editor.css",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/editor.css?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/editor.css?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "text/css",
       "bytes": 11740,
@@ -256,17 +256,17 @@
     },
     {
       "path": "tools/level-editor/editor.js",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/editor.js?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/editor.js?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "text/javascript",
-      "bytes": 69222,
-      "sha256": "f7e2462b932fbb16a9623aa639679dfa82b4e86359ee54441b7ba21dbd918cbd",
+      "bytes": 69219,
+      "sha256": "c6d9242acb86864a1ade3d1a992709613ab24f0d5a58b7d9d1600b376abba128",
       "matches_local": true,
       "passed": true
     },
     {
       "path": "tools/level-editor/generated-preview.js",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/generated-preview.js?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/generated-preview.js?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "text/javascript",
       "bytes": 18482,
@@ -276,11 +276,11 @@
     },
     {
       "path": "tools/level-editor/index.html",
-      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/index.html?v=refactor-20261205-2-music",
+      "url": "https://8000-iwsfp0s5fufuyex07jdd7-8d8cd3a9.us5.manus.computer/tools/level-editor/index.html?v=coordinates-20261205-1",
       "http_status": 200,
       "content_type": "text/html",
-      "bytes": 15451,
-      "sha256": "8431cb68137d8b153c19a950f8edc96d5fa3559e6639449351e2df600c42fe8d",
+      "bytes": 15442,
+      "sha256": "32e5b952c6faab3100eab81f3e6057b721eb4ae0a0b4db48330337693371e947",
       "matches_local": true,
       "passed": true
     }

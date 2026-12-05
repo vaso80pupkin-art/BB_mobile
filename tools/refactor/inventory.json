@@ -38,9 +38,9 @@
     },
     {
       "path": "SESSION_HANDOFF.md",
-      "bytes": 10925,
-      "sha256": "73072ed52ef8d84340a72583df0238aab75c2e98ba39c5edab781da42160451e",
-      "lines": 61
+      "bytes": 13424,
+      "sha256": "c0714e9c43160197bd8665069c6230b6c5e0f346066e2762a3c1142eb45f553d",
+      "lines": 69
     },
     {
       "path": "assets/audio/music/2Pac.mp3",
@@ -154,6 +154,12 @@
       "lines": 25
     },
     {
+      "path": "css/coordinate-debug.css",
+      "bytes": 2930,
+      "sha256": "bc2e5f04a8ea3ddbe2e5cdffa26d5575f11cf51b27c7f5cc324c333ccee1e0e3",
+      "lines": 18
+    },
+    {
       "path": "css/dev-tools.css",
       "bytes": 5181,
       "sha256": "348b99ea9bd75d5b3f85dbf07cca53b8dd0275011980cb0fbdb29d8beaa04237",
@@ -161,9 +167,9 @@
     },
     {
       "path": "css/dist/game.css",
-      "bytes": 72675,
-      "sha256": "a80d7b8d03a7a3efd5a14bedd18adfe49d19eeb3f8a3414485638f1b61b02a88",
-      "lines": 775
+      "bytes": 75653,
+      "sha256": "719ef92913b8f5f12aec008c489cd5f2e1b98606636e6491e7b09d0cb15e2d93",
+      "lines": 796
     },
     {
       "path": "css/hud-controls-effects.css",
@@ -209,8 +215,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 19503,
-      "sha256": "0607d57b7b4f097e71a8cef7b6eb8f28577cc839cd6ed9c3c591b238101461ec",
+      "bytes": 19524,
+      "sha256": "282b5177b5bda912b0c5e02855b05410036a5fca586e6902b6d1aa8fe4b9e53f",
       "lines": 303
     },
     {
@@ -460,6 +466,20 @@
       "declarations": []
     },
     {
+      "path": "js/dev/coordinate-debug.js",
+      "bytes": 20515,
+      "sha256": "711376ccee9d0457d32d6699636fb42b3f441253cdc27958329e5142faab49f0",
+      "lines": 393,
+      "declarations": []
+    },
+    {
+      "path": "js/dev/coordinate-highlight.js",
+      "bytes": 5781,
+      "sha256": "4706cf8a4408bc08cda8f689aa6fd3836359194ff904a4376b3f70f0987b44da",
+      "lines": 139,
+      "declarations": []
+    },
+    {
       "path": "js/dev/level-sandbox.js",
       "bytes": 70304,
       "sha256": "b2201fdc6a6fac7c0a85b1cd76dcdc23cd8c6d0c648db1794ca54cd70f1a694b",
@@ -468,9 +488,9 @@
     },
     {
       "path": "js/dist/game.js",
-      "bytes": 615130,
-      "sha256": "260661ffc4dd271447bff14025abbc05e966622b35b9a5a915c1086331be7473",
-      "lines": 10883,
+      "bytes": 642785,
+      "sha256": "14aa2bcbfd2c15e33c5fab1f6bf6cc7de70b01e279dcb9c9807f3f503e69754a",
+      "lines": 11437,
       "declarations": [
         "BUILD_VERSION",
         "GameAssets",
@@ -1408,9 +1428,9 @@
     },
     {
       "path": "js/ui/settings.js",
-      "bytes": 10248,
-      "sha256": "ade1f5d95caacff75da8a00d5324ace3a1e6b3f712aa5077a9b8d2538abc2238",
-      "lines": 184,
+      "bytes": 11506,
+      "sha256": "5c19257cc4ca76b33db32ae33fd7cb8dd0c2c13e412c2e136ccfcb2ad7a92be3",
+      "lines": 198,
       "declarations": [
         "openSettingsMenu",
         "closeSettingsMenu",
@@ -1822,6 +1842,25 @@
       "sha256": "f211d1bee267f99c4dcb00351d6072d4f4bae1f1b8108e2971cf2b185f343e95"
     },
     {
+      "path": "tests/coordinate-highlight.test.js",
+      "bytes": 18794,
+      "sha256": "cb2531c1709373f28bc9781b96f3d7eeffe3fb4de8333c54598f56a7506f0850",
+      "lines": 484,
+      "declarations": [
+        "assert",
+        "THREE",
+        "geometrySnapshot",
+        "assertGeometryUnchanged",
+        "materialSnapshot",
+        "assertMaterialUnchanged",
+        "disposeCounter",
+        "assertMatrixClose",
+        "worldBoxOf",
+        "assertBoxExact",
+        "largePositionGeometry"
+      ]
+    },
+    {
       "path": "tests/dev-constructor-button.test.js",
       "bytes": 12977,
       "sha256": "e28435f4ea37b56a753b25b6abf27094bc472ccd5ccf79bb83396fbd0e21600e",
@@ -1936,8 +1975,8 @@
     },
     {
       "path": "tools/level-editor/editor.js",
-      "bytes": 69222,
-      "sha256": "f7e2462b932fbb16a9623aa639679dfa82b4e86359ee54441b7ba21dbd918cbd",
+      "bytes": 69229,
+      "sha256": "f1b9413bd2d5dc32a820c0614354ade9038c5e747c9328400c0ccbdffc883997",
       "lines": 1298,
       "declarations": [
         "BUILD_VERSION",
@@ -2034,8 +2073,8 @@
     },
     {
       "path": "tools/level-editor/index.html",
-      "bytes": 15451,
-      "sha256": "8431cb68137d8b153c19a950f8edc96d5fa3559e6639449351e2df600c42fe8d",
+      "bytes": 15472,
+      "sha256": "d5bf06ad820bea639df34b0071942f5af7b44bb1048a42041b5bbfb57d0313ca",
       "lines": 131
     },
     {
@@ -2268,9 +2307,9 @@
     },
     {
       "path": "tools/runtime-manifest.json",
-      "bytes": 3669,
-      "sha256": "ea1cad827e79c7e1a9d2fde0c3448744da78ceee4760a2771e6008aced4bf9e2",
-      "lines": 115
+      "bytes": 3780,
+      "sha256": "b230bbdb4916d59cca1b15c708b2089146a95af7ecf244f3853b896a759bca7c",
+      "lines": 118
     }
   ],
   "references": [
@@ -2301,17 +2340,32 @@
     },
     {
       "source": "SESSION_HANDOFF.md",
-      "line": 42,
+      "line": 34,
+      "reference": "js/dev/coordinate-debug.js"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 34,
+      "reference": "js/dev/coordinate-highlight.js"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 34,
+      "reference": "css/coordinate-debug.css"
+    },
+    {
+      "source": "SESSION_HANDOFF.md",
+      "line": 50,
       "reference": "js/dist/game.js"
     },
     {
       "source": "SESSION_HANDOFF.md",
-      "line": 42,
+      "line": 50,
       "reference": "css/dist/game.css"
     },
     {
       "source": "SESSION_HANDOFF.md",
-      "line": 42,
+      "line": 50,
       "reference": "tools/level-editor/editor.js"
     },
     {
@@ -2322,7 +2376,7 @@
     {
       "source": "css/dist/game.css",
       "line": 440,
-      "reference": "../../assets/backgrounds/cathedral-menu-background.webp?v=refactor-20261205-2-music"
+      "reference": "../../assets/backgrounds/cathedral-menu-background.webp?v=coordinates-20261205-2-highlight"
     },
     {
       "source": "css/theme.css",
@@ -2332,7 +2386,7 @@
     {
       "source": "index.html",
       "line": 6,
-      "reference": "assets/ui/CherepKinjalMob.png?v=refactor-20261205-2-music"
+      "reference": "assets/ui/CherepKinjalMob.png?v=coordinates-20261205-2-highlight"
     },
     {
       "source": "index.html",
@@ -2417,12 +2471,12 @@
     {
       "source": "index.html",
       "line": 25,
-      "reference": "js/dist/game.js?v=refactor-20261205-2-music"
+      "reference": "js/dist/game.js?v=coordinates-20261205-2-highlight"
     },
     {
       "source": "index.html",
       "line": 26,
-      "reference": "css/dist/game.css?v=refactor-20261205-2-music"
+      "reference": "css/dist/game.css?v=coordinates-20261205-2-highlight"
     },
     {
       "source": "js/core/asset-paths.js",
@@ -2621,17 +2675,17 @@
     },
     {
       "source": "js/dist/game.js",
-      "line": 8899,
+      "line": 9453,
       "reference": "tools/level-editor/index.html"
     },
     {
       "source": "js/dist/game.js",
-      "line": 8910,
+      "line": 9464,
       "reference": "level.json"
     },
     {
       "source": "js/dist/game.js",
-      "line": 8946,
+      "line": 9500,
       "reference": " · шаблон level.json"
     },
     {
@@ -2653,6 +2707,11 @@
       "source": "js/world/loaders/cathedral.js",
       "line": 12,
       "reference": "cathedral_ground_slice.glb"
+    },
+    {
+      "source": "tests/coordinate-highlight.test.js",
+      "line": 6,
+      "reference": "../js/dev/coordinate-highlight.js"
     },
     {
       "source": "tests/dev-constructor-button.test.js",
@@ -2932,7 +2991,7 @@
     {
       "source": "tools/level-editor/index.html",
       "line": 9,
-      "reference": "editor.css?v=refactor-20261205-2-music"
+      "reference": "editor.css?v=coordinates-20261205-2-highlight"
     },
     {
       "source": "tools/level-editor/index.html",
@@ -2942,12 +3001,12 @@
     {
       "source": "tools/level-editor/index.html",
       "line": 128,
-      "reference": "editor.js?v=refactor-20261205-2-music"
+      "reference": "editor.js?v=coordinates-20261205-2-highlight"
     },
     {
       "source": "tools/level-editor/index.html",
       "line": 129,
-      "reference": "generated-preview.js?v=refactor-20261205-2-music"
+      "reference": "generated-preview.js?v=coordinates-20261205-2-highlight"
     },
     {
       "source": "tools/level-editor/js/storage.js",
@@ -3427,231 +3486,246 @@
     {
       "source": "tools/runtime-manifest.json",
       "line": 62,
-      "reference": "js/input/bindings.js"
+      "reference": "js/dev/coordinate-highlight.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 63,
-      "reference": "js/ui/pause.js"
+      "reference": "js/dev/coordinate-debug.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 64,
-      "reference": "js/ui/about.js"
+      "reference": "js/input/bindings.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 65,
-      "reference": "js/ui/settings.js"
+      "reference": "js/ui/pause.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 66,
-      "reference": "js/ui/fullscreen.js"
+      "reference": "js/ui/about.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 67,
-      "reference": "js/combat/tools.js"
+      "reference": "js/ui/settings.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 68,
-      "reference": "js/combat/actions.js"
+      "reference": "js/ui/fullscreen.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 69,
-      "reference": "js/combat/targeting.js"
+      "reference": "js/combat/tools.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 70,
-      "reference": "js/ui/world-prompts.js"
+      "reference": "js/combat/actions.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 71,
-      "reference": "js/dev/level-sandbox.js"
+      "reference": "js/combat/targeting.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 72,
-      "reference": "js/ui/tutorial.js"
+      "reference": "js/ui/world-prompts.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 73,
-      "reference": "js/effects/enemy-limbs.js"
+      "reference": "js/dev/level-sandbox.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 74,
-      "reference": "js/gameplay/enemy-ai.js"
+      "reference": "js/ui/tutorial.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 75,
-      "reference": "js/world/physics.js"
+      "reference": "js/effects/enemy-limbs.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 76,
-      "reference": "js/gameplay/death.js"
+      "reference": "js/gameplay/enemy-ai.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 77,
-      "reference": "js/effects/rain.js"
+      "reference": "js/world/physics.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 78,
-      "reference": "js/gameplay/loop.js"
+      "reference": "js/gameplay/death.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 79,
-      "reference": "js/core/start-game.js"
+      "reference": "js/effects/rain.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 80,
-      "reference": "js/ui/orientation.js"
+      "reference": "js/gameplay/loop.js"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 81,
+      "reference": "js/core/start-game.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 82,
+      "reference": "js/ui/orientation.js"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 83,
       "reference": "js/core/bootstrap.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 84,
+      "line": 86,
       "reference": "css/base.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 85,
+      "line": 87,
       "reference": "css/hud-controls-effects.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 86,
+      "line": 88,
       "reference": "css/menus.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 87,
+      "line": 89,
       "reference": "css/responsive.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 88,
+      "line": 90,
       "reference": "css/theme.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 89,
+      "line": 91,
       "reference": "css/interface-extras.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 90,
+      "line": 92,
       "reference": "css/dev-tools.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 91,
+      "line": 93,
       "reference": "css/mobile-overrides.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 92,
+      "line": 94,
       "reference": "css/tutorial.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 93,
+      "line": 95,
       "reference": "css/components.css"
     },
     {
       "source": "tools/runtime-manifest.json",
       "line": 96,
+      "reference": "css/coordinate-debug.css"
+    },
+    {
+      "source": "tools/runtime-manifest.json",
+      "line": 99,
       "reference": "js/dist/game.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 97,
+      "line": 100,
       "reference": "css/dist/game.css"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 98,
+      "line": 101,
       "reference": "tools/level-editor/editor.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 101,
+      "line": 104,
       "reference": "tools/level-editor/js/data-model.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 102,
+      "line": 105,
       "reference": "tools/level-editor/js/state.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 103,
+      "line": 106,
       "reference": "tools/level-editor/js/render.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 104,
+      "line": 107,
       "reference": "tools/level-editor/js/selection.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 105,
+      "line": 108,
       "reference": "tools/level-editor/js/filters.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 106,
+      "line": 109,
       "reference": "tools/level-editor/js/drag.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 107,
+      "line": 110,
       "reference": "tools/level-editor/js/drawer.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 108,
+      "line": 111,
       "reference": "tools/level-editor/js/storage.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 109,
+      "line": 112,
       "reference": "tools/level-editor/js/game-data.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 110,
+      "line": 113,
       "reference": "tools/level-editor/js/validation.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 111,
+      "line": 114,
       "reference": "tools/level-editor/js/preview-3d.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 112,
+      "line": 115,
       "reference": "tools/level-editor/js/clipboard.js"
     },
     {
       "source": "tools/runtime-manifest.json",
-      "line": 113,
+      "line": 116,
       "reference": "tools/level-editor/js/bootstrap.js"
     }
   ],

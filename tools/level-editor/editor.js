@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="refactor-20261205-2-music";
+const BUILD_VERSION="coordinates-20261205-2-highlight";
 
 /* --- tools/level-editor/js/data-model.js --- */
 const NS='http://www.w3.org/2000/svg';

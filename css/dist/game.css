@@ -437,7 +437,7 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
   background-color:#080b10;
   background-image:
     linear-gradient(180deg,rgba(3,6,10,.10) 0%,rgba(5,7,10,.04) 40%,rgba(3,3,5,.38) 72%,rgba(2,2,3,.72) 100%),
-    url("../../assets/backgrounds/cathedral-menu-background.webp?v=refactor-20261205-2-music");
+    url("../../assets/backgrounds/cathedral-menu-background.webp?v=coordinates-20261205-2-highlight");
   background-repeat:no-repeat;
   background-size:100% 100%,cover;
   background-position:center,center center;
@@ -772,4 +772,25 @@ html.desktop-input-available #lanternPrompt.show::after,html.desktop-input-avail
 
 .dev-map-panel .dev-map-title-spaced{margin-top:14px}
 .dev-map-panel .dev-map-actions-spaced{margin-top:10px}
+
+
+/* --- css/coordinate-debug.css --- */
+/* Независимый read-only HUD; вне явного режима скрыт и не ловит события. */
+.coordinate-debug-panel{position:fixed;top:74px;left:50%;transform:translateX(-50%);width:min(390px,46vw);box-sizing:border-box;padding:7px 9px;background:rgba(7,11,14,.76);border:1px solid rgba(155,180,176,.35);border-radius:5px;color:rgba(220,236,230,.9);font:11px/1.35 monospace;z-index:24;pointer-events:none;overflow-wrap:anywhere}
+.coordinate-debug-panel[hidden],.coordinate-debug-details[hidden],.coordinate-debug-selection[hidden]{display:none}
+.coordinate-debug-heading{font-size:10px;letter-spacing:1px;color:#a6c7bc;margin-bottom:3px}
+.coordinate-debug-position{display:block;font-variant-numeric:tabular-nums;white-space:pre-wrap}
+.coordinate-debug-context,.coordinate-debug-hint{font-size:10px;color:rgba(200,217,210,.75);margin-top:3px}
+.coordinate-debug-selection{display:block;white-space:pre-wrap;margin-top:5px;padding-top:4px;border-top:1px solid rgba(155,180,176,.25);font-variant-numeric:tabular-nums}
+.coordinate-debug-details{margin-top:5px;pointer-events:auto;touch-action:pan-y}
+.coordinate-debug-details summary{cursor:pointer;padding:4px 0;color:#c5dbd0}
+.coordinate-debug-report{display:block;box-sizing:border-box;width:100%;height:min(220px,29vh);height:min(220px,29dvh);margin:4px 0;padding:6px;border:1px solid #43584e;border-radius:3px;background:rgba(2,6,8,.86);color:#d7e9df;font:10px/1.4 monospace;resize:none;white-space:pre;overflow:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text;overscroll-behavior:contain}
+.coordinate-debug-copy{max-width:100%;padding:5px 9px;border:1px solid #607f6d;border-radius:3px;background:#13241d;color:#d4e9dc;font:11px/1.3 sans-serif;cursor:pointer;touch-action:manipulation}
+.coordinate-debug-copy-status{display:block;margin-top:3px;font-size:10px;color:#b4d7c3}
+.coordinate-debug-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 10px;border:1px solid #5e7166;border-radius:4px;background:rgba(13,23,19,.85);color:#d1dfd3;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.coordinate-debug-toggle[aria-pressed="true"]{border-color:#9ab69b;background:rgba(35,62,44,.9)}
+.coordinate-debug-toggle .coordinate-debug-toggle-state{flex-shrink:0;font-size:10px;color:#b5d2bc}
+.coordinate-debug-toggle:focus-visible,.coordinate-debug-copy:focus-visible,.coordinate-debug-details summary:focus-visible{outline:2px solid #badabf;outline-offset:2px}
+@media (max-width:600px){.coordinate-debug-panel{top:68px;width:46vw;padding:5px 6px;font-size:10px}.coordinate-debug-heading,.coordinate-debug-context,.coordinate-debug-hint{font-size:9px}.coordinate-debug-copy{font-size:10px}}
+@media (orientation:landscape) and (max-height:600px){.coordinate-debug-panel{top:56px;width:min(340px,43vw);padding:4px 6px}.coordinate-debug-report{height:27vh;height:27dvh}}
 

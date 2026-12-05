@@ -697,7 +697,7 @@
 +        <div class="settings-tip-copy">200% — середина шкалы. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
        </div>
      `;
-@@ -123,10 +123,10 @@
+@@ -123,13 +123,20 @@
        </div>
        <div class="settings-row">
 -        <div class="sr-label"><b>⬇ ИНВЕРСИЯ Y</b><input type="checkbox" id="invertCheck" style="transform:scale(1.4)" ${invertY?'checked':''}></div>
@@ -710,8 +710,26 @@
 +          <input type="checkbox" id="tutorialStartCheck" class="settings-checkbox-large" ${window.Tutorial?.isShowOnStart()!==false?'checked':''}>
          </label>
          <div class="settings-help">Туториал запускается при начале охоты, если он ещё не был завершён. Настройка сохраняется на этом устройстве.</div>
-@@ -164,32 +164,5 @@
+         <button type="button" class="dream-action tutorial-repeat-btn" id="tutorialRepeatBtn">ПРОЙТИ ТУТОРИАЛ ЗАНОВО</button>
++      </div>
++      <div class="settings-row">
++        <button type="button" class="coordinate-debug-toggle" id="coordinateDebugToggle" aria-pressed="${window.CoordinateDebug?.isEnabled()?'true':'false'}">
++          <span>Режим координат / Разметка стен</span>
++          <span class="coordinate-debug-toggle-state">${window.CoordinateDebug?.isEnabled()?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН'}</span>
++        </button>
++        <div class="settings-help">Координаты игрока и параметры стены/объекта по короткому касанию. Перетаскивайте сцену для обзора. Режим действует только до перезагрузки страницы, не сохраняется и не редактирует локации.</div>
+       </div>
+     `;
+@@ -163,33 +170,13 @@
+       sfx('menu');
      });
++    $('coordinateDebugToggle').addEventListener('click', e => {
++      if(!window.CoordinateDebug)return;
++      CoordinateDebug.setEnabled(!CoordinateDebug.isEnabled());
++      const enabled=CoordinateDebug.isEnabled();
++      e.currentTarget.setAttribute('aria-pressed',enabled?'true':'false');
++      e.currentTarget.querySelector('.coordinate-debug-toggle-state').textContent=enabled?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН';
++    });
    } else if(tab === 'about'){
 -    c.innerHTML = `
 -      <div class="about-text">
@@ -744,7 +762,7 @@
 +    renderAboutProject(c);
    }
  }
-@@ -210,3 +183,2 @@
+@@ -210,3 +197,2 @@
          :'Средний режим: мягкий Bloom без SSAO; «Ультра» добавляет затемнение углов и более сильное свечение.';
  }
 -
