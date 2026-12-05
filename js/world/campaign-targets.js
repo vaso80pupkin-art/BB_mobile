@@ -1,7 +1,7 @@
 let worldTutorialTimers=[];
 let chainTarget=null;
 let breakableBarriers=[];
-const STREET_COURT_ROCK_REWARD_KEY='street-court-rock-health';
+const STREET_COURT_ROCK_REWARD_KEY='street-court-rock-vials';
 
 function buildCampaignTargets(locationIndex,ox,oz){
   if(locationIndex===0){
@@ -28,7 +28,7 @@ function isStreetCourtRockBarrier(wall){
 }
 function spawnStreetCourtRockRewardChest(){
   if(campaignProgress.brokenSecrets[STREET_COURT_ROCK_REWARD_KEY]||chests.some(chest=>chest.uniqueRewardKey===STREET_COURT_ROCK_REWARD_KEY))return null;
-  spawnChest(0,-24.1,0,{type:'hp',amount:10});
+  spawnChest(0,-24.1,0,{type:'vial',amount:10});
   const chest=chests[chests.length-1];
   if(chest)chest.uniqueRewardKey=STREET_COURT_ROCK_REWARD_KEY;
   return chest||null;

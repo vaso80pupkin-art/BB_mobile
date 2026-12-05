@@ -110,7 +110,7 @@ function updateWeaponUI(){
   const maxed = lvl >= WEAPON_MAX_LEVEL;
   const repairCost = weaponRepairCost();
   const damaged = player.weaponDurability < player.maxWeaponDurability;
-  const canRepair = damaged && player.echoes >= repairCost;
+  const canAffordRepair = damaged && player.echoes >= repairCost;
   const shardCost = maxed ? 0 : WEAPON_SHARD_COSTS[lvl];
   const can = !maxed && player.bloodShards >= shardCost;
   let html = `
@@ -128,11 +128,11 @@ function updateWeaponUI(){
     `;
   }
   html += damaged
-    ? `<div class="stat-row cost-row"><span class="label">⚒ РЕМОНТ</span><span class="value ${canRepair?'stat-affordable':'stat-unaffordable'}">${repairCost} душ умерших</span></div>`
+    ? `<div class="stat-row cost-row"><span class="label">⚒ РЕМОНТ</span><span class="value ${canAffordRepair?'stat-affordable':'stat-unaffordable'}">${repairCost} душ умерших</span></div>`
     : `<div class="stat-row cost-row"><span class="label">⚒ СОСТОЯНИЕ</span><span class="value stat-affordable">ПОЛНАЯ ПРОЧНОСТЬ</span></div>`;
   $('weaponStats').innerHTML = html;
   $('btnUpgradeWeapon').disabled = !can;
-  $('btnRepairWeapon').disabled = !canRepair;
+  $('btnRepairWeapon').disabled = !damaged;
   if(maxed) $('btnUpgradeWeapon').textContent = '⭐ МАКС. УРОВЕНЬ';
   else $('btnUpgradeWeapon').textContent = `⚒ УЛУЧШИТЬ (+${shardCost} 💎)`;
   $('btnRepairWeapon').textContent = damaged ? `⚒ ПОЧИНИТЬ (${repairCost} 💰)` : '✓ ПРОЧНОСТЬ ПОЛНАЯ';
@@ -244,4 +244,3 @@ function openLanternMenu(){
 }
 function closeLanternMenu(){ $('lanternMenu').classList.remove('active'); }
 function teleportToDream(){ closeLanternMenu(); loadDream(); }
-

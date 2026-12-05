@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="rock-chest-20261205-6";
+const BUILD_VERSION="rock-vials-20261205-1";
 
 /* --- tools/level-editor/js/data-model.js --- */
 const NS='http://www.w3.org/2000/svg';

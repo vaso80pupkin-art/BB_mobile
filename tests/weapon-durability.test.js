@@ -43,6 +43,7 @@ function harness(weaponMode = 0) {
     Math: Object.assign(Object.create(Math), { random: () => 0.5 }),
     notify() {}, discoverBestiary() {}, updateCombo() {}, recoverFromRally() {},
     spawnBlood() {}, unlockAchievement() {},
+    breakCathedralRockClusterFromMelee() {},
     cancelMoveStickForAction() { context.moveData.active = false; context.player.sprintTime = 0; },
     updateHUD() { calls.hud++; },
     spawnAttackTrail() { calls.trails++; },
@@ -211,6 +212,7 @@ test('Настоящая разрушаемая стена теряет HP и о
   c.wallColliders = [wall.collider];
   c.rebuildWallCollisionGrid = () => {};
   c.SaveSystem = { save() {} };
+  c.isStreetCourtRockBarrier = () => false;
   vm.runInNewContext(worldSource.slice(from, to), c);
   c.performAttack();
   c.resolveAttackHits();
