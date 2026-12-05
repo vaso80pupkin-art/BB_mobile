@@ -24,7 +24,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script defer src="assets/levelgen/dungeon-layout.js"></script>
 <script defer src="js/00-state.js"></script>
-<script defer src="js/01-feedback.js"></script>
+<script defer src="js/01-feedback.js?v=20261205-ui"></script>
 <script defer src="js/02-rendering.js"></script>
 <script defer src="js/hunter-rig.js"></script>
 <script defer src="js/03-models.js"></script>
@@ -32,11 +32,11 @@
 <script defer src="js/04a-regional-visuals.js"></script>
 <script defer src="js/04b-cathedral-exterior.js"></script>
 <script defer src="js/05-entities.js"></script>
-<script defer src="js/06-ui.js"></script>
+<script defer src="js/06-ui.js?v=20261205-ui"></script>
 <script defer src="js/08-level-sandbox.js"></script>
 <script defer src="js/tutorial.js"></script>
-<script defer src="js/07-gameplay.js"></script>
-<link rel="stylesheet" href="style.css">
+<script defer src="js/07-gameplay.js?v=20261205-ui"></script>
+<link rel="stylesheet" href="style.css?v=20261205-ui">
 </head>
 <body>
 <div id="canvas-container"></div>
@@ -60,6 +60,10 @@
     </div>
     <div class="stam-bg"><div class="stam-fill" id="stamFill"></div></div>
     <div class="frenzy-bg"><div class="frenzy-fill" id="frenzyFill"></div></div>
+    <div class="echoes-box" aria-label="Души умерших">
+      <div class="souls-value"><span class="icon" aria-hidden="true">💀</span><span class="num" id="echoesNum">0</span></div>
+      <span class="souls-label">Умершие</span>
+    </div>
   </div>
   <div class="minimap"><canvas class="minimap-canvas" id="minimapCanvas" width="120" height="120"></canvas></div>
   <div class="stage-plan-hint" id="stagePlanHint">Нажмите на карту — схема этапа</div>
@@ -70,7 +74,6 @@
   <div class="pause-btn" id="pauseBtn">⏸</div>
   <div class="fullscreen-btn" id="btnFullscreen" title="Полный экран">⛶</div>
   <div class="resource-status-row" role="group" aria-label="Игровые показатели">
-    <div class="echoes-box" aria-label="Отголоски крови"><span class="icon">💀</span><span class="num" id="echoesNum">0</span></div>
     <div class="insight-box" aria-label="Прозрение"><span class="icon">👁</span><span class="num" id="insightNum">0</span></div>
     <div class="shards-box" aria-label="Осколки крови"><span class="icon">💎</span><span class="num" id="shardsNum">0</span></div>
     <div class="vial-box" aria-label="Общее количество флаконов крови"><span class="icon">🩸</span><span class="num" id="vialNum">5</span></div>

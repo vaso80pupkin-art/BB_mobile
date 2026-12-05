@@ -219,7 +219,7 @@ function checkBloodStainPickup(){
   const d = hunter.position.distanceTo(new THREE.Vector3(bloodStain.x,bloodStain.floorY||0,bloodStain.z));
   if(d < 2.2){
     player.echoes += bloodStain.echoes;
-    showBloodstainHint('+'+bloodStain.echoes+' 💀 ОТГОЛОСКОВ ВОССТАНОВЛЕНО');
+    showBloodstainHint('+'+bloodStain.echoes+' 💀 ДУШ УМЕРШИХ ВОЗВРАЩЕНО');
     sfx('insight');
     removeBloodStain();
     updateHUD();

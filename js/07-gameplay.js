@@ -252,7 +252,7 @@ function updateEnemies(dt,time){
       else if(loot.type==='shards'){ player.bloodShards += loot.amount; notify('+'+loot.amount+' 💎 ОСКОЛКОВ'); sfx('shard'); }
       else if(loot.type==='gem'){ player.availableGems.push(loot.gem); notify('💎 ПОЛУЧЕН САМОЦВЕТ: ' + loot.gem.name); sfx('gem'); }
       else if(loot.type==='tool'){ player.tools[loot.tool] += loot.amount; notify('+'+loot.amount+' ' + loot.tool.toUpperCase()); }
-      else { player.echoes += loot.amount*100; notify('+'+(loot.amount*100)+' ОТГОЛОСКОВ'); }
+      else { player.echoes += loot.amount*100; notify('+'+(loot.amount*100)+' ДУШ УМЕРШИХ'); }
       if(c.uniqueRewardKey){campaignProgress.brokenSecrets[c.uniqueRewardKey]=true;SaveSystem.save();}
       updateHUD();
       const lid = c.mesh.children[1];

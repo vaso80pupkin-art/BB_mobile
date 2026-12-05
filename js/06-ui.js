@@ -91,7 +91,7 @@ function statRowsHTML(includeCost){
   });
   let html = `
     <div class="stat-row"><span class="label">УРОВЕНЬ</span><span class="value">${player.level}</span></div>
-    <div class="stat-row"><span class="label">ОТГОЛОСКИ</span><span class="value">${player.echoes}</span></div>
+    <div class="stat-row"><span class="label">ДУШИ УМЕРШИХ</span><span class="value">${player.echoes}</span></div>
     <div class="stat-row"><span class="label">ПРОНИЦАТ.</span><span class="value">${player.insight}</span></div>
     <div class="stat-row"><span class="label">ОСКОЛКИ</span><span class="value">${player.bloodShards}</span></div>
     <div class="stat-row"><span class="label">ОРУЖИЕ</span><span class="value">+${player.weaponLevel} (+${wpnBonus}%)</span></div>
@@ -155,7 +155,7 @@ function updateLanternUI(){
 function levelCost(){ return Math.floor(500 + player.level*player.level*3); }
 function levelUp(stat){
   const cost = levelCost();
-  if(player.echoes < cost){ notify('НЕДОСТАТОЧНО ОТГОЛОСКОВ'); return; }
+  if(player.echoes < cost){ notify('НЕДОСТАТОЧНО ДУШ УМЕРШИХ'); return; }
   player.echoes -= cost;
   player.level++;
   player.stats[stat]++;
@@ -210,7 +210,7 @@ function updateWeaponUI(){
     `;
   }
   html += damaged
-    ? `<div class="stat-row cost-row"><span class="label">⚒ РЕМОНТ</span><span class="value" style="color:${canRepair?'#55dd77':'#dd5555'}">${repairCost} отголосков</span></div>`
+    ? `<div class="stat-row cost-row"><span class="label">⚒ РЕМОНТ</span><span class="value" style="color:${canRepair?'#55dd77':'#dd5555'}">${repairCost} душ умерших</span></div>`
     : `<div class="stat-row cost-row"><span class="label">⚒ СОСТОЯНИЕ</span><span class="value" style="color:#55dd77">ПОЛНАЯ ПРОЧНОСТЬ</span></div>`;
   $('weaponStats').innerHTML = html;
   $('btnUpgradeWeapon').disabled = !can;
@@ -236,7 +236,7 @@ function weaponRepairCost(){ return 100 + player.weaponLevel * 50; }
 function repairWeapon(){
   if(player.weaponDurability >= player.maxWeaponDurability){ notify('ПРОЧНОСТЬ ПОЛНАЯ'); return; }
   const cost = weaponRepairCost();
-  if(player.echoes < cost){ notify('НУЖНО '+cost+' ОТГОЛОСКОВ'); return; }
+  if(player.echoes < cost){ notify('НУЖНО '+cost+' ДУШ УМЕРШИХ'); return; }
   player.echoes -= cost;
   player.weaponDurability = player.maxWeaponDurability;
   sfx('weaponup');
