@@ -1,5 +1,5 @@
 {
-  "version": "rock-chest-20261205-1",
+  "version": "coordinates-20261205-2-highlight",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
     "js/core/asset-paths.js": "e7bdfe158163075d95d8e8cfee77799cb55c4def9d38570e2dd6f181d917a1b9",
@@ -49,7 +49,7 @@
     "js/world/visuals/regions.js": "2fe580ead47f5b957dbdf5f6fa0339c48d4a54865bc25f475135ed3bd0357a13",
     "js/world/routes/cathedral-exterior.js": "386c2cc12753ae72bfad933d94bad422575ca4cc3f8e404037ac724e2fd3195a",
     "js/entities/enemies.js": "1c855b7906c2cbce5a0003344e7ebbf77f390bb2eb691cdc450b9bcaf873e9e6",
-    "js/entities/world-objects.js": "56a08589c7e93c00928768faacac250f067bce9552dead33c5dfa51e88dffb05",
+    "js/entities/world-objects.js": "29d09d2de6187e0b7f4ad9741a284077fd9ba88e29da69e15a3da63c2d088b55",
     "js/world/menu-scene.js": "83740ce47e53756d27117b91a4cee76edd3825348a6707191afd64087bf71a56",
     "js/world/room-architecture.js": "959c1800edf7a6f1de79e2efa6673384e7371a280659650f8aba37325e5f0795",
     "js/world/materials/surface-merge.js": "3dce9e1bb6345b8541d8226d43916dab75d347d4df9fd739ad1d4495cad97f6e",
@@ -67,13 +67,13 @@
     "js/ui/settings.js": "5c19257cc4ca76b33db32ae33fd7cb8dd0c2c13e412c2e136ccfcb2ad7a92be3",
     "js/ui/fullscreen.js": "c5d194432f4e3bf5cc960ed7fd8fd47b74e31f6ac178c55cff32f58cf6cc56d0",
     "js/combat/tools.js": "650975ba9385aff0f7932985ce39735ae8fa9d65bf878c28034abd671578d893",
-    "js/combat/actions.js": "05a1a0106c4d9b267716fde631956ec3dc3aed028e0a30647e3645ec62c81738",
+    "js/combat/actions.js": "43ebe672103e21435eda365e39c3c4eb2ebea3d38495726cd31193fad4c5d66d",
     "js/combat/targeting.js": "58f93d0089f50cd3d0a59183714c90ea8fe0e53e86d5a26af700e67818a5871a",
     "js/ui/world-prompts.js": "fbf4f8f6448dbb3b9f4298b490afd0fb6cbb442616742ff88d5f41df6c45d764",
     "js/dev/level-sandbox.js": "b2201fdc6a6fac7c0a85b1cd76dcdc23cd8c6d0c648db1794ca54cd70f1a694b",
     "js/ui/tutorial.js": "84d958f6c98509a618750078e8b627e492cdd795afe1319ca7ce6d12a092d81a",
     "js/effects/enemy-limbs.js": "7d1397eb86c674940e98d4e3c66beb2da61da73deb33e9a653540b17d4309d33",
-    "js/gameplay/enemy-ai.js": "9b9e46983c888a7bc2208d4bd18ce80e38dd8e3c793bafe834e9aa17a21be79a",
+    "js/gameplay/enemy-ai.js": "f7ad3cdfb0e2bf4eed239f5ab86e91c75b4a311f8411663195e44e4f6124c5be",
     "js/world/physics.js": "2da8b1f57de5276f279a134a602afd3febbc859aa0b3ae44cbe270f91b8f7f4d",
     "js/gameplay/death.js": "ebfa3f67b54b3644cbd91ff70501109335da843249270fb7b6af44197f86bc15",
     "js/effects/rain.js": "1c83592ff69cf111b813c4fdbeb032f824e559ac43ee4dbce0f4edfda36a5903",
@@ -107,8 +107,8 @@
     "tools/level-editor/js/bootstrap.js": "8f54c40583b442ccb608bde2092f3b45f355d187d817672fc3abe4cd15ad033e"
   },
   "output_sha256": {
-    "js/dist/game.js": "a350539091d407648714d67ac10a0120d78bb5d2235d93dd639e37d80bf70032",
-    "css/dist/game.css": "2d402bd7d96f57a58b7addce65853280d156d707e476aee5abb10a31291914d4",
-    "tools/level-editor/editor.js": "fee429d204259e7a9a8f902260c3d648bac41ea05def5381d1b84d2f826cf664"
+    "js/dist/game.js": "14aa2bcbfd2c15e33c5fab1f6bf6cc7de70b01e279dcb9c9807f3f503e69754a",
+    "css/dist/game.css": "719ef92913b8f5f12aec008c489cd5f2e1b98606636e6491e7b09d0cb15e2d93",
+    "tools/level-editor/editor.js": "f1b9413bd2d5dc32a820c0614354ade9038c5e747c9328400c0ccbdffc883997"
   }
 }

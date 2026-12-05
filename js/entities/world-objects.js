@@ -1,4 +1,4 @@
-function spawnChest(x,z,floorY=0,lootOverride=null){
+function spawnChest(x,z,floorY=0){
   if(!scene) return;
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({color:0x8a6828,metalness:0.85,roughness:0.4});
@@ -18,7 +18,7 @@ function spawnChest(x,z,floorY=0,lootOverride=null){
     {type:'gem',gem:BLOOD_GEMS[Math.floor(Math.random()*BLOOD_GEMS.length)]},
     {type:'tool',tool:['molotov','knife','firepaper'][Math.floor(Math.random()*3)],amount: 1 + Math.floor(Math.random()*2)}
   ];
-  g.userData = {opened:false, loot:lootOverride||loots[Math.floor(Math.random()*loots.length)]};
+  g.userData = {opened:false, loot:loots[Math.floor(Math.random()*loots.length)]};
   scene.add(g);
   chests.push({mesh:g,...g.userData});
 }
