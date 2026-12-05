@@ -166,6 +166,7 @@ function checkWorldInteractableProximity(){
   let nearest=4.0;
   if(!menuOpen&&!player.isAttacking&&!player.isDodging){
     worldInteractables.forEach(item=>{
+      if(item.type==='secretWall')return;
       const d=Math.hypot(hunter.position.x-item.x,hunter.position.z-item.z);
       if(d<nearest&&Math.abs(hunter.position.y-item.y)<2.8){nearest=d;nearbyWorldInteractable=item;}
     });
@@ -178,7 +179,6 @@ function checkWorldInteractableProximity(){
       return;
     }
     prompt.textContent=nearbyWorldInteractable.type==='gateLever'?'РЫЧАГ — ОТКРЫТЬ КОРОТКИЙ ПУТЬ':
-      nearbyWorldInteractable.type==='secretWall'?'КАМНИ ПОКРЫТЫ ТРЕЩИНАМИ — ПРОБЕЙТЕ ИХ ОРУЖИЕМ':
       nearbyWorldInteractable.type==='campaignExit'?campaignExitPrompt(nearbyWorldInteractable.destination):
       nearbyWorldInteractable.type==='elevatorCall'?'ВЫЗВАТЬ ЛИФТ':
       nearbyWorldInteractable.elevator.moving?'ЛИФТ ДВИЖЕТСЯ':'ЛИФТ — ПОДЪЁМ / СПУСК';
@@ -192,7 +192,7 @@ function activateNearbyWorldObject(){
   if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof handleDevSandboxInteraction==='function'){
     if(handleDevSandboxInteraction(item))return;
   }
-  if(item.type==='secretWall'){notify('ЗАВАЛ НУЖНО РАЗРУШИТЬ УДАРОМ ОРУЖИЯ');return;}
+  if(item.type==='secretWall')return;
   if(item.type==='gateLever'){
     const gate=item.gate;
     if(gate.opened||gate.opening){notify('ВОРОТА УЖЕ ОТКРЫВАЮТСЯ');return;}
@@ -227,4 +227,3 @@ function activateNearbyWorldObject(){
   }
   elevator.moving=true;sfx('liftStart');
 }
-

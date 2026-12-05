@@ -23,7 +23,7 @@ function ownWorldAssetResources(root){
 }
 function disposeDetachedWorldAsset(root){
   ownWorldAssetResources(root);
-  disposeWorldObjectResources(root,{geometries:new Set(),materials:new Set()},
+  disposeWorldAssetWithDetachedMeshes(root,{geometries:new Set(),materials:new Set()},
     {geometries:new Set(),materials:new Set(),textures:new Set()});
 }
 
@@ -82,6 +82,13 @@ function disposeWorldObjectResources(root,shared,disposed){
     worldAssetTextures.delete(root);
   }
 }
+function disposeWorldAssetWithDetachedMeshes(root,shared,disposed){
+  disposeWorldObjectResources(root,shared,disposed);
+  const detached=root&&root.userData&&root.userData.detachedRockMeshes;
+  if(!Array.isArray(detached))return;
+  detached.forEach(mesh=>disposeWorldObjectResources(mesh,shared,disposed));
+  detached.length=0;
+}
 
 function clearWorld(){
   worldLoadGeneration++;
@@ -96,7 +103,7 @@ function clearWorld(){
   const removeObject=object=>{
     if(!object) return;
     scene.remove(object);
-    disposeWorldObjectResources(object,shared,disposed);
+    disposeWorldAssetWithDetachedMeshes(object,shared,disposed);
   };
   [...enemies,...chests,...lanterns,...envObjects].forEach(object=>removeObject(object&&object.mesh));
   floorMeshes.forEach(removeObject);

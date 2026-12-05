@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="rock-chest-20261205-3";
+const BUILD_VERSION="rock-chest-20261205-6";
 
 /* --- js/core/asset-paths.js --- */
 /* Единый каталог активных ресурсов. BUILD_VERSION задаётся tools/build.py.
@@ -810,6 +810,23 @@ function spawnBlood(pos,count=15,color=0x880000){
   scene.add(pts);
   bloodParticles.push({mesh:pts,velocities:v,life:1,maxLife:1});
 }
+function spawnRockFragments(pos,count=8){
+  if(!scene)return;
+  const group=new THREE.Group(),fragments=[];
+  const geometry=new THREE.DodecahedronGeometry(0.18,0);
+  const material=new THREE.MeshStandardMaterial({color:0x74797b,roughness:0.96,flatShading:true,transparent:true,opacity:1,depthWrite:false});
+  for(let i=0;i<count;i++){
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.set((Math.random()-0.5)*0.55,Math.random()*0.35,(Math.random()-0.5)*0.55);
+    mesh.scale.set(0.65+Math.random()*0.75,0.65+Math.random()*0.75,0.65+Math.random()*0.75);
+    mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+    fragments.push({mesh,velocity:new THREE.Vector3((Math.random()-0.5)*3.4,2.2+Math.random()*3.2,(Math.random()-0.5)*3.4),spin:new THREE.Vector3((Math.random()-0.5)*12,(Math.random()-0.5)*12,(Math.random()-0.5)*12)});
+    group.add(mesh);
+  }
+  group.position.copy(pos);
+  scene.add(group);
+  bloodParticles.push({mesh:group,fragments,material,life:1.2,maxLife:1.2});
+}
 function damageFlash(){
   const f = $('dmgFlash');
   if(!f) return;
@@ -822,7 +839,6 @@ function perfectDodgeFlash(){
   f.classList.add('show');
   setTimeout(()=>f.classList.remove('show'),250);
 }
-
 
 ;
 
@@ -4351,6 +4367,7 @@ function checkWorldInteractableProximity(){
   let nearest=4.0;
   if(!menuOpen&&!player.isAttacking&&!player.isDodging){
     worldInteractables.forEach(item=>{
+      if(item.type==='secretWall')return;
       const d=Math.hypot(hunter.position.x-item.x,hunter.position.z-item.z);
       if(d<nearest&&Math.abs(hunter.position.y-item.y)<2.8){nearest=d;nearbyWorldInteractable=item;}
     });
@@ -4363,7 +4380,6 @@ function checkWorldInteractableProximity(){
       return;
     }
     prompt.textContent=nearbyWorldInteractable.type==='gateLever'?'РЫЧАГ — ОТКРЫТЬ КОРОТКИЙ ПУТЬ':
-      nearbyWorldInteractable.type==='secretWall'?'КАМНИ ПОКРЫТЫ ТРЕЩИНАМИ — ПРОБЕЙТЕ ИХ ОРУЖИЕМ':
       nearbyWorldInteractable.type==='campaignExit'?campaignExitPrompt(nearbyWorldInteractable.destination):
       nearbyWorldInteractable.type==='elevatorCall'?'ВЫЗВАТЬ ЛИФТ':
       nearbyWorldInteractable.elevator.moving?'ЛИФТ ДВИЖЕТСЯ':'ЛИФТ — ПОДЪЁМ / СПУСК';
@@ -4377,7 +4393,7 @@ function activateNearbyWorldObject(){
   if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof handleDevSandboxInteraction==='function'){
     if(handleDevSandboxInteraction(item))return;
   }
-  if(item.type==='secretWall'){notify('ЗАВАЛ НУЖНО РАЗРУШИТЬ УДАРОМ ОРУЖИЯ');return;}
+  if(item.type==='secretWall')return;
   if(item.type==='gateLever'){
     const gate=item.gate;
     if(gate.opened||gate.opening){notify('ВОРОТА УЖЕ ОТКРЫВАЮТСЯ');return;}
@@ -4412,7 +4428,6 @@ function activateNearbyWorldObject(){
   }
   elevator.moving=true;sfx('liftStart');
 }
-
 
 ;
 
@@ -4891,9 +4906,13 @@ function buildGothicChasmRoute(ox,oz){
 let worldTutorialTimers=[];
 let chainTarget=null;
 let breakableBarriers=[];
+const STREET_COURT_ROCK_REWARD_KEY='street-court-rock-health';
 
 function buildCampaignTargets(locationIndex,ox,oz){
-  if(locationIndex===0)addBreakableStoneWall('street-court',ox+ROOM_WORLD_SIZE*2.5,oz+ROOM_WORLD_SIZE*0.55,0);
+  if(locationIndex===0){
+    if(campaignProgress.brokenSecrets['street-court'])spawnStreetCourtRockRewardChest();
+    else addBreakableStoneWall('street-court',ox+ROOM_WORLD_SIZE*2.5,oz+ROOM_WORLD_SIZE*0.55,0);
+  }
   if(locationIndex===2){
     addBreakableStoneWall('mountain-cave',ox+ROOM_WORLD_SIZE*3.7,oz+ROOM_WORLD_SIZE*0.8,0);
     const route=getMountainRouteLayout(ox,oz),x=route.gateX,z=route.gateZ,y=0;
@@ -4908,6 +4927,41 @@ function buildCampaignTargets(locationIndex,ox,oz){
     chainTarget={x,y:y+6.5,z:z+0.3,mesh:chain,gate:bars,collider:gateCollider};
     worldInteractables.push({type:'campaignExit',destination:3,x,z:z-2,y});
   }
+}
+function isStreetCourtRockBarrier(wall){
+  return wall?.id==='street-court'&&Math.hypot(wall.x,wall.z+24.1)<=1.5;
+}
+function spawnStreetCourtRockRewardChest(){
+  if(campaignProgress.brokenSecrets[STREET_COURT_ROCK_REWARD_KEY]||chests.some(chest=>chest.uniqueRewardKey===STREET_COURT_ROCK_REWARD_KEY))return null;
+  spawnChest(0,-24.1,0,{type:'hp',amount:10});
+  const chest=chests[chests.length-1];
+  if(chest)chest.uniqueRewardKey=STREET_COURT_ROCK_REWARD_KEY;
+  return chest||null;
+}
+function destroyStreetCourtRockBarrier(wall){
+  if(!isStreetCourtRockBarrier(wall)||campaignProgress.brokenSecrets[wall.id])return false;
+  campaignProgress.brokenSecrets[wall.id]=true;wall.hp=0;
+  if(wall.group.parent)wall.group.parent.remove(wall.group);
+  wallColliders=wallColliders.filter(collider=>collider!==wall.collider);
+  worldInteractables=worldInteractables.filter(item=>item.barrier!==wall);
+  rebuildWallCollisionGrid();
+  const debrisPoint=new THREE.Vector3(0,0.6,-24.1);
+  spawnRockFragments(debrisPoint,8);spawnBlood(debrisPoint,10,0x68747a);sfx('break');
+  spawnStreetCourtRockRewardChest();
+  player.screenShake=Math.max(player.screenShake,0.3);
+  notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
+  SaveSystem.save();
+  return true;
+}
+function breakStreetCourtRockBarrierFromPistol(pAng){
+  if(gameMode!==GameMode.PLAYING||currentLocation!==0||!scene||!hunter)return false;
+  const wall=breakableBarriers.find(isStreetCourtRockBarrier);
+  if(!wall||campaignProgress.brokenSecrets[wall.id])return false;
+  const dx=-hunter.position.x,dz=-24.1-hunter.position.z;
+  const dy=0.6-(hunter.position.y+0.6),sin=Math.sin(pAng),cos=Math.cos(pAng);
+  const along=dx*sin+dz*cos,missX=dx-sin*along,missZ=dz-cos*along;
+  if(along<=0||along>22||missX*missX+dy*dy+missZ*missZ>2.25)return false;
+  return destroyStreetCourtRockBarrier(wall);
 }
 function buildCastleInterior(floorRooms,bossRoom){
   const webMat=new THREE.MeshBasicMaterial({color:0xb8b2b7,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false});
@@ -4941,12 +4995,12 @@ function damageBreakableBarrier(attack){
     const dx=wall.x-hunter.position.x,dz=wall.z-hunter.position.z,d=Math.hypot(dx,dz);
     let a=Math.atan2(dx,dz)-attack.facingAngle;while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;
     if(d<attack.attackRange+1.8&&Math.abs(a)<Math.max(attack.attackAngle/2,0.6)&&Math.abs(hunter.position.y-wall.y)<2.5){
+      if(isStreetCourtRockBarrier(wall)){attack.hitEnv.add(wall.id);destroyStreetCourtRockBarrier(wall);continue;}
       attack.hitEnv.add(wall.id);wall.hp--;wall.group.children.forEach((piece,i)=>{piece.rotation.z+=(i%2?1:-1)*0.06;});
       if(wall.hp<=0){campaignProgress.brokenSecrets[wall.id]=true;wallColliders=wallColliders.filter(c=>c!==wall.collider);rebuildWallCollisionGrid();wall.group.children.forEach((piece,i)=>{piece.position.y-=0.18+(i%3)*0.12;});sfx('break');player.screenShake=0.3;notify('КАМЕННЫЙ ЗАВАЛ РАЗРУШЕН — СЕКРЕТНЫЙ ПРОХОД ОТКРЫТ');SaveSystem.save();}
     }
   }
 }
-
 
 ;
 
@@ -5161,7 +5215,7 @@ function ownWorldAssetResources(root){
 }
 function disposeDetachedWorldAsset(root){
   ownWorldAssetResources(root);
-  disposeWorldObjectResources(root,{geometries:new Set(),materials:new Set()},
+  disposeWorldAssetWithDetachedMeshes(root,{geometries:new Set(),materials:new Set()},
     {geometries:new Set(),materials:new Set(),textures:new Set()});
 }
 
@@ -5220,6 +5274,13 @@ function disposeWorldObjectResources(root,shared,disposed){
     worldAssetTextures.delete(root);
   }
 }
+function disposeWorldAssetWithDetachedMeshes(root,shared,disposed){
+  disposeWorldObjectResources(root,shared,disposed);
+  const detached=root&&root.userData&&root.userData.detachedRockMeshes;
+  if(!Array.isArray(detached))return;
+  detached.forEach(mesh=>disposeWorldObjectResources(mesh,shared,disposed));
+  detached.length=0;
+}
 
 function clearWorld(){
   worldLoadGeneration++;
@@ -5234,7 +5295,7 @@ function clearWorld(){
   const removeObject=object=>{
     if(!object) return;
     scene.remove(object);
-    disposeWorldObjectResources(object,shared,disposed);
+    disposeWorldAssetWithDetachedMeshes(object,shared,disposed);
   };
   [...enemies,...chests,...lanterns,...envObjects].forEach(object=>removeObject(object&&object.mesh));
   floorMeshes.forEach(removeObject);
@@ -8876,6 +8937,7 @@ function resolveAttackHits(){
   if(!player.currentAttack || !hunter) return;
   const ca = player.currentAttack;
   damageBreakableBarrier(ca);
+  breakCathedralRockClusterFromMelee(ca);
   const pAng = ca.facingAngle ?? hunter.rotation.y;
   const weaponBonus = 1 + player.weaponLevel * 0.08;
   const insightBonus = 1 + player.insight * 0.02;
@@ -9054,30 +9116,57 @@ function performDodge(){
   rollSound();
   updateHUD();
 }
-// Изменение видимости вызывается только после валидного выстрела, не при загрузке мира.
+// Разрушение вызывается только при подтверждённом ударе или выстреле, не при загрузке мира.
 const CATHEDRAL_ROCK_BREAK_POINT=new THREE.Vector3(0,0.6,-24.1);
+const CATHEDRAL_ROCK_GROUP_ID=822,CATHEDRAL_ROCK_MESH_ID=824;
+function getCathedralRockClusterRoot(){
+  const entry=envObjects.find(item=>item.mesh?.userData?.generatedAsset==='cathedral_ground_slice.glb');
+  return entry&&entry.mesh;
+}
+function destroyCathedralRockCluster(){
+  const root=getCathedralRockClusterRoot();
+  if(!root||root.userData.rockClusterBroken)return false;
+  root.updateMatrixWorld(true);
+  let exactGroup=null;
+  root.traverse(object=>{
+    if(object!==root&&object.isGroup&&object.id===CATHEDRAL_ROCK_GROUP_ID&&new THREE.Box3().setFromObject(object).distanceToPoint(CATHEDRAL_ROCK_BREAK_POINT)<=1.5)exactGroup=object;
+  });
+  const targets=exactGroup?[exactGroup]:[];
+  if(!exactGroup)root.traverse(object=>{
+    if(!object.isMesh||!object.visible||(!/(rock|stone|boulder)/i.test(object.name||'')&&object.id!==CATHEDRAL_ROCK_MESH_ID))return;
+    if(new THREE.Box3().setFromObject(object).distanceToPoint(CATHEDRAL_ROCK_BREAK_POINT)<=1.5)targets.push(object);
+  });
+  root.userData.rockClusterBroken=true;
+  const detached=root.userData.detachedRockMeshes||(root.userData.detachedRockMeshes=[]);
+  targets.forEach(object=>{if(object.parent){object.parent.remove(object);detached.push(object);}});
+  spawnRockFragments(CATHEDRAL_ROCK_BREAK_POINT,8);
+  spawnBlood(CATHEDRAL_ROCK_BREAK_POINT,10,0x68747a);
+  sfx('break');
+  spawnChest(CATHEDRAL_ROCK_BREAK_POINT.x,CATHEDRAL_ROCK_BREAK_POINT.z,0,{type:'hp',amount:10});
+  player.screenShake=Math.max(player.screenShake,0.3);
+  notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
+  return true;
+}
 function breakCathedralRockClusterFromPistol(pAng){
-  if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter)return;
+  if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter)return false;
   const dx=CATHEDRAL_ROCK_BREAK_POINT.x-hunter.position.x,dz=CATHEDRAL_ROCK_BREAK_POINT.z-hunter.position.z;
   const dy=CATHEDRAL_ROCK_BREAK_POINT.y-(hunter.position.y+0.6),sin=Math.sin(pAng),cos=Math.cos(pAng);
   const along=dx*sin+dz*cos,missX=dx-sin*along,missZ=dz-cos*along;
-  if(along<=0||along>22||missX*missX+dy*dy+missZ*missZ>2.25)return;
-  const entry=envObjects.find(item=>item.mesh?.userData?.generatedAsset==='cathedral_ground_slice.glb');
-  const root=entry&&entry.mesh;
-  if(!root||root.userData.rockClusterBroken)return;
-  root.updateMatrixWorld(true);
-  let broken=false;
-  root.traverse(object=>{
-    if(!object.isMesh||!object.visible||!/(rock|stone|boulder)/i.test(object.name||''))return;
-    if(new THREE.Box3().setFromObject(object).distanceToPoint(CATHEDRAL_ROCK_BREAK_POINT)<=1.5){object.visible=false;broken=true;}
-  });
-  if(!broken)return;
-  root.userData.rockClusterBroken=true;
-  spawnBlood(CATHEDRAL_ROCK_BREAK_POINT,12,0x68747a);
-  sfx('break');
-  spawnChest(CATHEDRAL_ROCK_BREAK_POINT.x,CATHEDRAL_ROCK_BREAK_POINT.z,0,{type:'hp',amount:10});
-  player.screenShake=Math.max(player.screenShake,0.2);
-  notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
+  if(along<=0||along>22||missX*missX+dy*dy+missZ*missZ>2.25)return false;
+  return destroyCathedralRockCluster();
+}
+function breakCathedralRockClusterFromMelee(attack){
+  if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter||!attack?.hitEnv)return false;
+  const hitKey='cathedral-rock-cluster';
+  if(attack.hitEnv.has(hitKey))return false;
+  const dx=CATHEDRAL_ROCK_BREAK_POINT.x-hunter.position.x,dz=CATHEDRAL_ROCK_BREAK_POINT.z-hunter.position.z;
+  if(Math.hypot(dx,dz)>attack.attackRange+1.5||Math.abs(hunter.position.y-CATHEDRAL_ROCK_BREAK_POINT.y)>2.5)return false;
+  let diff=Math.atan2(dx,dz)-(attack.facingAngle??hunter.rotation.y);
+  while(diff>Math.PI)diff-=Math.PI*2;
+  while(diff<-Math.PI)diff+=Math.PI*2;
+  if(Math.abs(diff)>Math.max(attack.attackAngle/2,0.6))return false;
+  attack.hitEnv.add(hitKey);
+  return destroyCathedralRockCluster();
 }
 function performPistolShot(){
   if(gameMode!==GameMode.PLAYING||stairFallAnimation||player.stamina<12) return;
@@ -9090,6 +9179,7 @@ function performPistolShot(){
   setTimeout(()=>hunterParts.leftArm.rotation.x = 0,300);
   const pAng = hunter.rotation.y;
   breakCathedralRockClusterFromPistol(pAng);
+  breakStreetCourtRockBarrierFromPistol(pAng);
   if(currentLocation===2 && !campaignProgress.castleChainShot && chainTarget){
     const dx=chainTarget.x-hunter.position.x,dz=chainTarget.z-hunter.position.z,d=Math.hypot(dx,dz);
     let diff=Math.atan2(dx,dz)-pAng;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
@@ -11239,6 +11329,22 @@ function loop(){
     const bp = bloodParticles[i];
     bp.life -= dt;
     if(bp.life<=0){ scene.remove(bp.mesh); disposeTransientEffectResources(bp.mesh); bloodParticles.splice(i,1); continue; }
+    if(bp.fragments){
+      bp.material.opacity=bp.life/bp.maxLife;
+      for(const fragment of bp.fragments){
+        const velocity=fragment.velocity;
+        velocity.y-=7.5*dt;
+        fragment.mesh.position.addScaledVector(velocity,dt);
+        if(bp.mesh.position.y+fragment.mesh.position.y<0.04&&velocity.y<0){
+          fragment.mesh.position.y=0.04-bp.mesh.position.y;
+          velocity.y*=-0.22;velocity.x*=0.72;velocity.z*=0.72;
+        }
+        fragment.mesh.rotation.x+=fragment.spin.x*dt;
+        fragment.mesh.rotation.y+=fragment.spin.y*dt;
+        fragment.mesh.rotation.z+=fragment.spin.z*dt;
+      }
+      continue;
+    }
     const pos = bp.mesh.geometry.attributes.position.array;
     for(let j=0;j<bp.velocities.length;j++){
       bp.velocities[j].y -= 0.025;
@@ -11335,7 +11441,6 @@ function loop(){
   camera.lookAt(lookTarget);
   renderGameFrame();
 }
-
 
 ;
 

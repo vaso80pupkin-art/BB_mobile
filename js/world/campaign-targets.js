@@ -1,9 +1,13 @@
 let worldTutorialTimers=[];
 let chainTarget=null;
 let breakableBarriers=[];
+const STREET_COURT_ROCK_REWARD_KEY='street-court-rock-health';
 
 function buildCampaignTargets(locationIndex,ox,oz){
-  if(locationIndex===0)addBreakableStoneWall('street-court',ox+ROOM_WORLD_SIZE*2.5,oz+ROOM_WORLD_SIZE*0.55,0);
+  if(locationIndex===0){
+    if(campaignProgress.brokenSecrets['street-court'])spawnStreetCourtRockRewardChest();
+    else addBreakableStoneWall('street-court',ox+ROOM_WORLD_SIZE*2.5,oz+ROOM_WORLD_SIZE*0.55,0);
+  }
   if(locationIndex===2){
     addBreakableStoneWall('mountain-cave',ox+ROOM_WORLD_SIZE*3.7,oz+ROOM_WORLD_SIZE*0.8,0);
     const route=getMountainRouteLayout(ox,oz),x=route.gateX,z=route.gateZ,y=0;
@@ -18,6 +22,41 @@ function buildCampaignTargets(locationIndex,ox,oz){
     chainTarget={x,y:y+6.5,z:z+0.3,mesh:chain,gate:bars,collider:gateCollider};
     worldInteractables.push({type:'campaignExit',destination:3,x,z:z-2,y});
   }
+}
+function isStreetCourtRockBarrier(wall){
+  return wall?.id==='street-court'&&Math.hypot(wall.x,wall.z+24.1)<=1.5;
+}
+function spawnStreetCourtRockRewardChest(){
+  if(campaignProgress.brokenSecrets[STREET_COURT_ROCK_REWARD_KEY]||chests.some(chest=>chest.uniqueRewardKey===STREET_COURT_ROCK_REWARD_KEY))return null;
+  spawnChest(0,-24.1,0,{type:'hp',amount:10});
+  const chest=chests[chests.length-1];
+  if(chest)chest.uniqueRewardKey=STREET_COURT_ROCK_REWARD_KEY;
+  return chest||null;
+}
+function destroyStreetCourtRockBarrier(wall){
+  if(!isStreetCourtRockBarrier(wall)||campaignProgress.brokenSecrets[wall.id])return false;
+  campaignProgress.brokenSecrets[wall.id]=true;wall.hp=0;
+  if(wall.group.parent)wall.group.parent.remove(wall.group);
+  wallColliders=wallColliders.filter(collider=>collider!==wall.collider);
+  worldInteractables=worldInteractables.filter(item=>item.barrier!==wall);
+  rebuildWallCollisionGrid();
+  const debrisPoint=new THREE.Vector3(0,0.6,-24.1);
+  spawnRockFragments(debrisPoint,8);spawnBlood(debrisPoint,10,0x68747a);sfx('break');
+  spawnStreetCourtRockRewardChest();
+  player.screenShake=Math.max(player.screenShake,0.3);
+  notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
+  SaveSystem.save();
+  return true;
+}
+function breakStreetCourtRockBarrierFromPistol(pAng){
+  if(gameMode!==GameMode.PLAYING||currentLocation!==0||!scene||!hunter)return false;
+  const wall=breakableBarriers.find(isStreetCourtRockBarrier);
+  if(!wall||campaignProgress.brokenSecrets[wall.id])return false;
+  const dx=-hunter.position.x,dz=-24.1-hunter.position.z;
+  const dy=0.6-(hunter.position.y+0.6),sin=Math.sin(pAng),cos=Math.cos(pAng);
+  const along=dx*sin+dz*cos,missX=dx-sin*along,missZ=dz-cos*along;
+  if(along<=0||along>22||missX*missX+dy*dy+missZ*missZ>2.25)return false;
+  return destroyStreetCourtRockBarrier(wall);
 }
 function buildCastleInterior(floorRooms,bossRoom){
   const webMat=new THREE.MeshBasicMaterial({color:0xb8b2b7,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false});
@@ -51,9 +90,9 @@ function damageBreakableBarrier(attack){
     const dx=wall.x-hunter.position.x,dz=wall.z-hunter.position.z,d=Math.hypot(dx,dz);
     let a=Math.atan2(dx,dz)-attack.facingAngle;while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;
     if(d<attack.attackRange+1.8&&Math.abs(a)<Math.max(attack.attackAngle/2,0.6)&&Math.abs(hunter.position.y-wall.y)<2.5){
+      if(isStreetCourtRockBarrier(wall)){attack.hitEnv.add(wall.id);destroyStreetCourtRockBarrier(wall);continue;}
       attack.hitEnv.add(wall.id);wall.hp--;wall.group.children.forEach((piece,i)=>{piece.rotation.z+=(i%2?1:-1)*0.06;});
       if(wall.hp<=0){campaignProgress.brokenSecrets[wall.id]=true;wallColliders=wallColliders.filter(c=>c!==wall.collider);rebuildWallCollisionGrid();wall.group.children.forEach((piece,i)=>{piece.position.y-=0.18+(i%3)*0.12;});sfx('break');player.screenShake=0.3;notify('КАМЕННЫЙ ЗАВАЛ РАЗРУШЕН — СЕКРЕТНЫЙ ПРОХОД ОТКРЫТ');SaveSystem.save();}
     }
   }
 }
-

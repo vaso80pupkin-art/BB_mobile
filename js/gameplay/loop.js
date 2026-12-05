@@ -244,6 +244,22 @@ function loop(){
     const bp = bloodParticles[i];
     bp.life -= dt;
     if(bp.life<=0){ scene.remove(bp.mesh); disposeTransientEffectResources(bp.mesh); bloodParticles.splice(i,1); continue; }
+    if(bp.fragments){
+      bp.material.opacity=bp.life/bp.maxLife;
+      for(const fragment of bp.fragments){
+        const velocity=fragment.velocity;
+        velocity.y-=7.5*dt;
+        fragment.mesh.position.addScaledVector(velocity,dt);
+        if(bp.mesh.position.y+fragment.mesh.position.y<0.04&&velocity.y<0){
+          fragment.mesh.position.y=0.04-bp.mesh.position.y;
+          velocity.y*=-0.22;velocity.x*=0.72;velocity.z*=0.72;
+        }
+        fragment.mesh.rotation.x+=fragment.spin.x*dt;
+        fragment.mesh.rotation.y+=fragment.spin.y*dt;
+        fragment.mesh.rotation.z+=fragment.spin.z*dt;
+      }
+      continue;
+    }
     const pos = bp.mesh.geometry.attributes.position.array;
     for(let j=0;j<bp.velocities.length;j++){
       bp.velocities[j].y -= 0.025;
@@ -340,4 +356,3 @@ function loop(){
   camera.lookAt(lookTarget);
   renderGameFrame();
 }
-

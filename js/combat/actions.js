@@ -100,6 +100,7 @@ function resolveAttackHits(){
   if(!player.currentAttack || !hunter) return;
   const ca = player.currentAttack;
   damageBreakableBarrier(ca);
+  breakCathedralRockClusterFromMelee(ca);
   const pAng = ca.facingAngle ?? hunter.rotation.y;
   const weaponBonus = 1 + player.weaponLevel * 0.08;
   const insightBonus = 1 + player.insight * 0.02;
@@ -278,30 +279,57 @@ function performDodge(){
   rollSound();
   updateHUD();
 }
-// Изменение видимости вызывается только после валидного выстрела, не при загрузке мира.
+// Разрушение вызывается только при подтверждённом ударе или выстреле, не при загрузке мира.
 const CATHEDRAL_ROCK_BREAK_POINT=new THREE.Vector3(0,0.6,-24.1);
+const CATHEDRAL_ROCK_GROUP_ID=822,CATHEDRAL_ROCK_MESH_ID=824;
+function getCathedralRockClusterRoot(){
+  const entry=envObjects.find(item=>item.mesh?.userData?.generatedAsset==='cathedral_ground_slice.glb');
+  return entry&&entry.mesh;
+}
+function destroyCathedralRockCluster(){
+  const root=getCathedralRockClusterRoot();
+  if(!root||root.userData.rockClusterBroken)return false;
+  root.updateMatrixWorld(true);
+  let exactGroup=null;
+  root.traverse(object=>{
+    if(object!==root&&object.isGroup&&object.id===CATHEDRAL_ROCK_GROUP_ID&&new THREE.Box3().setFromObject(object).distanceToPoint(CATHEDRAL_ROCK_BREAK_POINT)<=1.5)exactGroup=object;
+  });
+  const targets=exactGroup?[exactGroup]:[];
+  if(!exactGroup)root.traverse(object=>{
+    if(!object.isMesh||!object.visible||(!/(rock|stone|boulder)/i.test(object.name||'')&&object.id!==CATHEDRAL_ROCK_MESH_ID))return;
+    if(new THREE.Box3().setFromObject(object).distanceToPoint(CATHEDRAL_ROCK_BREAK_POINT)<=1.5)targets.push(object);
+  });
+  root.userData.rockClusterBroken=true;
+  const detached=root.userData.detachedRockMeshes||(root.userData.detachedRockMeshes=[]);
+  targets.forEach(object=>{if(object.parent){object.parent.remove(object);detached.push(object);}});
+  spawnRockFragments(CATHEDRAL_ROCK_BREAK_POINT,8);
+  spawnBlood(CATHEDRAL_ROCK_BREAK_POINT,10,0x68747a);
+  sfx('break');
+  spawnChest(CATHEDRAL_ROCK_BREAK_POINT.x,CATHEDRAL_ROCK_BREAK_POINT.z,0,{type:'hp',amount:10});
+  player.screenShake=Math.max(player.screenShake,0.3);
+  notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
+  return true;
+}
 function breakCathedralRockClusterFromPistol(pAng){
-  if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter)return;
+  if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter)return false;
   const dx=CATHEDRAL_ROCK_BREAK_POINT.x-hunter.position.x,dz=CATHEDRAL_ROCK_BREAK_POINT.z-hunter.position.z;
   const dy=CATHEDRAL_ROCK_BREAK_POINT.y-(hunter.position.y+0.6),sin=Math.sin(pAng),cos=Math.cos(pAng);
   const along=dx*sin+dz*cos,missX=dx-sin*along,missZ=dz-cos*along;
-  if(along<=0||along>22||missX*missX+dy*dy+missZ*missZ>2.25)return;
-  const entry=envObjects.find(item=>item.mesh?.userData?.generatedAsset==='cathedral_ground_slice.glb');
-  const root=entry&&entry.mesh;
-  if(!root||root.userData.rockClusterBroken)return;
-  root.updateMatrixWorld(true);
-  let broken=false;
-  root.traverse(object=>{
-    if(!object.isMesh||!object.visible||!/(rock|stone|boulder)/i.test(object.name||''))return;
-    if(new THREE.Box3().setFromObject(object).distanceToPoint(CATHEDRAL_ROCK_BREAK_POINT)<=1.5){object.visible=false;broken=true;}
-  });
-  if(!broken)return;
-  root.userData.rockClusterBroken=true;
-  spawnBlood(CATHEDRAL_ROCK_BREAK_POINT,12,0x68747a);
-  sfx('break');
-  spawnChest(CATHEDRAL_ROCK_BREAK_POINT.x,CATHEDRAL_ROCK_BREAK_POINT.z,0,{type:'hp',amount:10});
-  player.screenShake=Math.max(player.screenShake,0.2);
-  notify('КАМНИ РАЗРУШЕНЫ — НАЙДЕН СУНДУК');
+  if(along<=0||along>22||missX*missX+dy*dy+missZ*missZ>2.25)return false;
+  return destroyCathedralRockCluster();
+}
+function breakCathedralRockClusterFromMelee(attack){
+  if(gameMode!==GameMode.PLAYING||currentLocation!==2||!scene||!hunter||!attack?.hitEnv)return false;
+  const hitKey='cathedral-rock-cluster';
+  if(attack.hitEnv.has(hitKey))return false;
+  const dx=CATHEDRAL_ROCK_BREAK_POINT.x-hunter.position.x,dz=CATHEDRAL_ROCK_BREAK_POINT.z-hunter.position.z;
+  if(Math.hypot(dx,dz)>attack.attackRange+1.5||Math.abs(hunter.position.y-CATHEDRAL_ROCK_BREAK_POINT.y)>2.5)return false;
+  let diff=Math.atan2(dx,dz)-(attack.facingAngle??hunter.rotation.y);
+  while(diff>Math.PI)diff-=Math.PI*2;
+  while(diff<-Math.PI)diff+=Math.PI*2;
+  if(Math.abs(diff)>Math.max(attack.attackAngle/2,0.6))return false;
+  attack.hitEnv.add(hitKey);
+  return destroyCathedralRockCluster();
 }
 function performPistolShot(){
   if(gameMode!==GameMode.PLAYING||stairFallAnimation||player.stamina<12) return;
@@ -314,6 +342,7 @@ function performPistolShot(){
   setTimeout(()=>hunterParts.leftArm.rotation.x = 0,300);
   const pAng = hunter.rotation.y;
   breakCathedralRockClusterFromPistol(pAng);
+  breakStreetCourtRockBarrierFromPistol(pAng);
   if(currentLocation===2 && !campaignProgress.castleChainShot && chainTarget){
     const dx=chainTarget.x-hunter.position.x,dz=chainTarget.z-hunter.position.z,d=Math.hypot(dx,dz);
     let diff=Math.atan2(dx,dz)-pAng;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
