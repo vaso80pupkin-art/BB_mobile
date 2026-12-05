@@ -86,6 +86,10 @@
       const isOpen=mapOverlay.classList.contains('show');
       const wasOpen=state.mapOpened;state.mapOpened=isOpen;
       if(wasOpen&&!isOpen&&state.active&&state.step===5&&!state.adapting)completeAction('map');
+      else if(isOpen&&state.active&&state.step===5&&!state.adapting){
+        headline.textContent='Карта. Нажмите крестик ×, чтобы закрыть карту и продолжить.';
+        positionFocus();requestAnimationFrame(positionFocus);
+      }
     });
     observer.observe(mapOverlay,{attributes:true,attributeFilter:['class']});
   }
@@ -145,7 +149,9 @@
       const el=mobile?document.getElementById('btnVial'):document.querySelector('#desktopControlsHint .desktop-hint-line:nth-child(2)');
       if(el)rect=el.getBoundingClientRect();label=mobile?'КНОПКА ЛЕЧЕНИЯ':'Q · ЛЕЧЕНИЕ';
     }else if(state.step===5){
-      const el=document.getElementById('minimapCanvas');if(el)rect=el.getBoundingClientRect();label=mobile?'МИНИ-КАРТА':'КЛИКНИТЕ ПО МИНИ-КАРТЕ';
+      const el=document.getElementById(state.mapOpened?'stagePlanClose':'minimapCanvas');
+      if(el)rect=el.getBoundingClientRect();
+      label=state.mapOpened?'':(mobile?'МИНИ-КАРТА':'КЛИКНИТЕ ПО МИНИ-КАРТЕ');
     }else{
       const el=mobile?document.getElementById('btnLockOn'):document.querySelector('#desktopControlsHint .desktop-hint-line:nth-child(2)');
       if(el)rect=el.getBoundingClientRect();label=mobile?'ЗАХВАТ ЦЕЛИ':'C · ЗАХВАТ ЦЕЛИ';
@@ -155,27 +161,40 @@
   function positionFocus(){
     if(!focus||!state.active)return;
     const {rect,label}=focusBox();if(!rect)return;
-    const pad=deviceLabel()==='mobile'?12:10;
+    const compact=state.step===5&&state.mapOpened;
+    const pad=compact?6:(deviceLabel()==='mobile'?12:10);
     focus.style.left=`${rect.left+rect.width/2}px`;focus.style.top=`${rect.top+rect.height/2}px`;
-    focus.style.width=`${Math.max(64,rect.width+pad*2)}px`;focus.style.height=`${Math.max(56,rect.height+pad*2)}px`;
+    focus.style.width=`${Math.max(compact?44:64,rect.width+pad*2)}px`;focus.style.height=`${Math.max(compact?44:56,rect.height+pad*2)}px`;
     focus.style.borderRadius=(state.step===1&&deviceLabel()==='mobile')?'24px':'16px';
     overlay.querySelector('.tutorial-proxy-label').textContent=label;
     overlay.querySelector('.tutorial-proxy-label').style.left=`${rect.left+rect.width/2}px`;
     overlay.querySelector('.tutorial-proxy-label').style.top=`${rect.top+rect.height/2}px`;
   }
+  function checkLockOnTarget(){
+    if(!state.active||state.adapting||state.step!==6)return false;
+    if(typeof getNearestLockOnTarget!=='function'||!getNearestLockOnTarget()){
+      finish();return false;
+    }
+    return true;
+  }
   function renderStep(){
     ensureUi();state.active=true;state.adapting=false;state.cameraMotion=0;
     clearHeldInput();status.style.display='none';status.style.opacity='0';
     overlay.classList.remove('adapting');overlay.classList.add('active');
+    if(state.step===6){
+      if(!checkLockOnTarget())return;
+      if(typeof updateLockOnButton==='function')updateLockOnButton();
+    }
     const mobile=deviceLabel()==='mobile';
+    const autoLock=typeof autoLockOnEnabled!=='undefined'&&autoLockOnEnabled;
     const content=[
       {title:'Движение',body:mobile?'Используйте левый стик, чтобы начать идти.':'Используйте WASD, чтобы начать идти.'},
       {title:'Обзор',body:mobile?'Проведите пальцем по правой части экрана.':'Поверните камеру мышью.'},
       {title:'Атака',body:mobile?'Нажмите кнопку атаки.':'Нажмите ЛКМ.'},
       {title:'Здоровье',body:'Следите за уровнем жизни в бою.'},
       {title:'Лечение',body:mobile?'Нажмите кнопку лечения, чтобы восстановить здоровье.':'Нажмите Q, чтобы восстановить здоровье.'},
-      {title:'Карта',body:mobile?'Нажмите на мини-карту, чтобы ориентироваться на местности.':'Кликните по мини-карте, чтобы ориентироваться на местности.'},
-      {title:'Захват цели',body:mobile?'Нажмите кнопку захвата цели, чтобы зафиксировать камеру на враге.':'Нажмите C, чтобы зафиксировать камеру на враге.'}
+      {title:'Карта',body:state.mapOpened?'Нажмите крестик ×, чтобы закрыть карту и продолжить.':(mobile?'Нажмите на мини-карту, чтобы ориентироваться на местности.':'Кликните по мини-карте, чтобы ориентироваться на местности.')},
+      {title:'Захват цели',body:autoLock?(mobile?'Автозахват включён. Нажмите кнопку, чтобы приостановить его; повторное нажатие возобновляет автозахват.':'Автозахват включён. Нажмите C, чтобы приостановить его; повторное нажатие возобновляет автозахват.'):(mobile?'Нажмите кнопку захвата цели, чтобы зафиксировать камеру на враге.':'Нажмите C, чтобы зафиксировать камеру на враге.')}
     ][state.step];
     headline.textContent=`${content.title}. ${content.body}`;
     if(state.step===3){
@@ -185,6 +204,11 @@
     }else detail.textContent=`Шаг ${state.step+1} из 7 · Выполните действие, чтобы продолжить`;
     skipButton.style.display='';positionFocus();
     requestAnimationFrame(positionFocus);
+    if(state.step===6)state.timer=setInterval(()=>{
+      if(!checkLockOnTarget())return;
+      if(typeof updateLockOnButton==='function')updateLockOnButton();
+      positionFocus();
+    },200);
   }
   function finish(){
     state.active=false;state.adapting=false;state.started=true;clearTimer();
