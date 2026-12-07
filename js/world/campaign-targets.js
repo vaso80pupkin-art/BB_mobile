@@ -59,7 +59,6 @@ function breakStreetCourtRockBarrierFromPistol(pAng){
   return destroyStreetCourtRockBarrier(wall);
 }
 function buildCastleInterior(floorRooms,bossRoom){
-  const bossY=bossRoom.floorY;
   const webMat=new THREE.MeshBasicMaterial({color:0xb8b2b7,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false});
   const webGeo=new THREE.BufferGeometry(),points=[];
   for(let i=0;i<7;i++){const a=i*Math.PI/3;points.push(0,0,0,Math.cos(a)*3,Math.sin(a)*3,0);}
@@ -67,15 +66,15 @@ function buildCastleInterior(floorRooms,bossRoom){
   webGeo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   const webs=new THREE.Group();
   [[bossRoom.roomX+1,bossRoom.roomZ+1,Math.PI/2],[bossRoom.roomX+ROOM_WORLD_SIZE-1,bossRoom.roomZ+1,Math.PI/2],[bossRoom.roomX+1,bossRoom.roomZ+ROOM_WORLD_SIZE-1,0],[bossRoom.roomX+ROOM_WORLD_SIZE-1,bossRoom.roomZ+ROOM_WORLD_SIZE-1,0]].forEach(([x,z,yaw])=>{
-    const web=new THREE.LineSegments(webGeo,webMat);web.position.set(x,bossY+7,z);web.rotation.y=yaw;webs.add(web);
+    const web=new THREE.LineSegments(webGeo,webMat);web.position.set(x,FLOOR_LEVELS[1]+7,z);web.rotation.y=yaw;webs.add(web);
   });
   const cocoonMat=new THREE.MeshStandardMaterial({color:0x665b5c,roughness:0.95});
   [[bossRoom.roomX+12,bossRoom.roomZ+13],[bossRoom.roomX+ROOM_WORLD_SIZE-13,bossRoom.roomZ+ROOM_WORLD_SIZE-12]].forEach(([x,z])=>{
-    const cocoon=new THREE.Mesh(new THREE.SphereGeometry(0.75,10,8),cocoonMat);cocoon.position.set(x,bossY+1.6,z);cocoon.scale.y=2.1;cocoon.castShadow=true;webs.add(cocoon);
-    const bone=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,1.4,6),cocoonMat);bone.position.set(x+1,bossY+0.3,z+1);bone.rotation.z=0.7;webs.add(bone);
+    const cocoon=new THREE.Mesh(new THREE.SphereGeometry(0.75,10,8),cocoonMat);cocoon.position.set(x,FLOOR_LEVELS[1]+1.6,z);cocoon.scale.y=2.1;cocoon.castShadow=true;webs.add(cocoon);
+    const bone=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,1.4,6),cocoonMat);bone.position.set(x+1,FLOOR_LEVELS[1]+0.3,z+1);bone.rotation.z=0.7;webs.add(bone);
   });
   scene.add(webs);envObjects.push({mesh:webs});
-  [floorRooms[0][2],floorRooms[0][7]].filter(room=>room&&(room.floorIndex!==bossRoom.floorIndex||room.roomIndex!==bossRoom.roomIndex)).forEach(room=>{
+  [floorRooms[0][2],floorRooms[0][7]].forEach(room=>{
     const point=roomSpawnPoint(room,room.roomIndex+4901,{type:'spider'});
     const secondPoint=roomSpawnPoint(room,room.roomIndex+5901,{type:'spider',avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius('spider')}]});
     [point,secondPoint].forEach(spawnPoint=>{

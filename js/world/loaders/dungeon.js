@@ -62,7 +62,6 @@ function loadGeneratedDungeonArt(){
       if(object.isMesh){object.castShadow=graphicsQuality==='ultra';object.receiveShadow=true;}
     });
     scene.add(root);envObjects.push({mesh:root});
-    if(typeof carveStageBossArenaVisuals==='function')carveStageBossArenaVisuals(root);
     new THREE.TextureLoader().load(assetUrl(GameAssets.levels.dungeonAO),aoMap=>{
       if(loadToken!==generatedDungeonLoadToken||!isWorldLoadCurrent(generation,3)||root.parent!==scene){
         aoMap.dispose();return;
