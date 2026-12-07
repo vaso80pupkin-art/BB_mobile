@@ -199,7 +199,14 @@ function killEnemy(enemy){
       if(currentLocation===0) campaignProgress.cityBoss=true;
       else if(currentLocation===1) campaignProgress.buildingBoss=true;
       else if(currentLocation===2) campaignProgress.mountainBoss=true;
+      else if(currentLocation===3) campaignProgress.castleBoss=true;
+      if(stageBossRoutesEnabled&&stageRouteExit){
+        if(!campaignProgress.stageBossRoutes)campaignProgress.stageBossRoutes={};
+        campaignProgress.stageBossRoutes[currentLocation]={branch:stageRouteBranch,arena:{...stageRouteExit},
+          spawn:stageBossSpawnPosition?{x:stageBossSpawnPosition.x,z:stageBossSpawnPosition.z,y:stageBossSpawnPosition.y}:null,defeated:true};
+      }
       player.unlockedLocations=Math.max(player.unlockedLocations,Math.min(4,currentLocation+2));
+      if(typeof spawnStageBossCampaignExit==='function')spawnStageBossCampaignExit();
     }
     SaveSystem.save();
   }
@@ -226,13 +233,7 @@ function killEnemy(enemy){
       const defeatedLocation=currentLocation;
       setTimeout(()=>{
         if(currentLocation!==defeatedLocation) return;
-        if(currentLocation < LOCATIONS.length-1){
-          stageChoiceOpen=true;gameMode=GameMode.PAUSED;
-          notify(currentLocation===0?'ПУТЬ В ЗДАНИЕ ОТКРЫТ':'НОВАЯ ЛОКАЦИЯ ОТКРЫТА');
-          openTeleportMenu();
-        } else {
-          player.ngPlus++;unlockAchievement('ng_plus');notify('🌑 NG+'+player.ngPlus+' НАЧИНАЕТСЯ!');loadLocation(0);
-        }
+        notify(currentLocation===LOCATIONS.length-1?'ВЫХОД NG+ ОТКРЫТ У АРЕНЫ':'ИЩИТЕ ВЫХОД У АРЕНЫ БОССА');
       },4000);
     }
   }

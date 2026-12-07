@@ -98,6 +98,7 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         if(locationIndex===1)for(let y=mid;y<mazeSize;y++)grid[y][mid]=0;
       }
     }
+    carveStageBossArenaGrid(grid,floorIndex,roomIndex);
     const roomX=ox+col*ROOM_WORLD_SIZE,roomZ=oz+row*ROOM_WORLD_SIZE;
     const bounds={minX:roomX,minZ:roomZ,maxX:roomX+ROOM_WORLD_SIZE,maxZ:roomZ+ROOM_WORLD_SIZE};
     const boxes=[],wallHeight=10.5,wallThickness=0.72;
@@ -130,4 +131,3 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
   }
   return rooms;
 }
-

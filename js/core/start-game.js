@@ -4,7 +4,7 @@ function startGame(loadSave){
   try {
     if(!loadSave){
       SaveSystem.clear();
-      campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{}};
+      campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{}};
       player.hp = 100; player.maxHp = 100;
       player.level = 10;
       player.stats = {vig:10,end:10,str:10,skl:10,blt:10};
@@ -42,4 +42,3 @@ function startGame(loadSave){
     alert('Ошибка при запуске: ' + err.message);
   }
 }
-

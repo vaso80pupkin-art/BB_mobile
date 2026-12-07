@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="rock-vials-20261205-1";
+const BUILD_VERSION="stage-branches-fixed-boss-20261207-1";
 
 /* --- tools/level-editor/js/data-model.js --- */
 const NS='http://www.w3.org/2000/svg';

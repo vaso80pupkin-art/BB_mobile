@@ -28,7 +28,7 @@ function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
   panel.position.set(x,floorY+height/2,z);panel.castShadow=true;panel.receiveShadow=true;group.add(panel);
   const collider={minX:x-width/2,maxX:x+width/2,minY:floorY,maxY:floorY+height,minZ:z-thickness/2,maxZ:z+thickness/2,cx:x,cy:floorY+height/2,cz:z,w:width,h:height,d:thickness,floorY};
   scene.add(group);envObjects.push({mesh:group});wallColliders.push(collider);
-  const gate={group,panel,collider,levers:[],opened:false,opening:false,openElapsed:0,panelStartY:panel.position.y,panelRise:height+0.7,locationIndex,floorIndex};
+  const gate={group,panel,collider,levers:[],opened:false,opening:false,openElapsed:0,panelStartY:panel.position.y,panelRise:height+0.7,locationIndex,floorIndex,routeRooms:options.routeRooms||[]};
   shortcutGates.push(gate);
   if(options.farSideOnly) createGateLever(group,gate,x,z+3.45,floorY,'north');
   else{
@@ -108,6 +108,7 @@ function addCampaignExit(destination,x,z,floorY){
   return exit;
 }
 function campaignExitPrompt(destination){
+  if(destination===0&&currentLocation===LOCATIONS.length-1&&campaignProgress.castleBoss)return 'ВЫХОД — НАЧАТЬ NG+';
   if(destination===1&&!campaignProgress.cityBoss)return 'ВЫХОД ЗАКРЫТ — ПОБЕДИТЕ БОССА';
   if(destination===2){
     if(!campaignProgress.buildingBoss)return 'ВЫХОД ЗАКРЫТ — ПОБЕДИТЕ БОССА';
@@ -196,6 +197,7 @@ function activateNearbyWorldObject(){
   if(item.type==='gateLever'){
     const gate=item.gate;
     if(gate.opened||gate.opening){notify('ВОРОТА УЖЕ ОТКРЫВАЮТСЯ');return;}
+    if(typeof markStageShortcutRoute==='function')markStageShortcutRoute(gate);
     gate.opening=true;gate.openElapsed=0;
     gate.levers.forEach(lever=>lever.handle.material.color.setHex(0x44bb66));
     worldInteractables=worldInteractables.filter(entry=>entry.gate!==gate);
@@ -205,6 +207,7 @@ function activateNearbyWorldObject(){
   if(item.type==='campaignExit'){
     if(!canEnterLocation(item.destination)){notify(campaignExitPrompt(item.destination));return;}
     const destinationName=LOCATIONS[item.destination];
+    if(item.destination===0&&currentLocation===LOCATIONS.length-1){player.ngPlus++;unlockAchievement('ng_plus');notify('NG+'+player.ngPlus+' НАЧИНАЕТСЯ');}
     loadLocation(item.destination);SaveSystem.save();updateHUD();startAmbient();
     notify('ПЕРЕХОД: '+destinationName);
     return;
