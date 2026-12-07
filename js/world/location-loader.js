@@ -1,3 +1,46 @@
+let stageRouteRoomCache=null,stageBossSpawnPosition=null,stageRouteExitCreated=false,stageCastleInteriorBuilt=false;
+
+function activateStageBossArena(branch,arena){
+  if(!stageBossRoutesEnabled||!arena||enemies.some(enemy=>enemy.type==='boss'))return false;
+  const room=stageRouteRoomCache?.[arena.floor]?.[arena.room];
+  if(!room)return false;
+  stageRouteBranch=branch;stageRouteExit={floor:arena.floor,room:arena.room};
+  const point=roomSpawnPoint(room,(currentLocation+1)*999983+arena.floor*7907+arena.room*1973,{type:'boss',avoidPoints:hunter?[{x:hunter.position.x,z:hunter.position.z,radius:6}]:[]});
+  stageBossSpawnPosition={x:point.x,z:point.z,y:room.floorY,room};
+  stageSpawnFacingTargets[`${arena.floor}:${arena.room}`]={x:room.roomX+ROOM_WORLD_SIZE/2,z:room.roomZ+ROOM_WORLD_SIZE/2};
+  if(currentLocation===3&&!stageCastleInteriorBuilt){buildCastleInterior(stageRouteRoomCache,room);stageCastleInteriorBuilt=true;}
+  const names=['CLERIC BEAST','BLOOD-STARVED BEAST','SHADOW OF YHARNAM','MOON PRESENCE'];
+  spawnBoss(currentLocation===3?'ПАУЧЬЯ МАТРИАРХА':names[currentLocation]||names[0],point.x,point.z,room.floorY,roomSpawnRotation(room,point));
+  notify(branch==='secret'?'СЕКРЕТНЫЙ МАРШРУТ — БОСС ОБНАРУЖЕН':branch==='safe'?'БОСС ОБНАРУЖЕН НА БЕЗОПАСНОМ ПУТИ':'БОСС ОБНАРУЖЕН НА КОРОТКОМ ПУТИ');
+  return true;
+}
+
+function spawnStageBossCampaignExit(){
+  if(!stageBossRoutesEnabled||stageRouteExitCreated||!stageBossSpawnPosition)return null;
+  const room=stageBossSpawnPosition.room;
+  const x=room.roomX+ROOM_WORLD_SIZE/2,z=room.roomZ+ROOM_WORLD_SIZE/2+9;
+  const destination=currentLocation===LOCATIONS.length-1?0:currentLocation+1;
+  const exit=addCampaignExit(destination,x,z,room.floorY);
+  exit.stageBossExit=true;stageRouteExitCreated=true;
+  notify('ВЫХОД ПОЯВИЛСЯ РЯДОМ С АРЕНОЙ');
+  return exit;
+}
+
+function restoreStageBossCampaignExit(locationIndex){
+  if(!stageBossRoutesEnabled)return false;
+  const defeated=['cityBoss','buildingBoss','mountainBoss','castleBoss'][locationIndex];
+  if(!campaignProgress[defeated])return false;
+  const saved=campaignProgress.stageBossRoutes?.[locationIndex];
+  const arena=saved?.arena&&Number.isInteger(saved.arena.floor)&&Number.isInteger(saved.arena.room)
+    ?saved.arena:{floor:1,room:9};
+  const room=stageRouteRoomCache?.[arena.floor]?.[arena.room];
+  if(!room)return false;
+  stageRouteBranch=saved?.branch||'short';stageRouteExit={floor:arena.floor,room:arena.room};
+  stageBossSpawnPosition={x:room.roomX+ROOM_WORLD_SIZE/2,z:room.roomZ+ROOM_WORLD_SIZE/2,y:room.floorY,room};
+  spawnStageBossCampaignExit();
+  return true;
+}
+
 function loadLocation(idx,options={}){
   const isDevDungeonPreset=options.devDungeonPreset===true&&idx===3&&window.devSandboxActive&&window.BB_ACTIVE_DUNGEON_PRESET>0;
   if(window.devSandboxActive&&!isDevDungeonPreset){notify('СЮЖЕТНЫЕ ЛОКАЦИИ ОТКЛЮЧЕНЫ В ТЕСТОВОЙ КАРТЕ');return false;}
@@ -5,9 +48,11 @@ function loadLocation(idx,options={}){
   if(!isDevDungeonPreset&&!canEnterLocation(idx)){notify('СЮЖЕТНЫЙ ПУТЬ ЕЩЁ ЗАКРЫТ');return false;}
   generatedDungeonLoadToken++;
   clearWorld();
+  stageRouteRoomCache=null;stageBossSpawnPosition=null;stageRouteExitCreated=false;stageCastleInteriorBuilt=false;
   if(isDevDungeonPreset)window.devSandboxActive=true;
   gameMode = GameMode.PLAYING;
   currentLocation = idx;
+  resetStageRouteTracking(!window.devSandboxActive&&!isDevDungeonPreset);
   currentFloorIndex=0; lastRoomNotice='';
   stageBounds={minX:-STAGE_WORLD_WIDTH/2,minZ:-STAGE_WORLD_DEPTH/2,maxX:STAGE_WORLD_WIDTH/2,maxZ:STAGE_WORLD_DEPTH/2};
   const mood = LOCATION_MOODS[idx] || LOCATION_MOODS[0];
@@ -29,6 +74,7 @@ function loadLocation(idx,options={}){
   const mountainRoute=idx===2?getMountainRouteLayout(ox,oz):null;
   const gothicLayout=idx===2?getGothicChasmLayout(ox,oz):null;
   const floorRooms=[buildStageFloor(idx,0,ox,oz),buildStageFloor(idx,1,ox,oz)];
+  stageRouteRoomCache=floorRooms;
   const generatedStaircases=idx===3?window.BB_GENERATED_DUNGEON_LAYOUT?.staircases:null;
   const stairSpecs=generatedStaircases&&generatedStaircases.length
     ?generatedStaircases.map(stair=>({...stair,style:'stone'}))
@@ -98,7 +144,7 @@ function loadLocation(idx,options={}){
   const shortcutZ=idx===2?gothicLayout.lowerZ+18:oz+ROOM_WORLD_SIZE;
   const generatedShortcuts=idx===3?window.BB_GENERATED_DUNGEON_LAYOUT?.shortcuts:null;
   if(generatedShortcuts&&generatedShortcuts.length){
-    generatedShortcuts.forEach(gate=>addShortcutGate(gate.world_x,gate.world_z,FLOOR_LEVELS[gate.floor],idx,gate.floor,{farSideOnly:gate.opens_from==='far_side'}));
+    generatedShortcuts.forEach(gate=>addShortcutGate(gate.world_x,gate.world_z,FLOOR_LEVELS[gate.floor],idx,gate.floor,{farSideOnly:gate.opens_from==='far_side',routeRooms:gate.rooms}));
   }else{
     for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[floor],idx,floor);
   }
@@ -137,9 +183,11 @@ function loadLocation(idx,options={}){
   ];
   for(let floor=0;floor<FLOOR_LEVELS.length;floor++){
     for(const room of floorRooms[floor]){
-      const index=room.roomIndex,isStart=floor===0&&index===0,isBoss=floor===1&&index===ROOMS_PER_FLOOR-1;
+      const index=room.roomIndex,isStart=floor===0&&index===0;
+      const isBoss=!stageBossRoutesEnabled&&floor===1&&index===ROOMS_PER_FLOOR-1;
+      const isArenaCandidate=stageBossRoutesEnabled&&getStageBossArenaCandidates(idx).some(candidate=>candidate.floor===floor&&candidate.room===index);
       if(isStart) continue;
-      if(!isBoss){
+      if(!isBoss&&!isArenaCandidate){
         const palette=enemyPalettes[idx]||enemyPalettes[0];
         const useDarkSpider=idx===3 && floor===1 && index===ROOMS_PER_FLOOR-2;
         const type=useDarkSpider?'spider':palette[(index+floor*2)%palette.length];
@@ -149,14 +197,27 @@ function loadLocation(idx,options={}){
           ? Math.atan2(spawnX-point.x,spawnZ-point.z)
           : roomSpawnRotation(room,point);
         spawnEnemy(type,point.x,point.z,room.floorY,spawnRotation,useDarkSpider?'dark':'default');
-        if(index%2===1){
+        if(stageBossRoutesEnabled&&floor===1&&[3,4,6,7].includes(index)){
+          const threatType=palette.includes('hunter')?'hunter':'beast';
+          const threatPoint=roomSpawnPoint(room,(idx+1)*310019+index*2081,{type:threatType,avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
+          spawnEnemy(threatType,threatPoint.x,threatPoint.z,room.floorY,roomSpawnRotation(room,threatPoint));
+        }
+        const safeSupplyRoom=stageBossRoutesEnabled&&floor===0&&[5,6,7,8].includes(index);
+        if(index%2===1||safeSupplyRoom){
           const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
           spawnChest(chestPoint.x,chestPoint.z,room.floorY);
         }
-        if((floor===0&&index===4)||(floor===1&&index===4)) spawnLantern(point.x,point.z,false,room.floorY);
-      } else if(index%2===1){
-        const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{type:'hunter'});
-        spawnChest(chestPoint.x,chestPoint.z,room.floorY);
+        if((floor===0&&index===4)||(floor===1&&index===4)||(stageBossRoutesEnabled&&floor===0&&[5,6,7].includes(index))) spawnLantern(point.x,point.z,false,room.floorY);
+      } else {
+        if(index%2===1){
+          const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{type:'hunter'});
+          spawnChest(chestPoint.x,chestPoint.z,room.floorY);
+        }
+        if(stageBossRoutesEnabled&&floor===1&&index===8){
+          const supplyPoint=roomSpawnPoint(room,(idx+1)*77123+index*2531,{type:'hunter'});
+          spawnChest(supplyPoint.x,supplyPoint.z,room.floorY);
+          spawnLantern(supplyPoint.x+1.2,supplyPoint.z+1.2,false,room.floorY);
+        }
       }
     }
   }
@@ -178,16 +239,12 @@ function loadLocation(idx,options={}){
   }
   const centralStair=stairSpecs[0];
   if(centralStair)spawnLantern(centralStair.x,centralStair.z+centralStair.run+2,false,FLOOR_LEVELS[1]);
-  const bossRoom=floorRooms[1][ROOMS_PER_FLOOR-1];
-  const bossCell=Math.floor(mazeSize/2)+0.5;
-  const bossPoint=roomSpawnPoint(bossRoom,(idx+1)*999983,{type:'boss'});
-  const bx=bossPoint.x;
-  const bz=bossPoint.z;
-  const bossSpawn=idx===1&&cathedralExteriorBossSpawn?cathedralExteriorBossSpawn:{x:bx,z:bz,y:FLOOR_LEVELS[1],rotationY:roomSpawnRotation(bossRoom,bossPoint)};
-  stageSpawnFacingTargets[`1:${ROOMS_PER_FLOOR-1}`]={x:bx-3,z:bz};
-  if(idx===3) buildCastleInterior(floorRooms,bossRoom);
-  spawnBoss(idx===3?'ПАУЧЬЯ МАТРИАРХА':(bossNames[idx]||bossNames[0]),bossSpawn.x,bossSpawn.z,bossSpawn.y,bossSpawn.rotationY);
-  if(idx<2)addCampaignExit(idx+1,bx-3,bz,FLOOR_LEVELS[1]);
+  if(!stageBossRoutesEnabled){
+    const bossRoom=floorRooms[1][ROOMS_PER_FLOOR-1],bossPoint=roomSpawnPoint(bossRoom,(idx+1)*999983,{type:'boss'});
+    stageBossSpawnPosition={x:bossPoint.x,z:bossPoint.z,y:bossRoom.floorY,room:bossRoom};
+    if(idx===3)buildCastleInterior(floorRooms,bossRoom);
+    spawnBoss(idx===3?'ПАУЧЬЯ МАТРИАРХА':(bossNames[idx]||bossNames[0]),bossPoint.x,bossPoint.z,bossRoom.floorY,roomSpawnRotation(bossRoom,bossPoint));
+  }else restoreStageBossCampaignExit(idx);
   updateStageLocationLabel(true);
 
   if(bloodStain && bloodStain.loc === idx){

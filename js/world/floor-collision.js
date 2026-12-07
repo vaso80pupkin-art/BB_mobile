@@ -145,6 +145,7 @@ function updateStageLocationLabel(show=false){
     updateDevSandboxLocationLabel(show);
     return;
   }
+  recordStageRouteRoom();
   const room=roomAtWorldPosition(hunter.position.x,hunter.position.z),label=currentLocation+'-'+currentFloorIndex+'-'+room;
   if(label===lastRoomNotice) return;
   lastRoomNotice=label;

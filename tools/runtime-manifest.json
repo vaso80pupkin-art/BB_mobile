@@ -1,10 +1,11 @@
 {
-  "version": "rock-vials-20261205-1",
+  "version": "stage-routes-20261207-1",
   "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет.",
   "scripts": [
     "js/core/asset-paths.js",
     "js/data/dungeon-layout.js",
     "js/core/state.js",
+    "js/world/stage-routes.js",
     "js/audio/sfx.js",
     "js/audio/music.js",
     "js/core/save-system.js",
