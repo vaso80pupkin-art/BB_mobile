@@ -130,7 +130,7 @@ function loadLocation(idx,options={}){
     const topOffset=((spec.z+spec.run-oz)%ROOM_WORLD_SIZE+ROOM_WORLD_SIZE)%ROOM_WORLD_SIZE;
     const upperPassageFenceLength=isSketchedUpperPassage?ROOM_WORLD_SIZE-topOffset:0;
     if(generatedStaircases&&generatedStaircases.length){
-      if(window.BB_ACTIVE_DUNGEON_PRESET===2)addWalkableStaircase(spec.x,spec.z,spec.lower_y,spec.upper_y,spec.run,spec.width,'stone');
+      if(window.BB_ACTIVE_DUNGEON_PRESET===2||window.BB_GENERATED_DUNGEON_LAYOUT?.visual_mode==='procedural')addWalkableStaircase(spec.x,spec.z,spec.lower_y,spec.upper_y,spec.run,spec.width,'stone');
       else registerGeneratedDungeonStaircase(spec);
     }
     else addWalkableStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength});

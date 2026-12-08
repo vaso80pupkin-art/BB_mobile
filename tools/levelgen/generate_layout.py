@@ -190,8 +190,11 @@ def build_layout(seed: int) -> dict:
             rng = random.Random(seed + floor * 7919 + room_id * 389)
             for p in portals:
                 carve_l(maze, (ROOM_SIZE // 2, ROOM_SIZE // 2), p, rng)
-            # Reserved landings for three staircases and the service lift.
-            stair_rooms = {2: (4, 2, 4, 6), 5: (4, 2, 4, 6), 4: (4, 2, 4, 6)}
+            # Reserved landings for three exterior staircases and the service lift.
+            # The stairs deliberately attach to the west/east edges of rooms instead
+            # of opening into their centres, so they become optional bypasses rather
+            # than another straight corridor through the dungeon.
+            stair_rooms = {0: (4, 1, 4, 6), 5: (4, 1, 4, 6), 4: (4, 1, 4, 6)}
             if room_id in stair_rooms:
                 x0, z0, x1, z1 = stair_rooms[room_id]
                 for zz in range(z0, z1 + 1):
@@ -221,23 +224,22 @@ def build_layout(seed: int) -> dict:
         layers.append({"index": floor, "y": FLOOR_Y[floor], "grid": global_grid, "room_graph": [list(e) for e in sorted(graph)]})
         all_rooms.append(rooms)
 
-    # Ensure the two levels have intentional, visible over-under crossings.
+    # Guaranteed exterior stair and lift landings in both floors.  These are short
+    # side galleries, not map-wide corridors: every vertical bypass still has to
+    # re-enter a room through its local maze.
     lower, upper = layers[0]["grid"], layers[1]["grid"]
-    for x in range(1, WIDTH - 1):
-        carve(upper, x, 8)
-        carve(lower, x, 8)
-    for z in range(1, DEPTH - 1):
-        carve(upper, WIDTH // 2, z)
-        carve(lower, WIDTH // 2, z)
-    # Guaranteed stair and lift landings in both floors.
     stair_xy = [
-        (ROOM_SIZE * 2 + ROOM_SIZE // 2, 2),
-        (ROOM_SIZE // 2, ROOM_SIZE + 2),
-        (ROOM_SIZE * 4 + ROOM_SIZE // 2, 2),
+        (1, 1),
+        (1, ROOM_SIZE + 1),
+        (WIDTH - 2, 1),
     ]
     for x, z in stair_xy:
-        for zz in range(z, min(DEPTH, z + 6)):
-            carve(lower, x, zz); carve(upper, x, zz)
+        for grid in (layers[0]["grid"], layers[1]["grid"]):
+            for zz in range(z, min(DEPTH - 1, z + 6)):
+                carve(grid, x, zz)
+            # A two-cell landing lip joins the outside flight to the room-side maze.
+            for xx in range(max(1, x - 1), min(WIDTH - 1, x + 2)):
+                carve(grid, xx, min(DEPTH - 2, z + 5))
     lift = (ROOM_SIZE * 3 + ROOM_SIZE // 2, ROOM_SIZE + ROOM_SIZE // 2)
     for grid in (lower, upper):
         for z in range(lift[1] - 1, lift[1] + 2):
@@ -288,12 +290,12 @@ def build_layout(seed: int) -> dict:
             r, c = room["row"], room["col"]
             room["grid"] = [layers[floor]["grid"][r * ROOM_SIZE + z][c * ROOM_SIZE:(c + 1) * ROOM_SIZE] for z in range(ROOM_SIZE)]
 
-    # Bridge route on the upper tier; the lower-tier cross route runs beneath it.
-    bridge_cells = [[x, 8] for x in range(1, WIDTH - 1)]
-    crossing_cells = [[WIDTH // 2, 8]]
-    # The additional route crossing forms a readable X from viewpoints in the galleries.
-    bridge_cells += [[WIDTH // 2, z] for z in range(2, DEPTH - 2)]
-    bridge_cells = sorted({tuple(p) for p in bridge_cells})
+    # No global bridge route: the former upper-floor X made it possible to sprint
+    # from spawn to the final room while ignoring the room graph.  Bridges are now
+    # reserved for authored/local crossings only, while the exterior stairs provide
+    # the meaningful alternative floor-to-floor route.
+    bridge_cells = []
+    crossing_cells = []
     dead_ends = []
     for floor, layer in enumerate(layers):
         grid = layer["grid"]
@@ -326,13 +328,14 @@ def build_layout(seed: int) -> dict:
         staircases.append({"id": f"stair_{i+1}", "x": (x + 0.5) * CELL - 135.0, "z": z * CELL - 54.0, "lower_y": 0.0, "upper_y": 17.0, "run": 28.0, "width": 4.8, "axis": "z"})
     return {
         "schema": "bb-dungeon-layout/1", "seed": seed,
+        "visual_mode": "procedural",
         "world": {"origin_x": -135.0, "origin_z": -54.0, "cell_size": CELL, "width_cells": WIDTH, "depth_cells": DEPTH, "room_cols": ROOM_COLS, "room_rows": ROOM_ROWS, "room_size": ROOM_SIZE, "wall_height": WALL_HEIGHT, "floor_levels": FLOOR_Y},
         "layers": layers, "rooms": all_rooms,
         "bridge_cells": [list(p) for p in bridge_cells], "crossings": crossing_cells,
         "staircases": staircases, "lift": {"x": (lift[0] + 0.5) * CELL - 135.0, "z": (lift[1] + 0.5) * CELL - 54.0, "lower_y": 0.0, "upper_y": 17.0},
         "shortcuts": shortcut_candidates,
         "dead_end_candidates": dead_ends,
-        "notes": "Deterministic DFS room mazes plus graph cycles; lower and upper corridors share deliberate x/z crossings."
+        "notes": "Deterministic DFS room mazes with graph cycles, retained dead ends, and three exterior stair bypasses; no global cross corridor."
     }
 
 

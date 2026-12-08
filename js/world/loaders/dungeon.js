@@ -33,6 +33,10 @@ window.startDungeonDevPreset=async presetId=>{
 };
 function loadGeneratedDungeonArt(){
   if(!THREE.GLTFLoader||!window.BB_GENERATED_DUNGEON_LAYOUT) return;
+  // The canonical labyrinth is currently authored from the regenerated masks.
+  // Do not overlay the older GLB: it still contains the removed map-wide X route.
+  // Procedural walls/floors remain the source of truth until the matching GLB is rebuilt.
+  if(window.BB_GENERATED_DUNGEON_LAYOUT.visual_mode==='procedural') return;
   const loadToken=generatedDungeonLoadToken;
   const generation=worldLoadGeneration;
   const loader=new THREE.GLTFLoader();
