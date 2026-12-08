@@ -3,7 +3,7 @@
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
     "js/core/asset-paths.js": "e7bdfe158163075d95d8e8cfee77799cb55c4def9d38570e2dd6f181d917a1b9",
-    "js/data/dungeon-layout.js": "3e5f079fadddbb3135a5571fb136a70f204b4a9b53a8c7cdf3cf286f09677ac5",
+    "js/data/dungeon-layout.js": "51a1a182e29b718b99fa388139b25dba6244da606ad6aa75335fed844b75d1a7",
     "js/core/state.js": "4fb86a7cd655445cf1d617ff9110e03933c4a9fd948e56149b6533fc73b5a1e7",
     "js/world/stage-routes.js": "6318f8dd850817f1e52686ddc16c65e17c2d87d935d692c536070b3994c1da84",
     "js/audio/sfx.js": "79600f2bedb1c0389e92e2e13f7b1d4ded23475fa46b90afed1e650d16baef25",
@@ -108,7 +108,7 @@
     "tools/level-editor/js/bootstrap.js": "8f54c40583b442ccb608bde2092f3b45f355d187d817672fc3abe4cd15ad033e"
   },
   "output_sha256": {
-    "js/dist/game.js": "a8ed0cb327a6ab59638da6c52536c1cf1b569c9592b39ba3ffe089526e2defde",
+    "js/dist/game.js": "218626269feba996874c08062feff5c78ce07ba9b7cf20c2a07e21f50c701b63",
     "css/dist/game.css": "bd47fdf6c1144db56feffe0fd780b263a4d183cba0784a01ee9882ffd93aff2c",
     "tools/level-editor/editor.js": "e66bc17e06d014f5d8be02bcc3655a71ea6b3e209f65e3c3d0a5f2308ae69e43"
   }

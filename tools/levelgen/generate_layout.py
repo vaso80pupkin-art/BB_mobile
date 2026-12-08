@@ -92,18 +92,18 @@ def carve_l(grid: list[list[int]], a: tuple[int, int], b: tuple[int, int], rng: 
     carve(grid, x2, z2)
 
 
-def carve_portal_route(grid: list[list[int]], portal: tuple[int, int], rng: random.Random) -> None:
-    """Reach a room portal through a short dogleg instead of a straight centreline."""
-    center = (ROOM_SIZE // 2, ROOM_SIZE // 2)
+def carve_portal_route(grid: list[list[int]], portal: tuple[int, int], anchor: tuple[int, int], rng: random.Random) -> None:
+    """Reach a room portal through an off-centre dogleg instead of a centreline."""
+    start = anchor
     px, pz = portal
     if px in (0, ROOM_SIZE - 1):
         inner_x = 1 if px == 0 else ROOM_SIZE - 2
         turn_z = max(1, min(ROOM_SIZE - 2, pz + (1 if pz < ROOM_SIZE // 2 else -1)))
-        points = [center, (inner_x, center[1]), (inner_x, turn_z), portal]
+        points = [start, (inner_x, start[1]), (inner_x, turn_z), portal]
     else:
         inner_z = 1 if pz == 0 else ROOM_SIZE - 2
         turn_x = max(1, min(ROOM_SIZE - 2, px + (1 if px < ROOM_SIZE // 2 else -1)))
-        points = [center, (center[0], inner_z), (turn_x, inner_z), portal]
+        points = [start, (start[0], inner_z), (turn_x, inner_z), portal]
     for a, b in zip(points, points[1:]):
         carve_l(grid, a, b, rng)
 
@@ -171,6 +171,13 @@ def portal_lane(seed: int, a: int, b: int, axis: str) -> int:
     edge = tuple(sorted((a, b)))
     rng = random.Random(seed * 1009 + edge[0] * 131 + edge[1] * 977 + (17 if axis == "x" else 31))
     return rng.choice((1, 2, 3, 5, 6, 7))
+
+
+def portal_anchor(seed: int, room_id: int, other: int, axis: str) -> tuple[int, int]:
+    """Choose an off-centre interior anchor for one end of a room connection."""
+    edge = tuple(sorted((room_id, other)))
+    rng = random.Random(seed * 1013 + room_id * 149 + other * 887 + edge[0] * 31 + (43 if axis == "x" else 71))
+    return rng.choice(((2, 2), (6, 2), (2, 6), (6, 6)))
 
 
 def grid_connected(grid: list[list[int]]) -> bool:
@@ -253,25 +260,26 @@ def build_layout(seed: int) -> dict:
                         carve(maze, x, z)
                 for x in range(1, ROOM_SIZE // 2 + 1):
                     carve(maze, x, ROOM_SIZE // 2)
-            # Connect room center to the portals selected by the room graph.
+            # Connect distinct off-centre anchors to the portals selected by the room graph.
             row, col = divmod(room_id, ROOM_COLS)
-            portals = []
+            portal_pairs = []
             for a, b in sorted(graph):
                 if a != room_id and b != room_id:
                     continue
                 other = b if a == room_id else a
                 orow, ocol = divmod(other, ROOM_COLS)
                 if ocol > col:
-                    portals.append((ROOM_SIZE - 1, portal_lane(graph_seed, room_id, other, "x")))
+                    portal_pairs.append((other, (ROOM_SIZE - 1, portal_lane(graph_seed, room_id, other, "x"))))
                 elif ocol < col:
-                    portals.append((0, portal_lane(graph_seed, room_id, other, "x")))
+                    portal_pairs.append((other, (0, portal_lane(graph_seed, room_id, other, "x"))))
                 elif orow > row:
-                    portals.append((portal_lane(graph_seed, room_id, other, "z"), ROOM_SIZE - 1))
+                    portal_pairs.append((other, (portal_lane(graph_seed, room_id, other, "z"), ROOM_SIZE - 1)))
                 else:
-                    portals.append((portal_lane(graph_seed, room_id, other, "z"), 0))
+                    portal_pairs.append((other, (portal_lane(graph_seed, room_id, other, "z"), 0)))
             rng = random.Random(seed + floor * 7919 + room_id * 389)
-            for p in portals:
-                carve_portal_route(maze, p, rng)
+            for other, portal in portal_pairs:
+                axis = "x" if portal[0] in (0, ROOM_SIZE - 1) else "z"
+                carve_portal_route(maze, portal, portal_anchor(graph_seed, room_id, other, axis), rng)
             # Reserved landings for three exterior staircases and the service lift.
             # The stairs deliberately attach to the west/east edges of rooms instead
             # of opening into their centres, so they become optional bypasses rather
