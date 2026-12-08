@@ -138,11 +138,15 @@ function loadLocation(idx,options={}){
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
   addStageElevator(elevatorX,elevatorZ,FLOOR_LEVELS[0],FLOOR_LEVELS[1],idx>0);
   if(idx!==3&&idx!==2) buildGothicRoomArchitecture(floorRooms,idx,stairSpecs,elevatorX,elevatorZ);
-  const shortcutX=idx===2?gothicLayout.centerX+66:ox+2.5*ROOM_WORLD_SIZE;
-  const shortcutZ=idx===2?gothicLayout.lowerZ+18:oz+ROOM_WORLD_SIZE;
+  const shortcutX=ox+2.5*ROOM_WORLD_SIZE;
+  const shortcutZ=oz+ROOM_WORLD_SIZE;
   const generatedShortcuts=idx===3?window.BB_GENERATED_DUNGEON_LAYOUT?.shortcuts:null;
   if(generatedShortcuts&&generatedShortcuts.length){
     generatedShortcuts.forEach(gate=>addShortcutGate(gate.world_x,gate.world_z,FLOOR_LEVELS[gate.floor],idx,gate.floor,{farSideOnly:gate.opens_from==='far_side',routeRooms:gate.rooms}));
+  }else if(idx===2){
+    const arenaApproach=floorRooms[1][ROOMS_PER_FLOOR-1];
+    const passageX=arenaApproach.roomX,passageZ=arenaApproach.roomZ+ROOM_WORLD_SIZE/2;
+    for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(passageX,passageZ,FLOOR_LEVELS[floor],idx,floor,{normalAxis:'x'});
   }else{
     for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[floor],idx,floor);
   }

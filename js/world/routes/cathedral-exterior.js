@@ -3,7 +3,7 @@ let cathedralExteriorBounds=null;
 let cathedralExteriorSurfaces=[];
 let cathedralExteriorRamps=[];
 let cathedralFatalFallZones=[];
-const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=ROOM_WORLD_SIZE/3;
+const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=0;
 
 function getCathedralExteriorFloorAt(x,z,currentY){
   if(!cathedralExteriorBounds||x<cathedralExteriorBounds.minX||x>cathedralExteriorBounds.maxX||z<cathedralExteriorBounds.minZ||z>cathedralExteriorBounds.maxZ)return null;

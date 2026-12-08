@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="stage-branches-fixed-boss-20261207-1";
+const BUILD_VERSION="cathedral-route-align-20261208-1";
 
 /* --- js/core/asset-paths.js --- */
 /* Единый каталог активных ресурсов. BUILD_VERSION задаётся tools/build.py.
@@ -4307,7 +4307,7 @@ function roomAtWorldPosition(x,z){
 ;
 
 /* --- js/world/interactables.js --- */
-function createGateLever(parent,gate,x,z,floorY,side){
+function createGateLever(parent,gate,localX,localZ,floorY,side,worldX,worldZ){
   const group=new THREE.Group();
   const metal=new THREE.MeshStandardMaterial({color:0x534631,metalness:0.78,roughness:0.36});
   const brass=new THREE.MeshStandardMaterial({color:0x9b783f,metalness:0.82,roughness:0.3,emissive:0x241605});
@@ -4317,32 +4317,37 @@ function createGateLever(parent,gate,x,z,floorY,side){
   post.position.y=0.68;group.add(post);
   const handle=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.72,0.18),brass);
   handle.position.set(0.22,0.88,0);handle.rotation.z=-0.48;group.add(handle);
-  group.position.set(x,floorY,z);parent.add(group);
-  const interactable={type:'gateLever',gate,group,handle,x,z,y:floorY,side};
+  group.position.set(localX,0,localZ);parent.add(group);
+  const interactable={type:'gateLever',gate,group,handle,x:worldX,z:worldZ,y:floorY,side};
   gate.levers.push(interactable);worldInteractables.push(interactable);
 }
 
 function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
   const group=new THREE.Group();
+  const normalAxisX=options.normalAxis==='x';
+  group.position.set(x,floorY,z);group.rotation.y=normalAxisX?Math.PI/2:0;
   const frameMat=new THREE.MeshStandardMaterial({color:0x302b2e,metalness:0.48,roughness:0.7});
   const panelMat=new THREE.MeshStandardMaterial({color:0x4a292a,metalness:0.38,roughness:0.68});
   const width=5.45,height=10.6,thickness=0.46;
   const postGeo=new THREE.BoxGeometry(0.42,height+0.5,0.62);
   for(const side of [-1,1]){
-    const post=new THREE.Mesh(postGeo,frameMat);post.position.set(x+side*(width/2+0.26),floorY+(height+0.5)/2,z);post.castShadow=true;group.add(post);
+    const post=new THREE.Mesh(postGeo,frameMat);post.position.set(side*(width/2+0.26),(height+0.5)/2,0);post.castShadow=true;group.add(post);
   }
   const lintel=new THREE.Mesh(new THREE.BoxGeometry(width+0.95,0.55,0.72),frameMat);
-  lintel.position.set(x,floorY+height+0.16,z);lintel.castShadow=true;group.add(lintel);
+  lintel.position.set(0,height+0.16,0);lintel.castShadow=true;group.add(lintel);
   const panel=new THREE.Mesh(new THREE.BoxGeometry(width,height,thickness),panelMat);
-  panel.position.set(x,floorY+height/2,z);panel.castShadow=true;panel.receiveShadow=true;group.add(panel);
-  const collider={minX:x-width/2,maxX:x+width/2,minY:floorY,maxY:floorY+height,minZ:z-thickness/2,maxZ:z+thickness/2,cx:x,cy:floorY+height/2,cz:z,w:width,h:height,d:thickness,floorY};
+  panel.position.set(0,height/2,0);panel.castShadow=true;panel.receiveShadow=true;group.add(panel);
+  const collider=normalAxisX
+    ?{minX:x-thickness/2,maxX:x+thickness/2,minY:floorY,maxY:floorY+height,minZ:z-width/2,maxZ:z+width/2,cx:x,cy:floorY+height/2,cz:z,w:thickness,h:height,d:width,floorY}
+    :{minX:x-width/2,maxX:x+width/2,minY:floorY,maxY:floorY+height,minZ:z-thickness/2,maxZ:z+thickness/2,cx:x,cy:floorY+height/2,cz:z,w:width,h:height,d:thickness,floorY};
   scene.add(group);envObjects.push({mesh:group});wallColliders.push(collider);
   const gate={group,panel,collider,levers:[],opened:false,opening:false,openElapsed:0,panelStartY:panel.position.y,panelRise:height+0.7,locationIndex,floorIndex,routeRooms:options.routeRooms||[]};
   shortcutGates.push(gate);
-  if(options.farSideOnly) createGateLever(group,gate,x,z+3.45,floorY,'north');
+  const addLever=(localZ,side)=>createGateLever(group,gate,0,localZ,floorY,side,normalAxisX?x+localZ:x,normalAxisX?z:z+localZ);
+  if(options.farSideOnly) addLever(3.45,normalAxisX?'east':'north');
   else{
-    createGateLever(group,gate,x,z-3.45,floorY,'south');
-    createGateLever(group,gate,x,z+3.45,floorY,'north');
+    addLever(-3.45,normalAxisX?'west':'south');
+    addLever(3.45,normalAxisX?'east':'north');
   }
   return gate;
 }
@@ -5964,7 +5969,7 @@ let cathedralExteriorBounds=null;
 let cathedralExteriorSurfaces=[];
 let cathedralExteriorRamps=[];
 let cathedralFatalFallZones=[];
-const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=ROOM_WORLD_SIZE/3;
+const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=0;
 
 function getCathedralExteriorFloorAt(x,z,currentY){
   if(!cathedralExteriorBounds||x<cathedralExteriorBounds.minX||x>cathedralExteriorBounds.maxX||z<cathedralExteriorBounds.minZ||z>cathedralExteriorBounds.maxZ)return null;
@@ -7122,11 +7127,15 @@ function loadLocation(idx,options={}){
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
   addStageElevator(elevatorX,elevatorZ,FLOOR_LEVELS[0],FLOOR_LEVELS[1],idx>0);
   if(idx!==3&&idx!==2) buildGothicRoomArchitecture(floorRooms,idx,stairSpecs,elevatorX,elevatorZ);
-  const shortcutX=idx===2?gothicLayout.centerX+66:ox+2.5*ROOM_WORLD_SIZE;
-  const shortcutZ=idx===2?gothicLayout.lowerZ+18:oz+ROOM_WORLD_SIZE;
+  const shortcutX=ox+2.5*ROOM_WORLD_SIZE;
+  const shortcutZ=oz+ROOM_WORLD_SIZE;
   const generatedShortcuts=idx===3?window.BB_GENERATED_DUNGEON_LAYOUT?.shortcuts:null;
   if(generatedShortcuts&&generatedShortcuts.length){
     generatedShortcuts.forEach(gate=>addShortcutGate(gate.world_x,gate.world_z,FLOOR_LEVELS[gate.floor],idx,gate.floor,{farSideOnly:gate.opens_from==='far_side',routeRooms:gate.rooms}));
+  }else if(idx===2){
+    const arenaApproach=floorRooms[1][ROOMS_PER_FLOOR-1];
+    const passageX=arenaApproach.roomX,passageZ=arenaApproach.roomZ+ROOM_WORLD_SIZE/2;
+    for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(passageX,passageZ,FLOOR_LEVELS[floor],idx,floor,{normalAxis:'x'});
   }else{
     for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[floor],idx,floor);
   }
