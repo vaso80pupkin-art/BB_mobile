@@ -1,5 +1,5 @@
 {
-  "version": "separated-zones-20261208-1",
+  "version": "minimap-20261209-1",
   "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет.",
   "scripts": [
     "js/core/asset-paths.js",

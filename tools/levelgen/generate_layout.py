@@ -284,7 +284,7 @@ def build_layout(seed: int) -> dict:
             # The stairs deliberately attach to the west/east edges of rooms instead
             # of opening into their centres, so they become optional bypasses rather
             # than another straight corridor through the dungeon.
-            stair_rooms = {0: (4, 1, 4, 6), 5: (4, 1, 4, 6), 4: (4, 1, 4, 6)}
+            stair_rooms = {0: (4, 1, 4, 6), 5: (4, 1, 4, 6), 4: (7, 1, 7, 6)}
             if room_id in stair_rooms:
                 x0, z0, x1, z1 = stair_rooms[room_id]
                 for zz in range(z0, z1 + 1):
@@ -314,13 +314,13 @@ def build_layout(seed: int) -> dict:
         layers.append({"index": floor, "y": FLOOR_Y[floor], "grid": global_grid, "room_graph": [list(e) for e in sorted(graph)]})
         all_rooms.append(rooms)
 
-    # Guaranteed exterior stair and lift landings in both floors.  These are short
-    # side galleries, not map-wide corridors: every vertical bypass still has to
-    # re-enter a room through its local maze.
+    # Guaranteed exterior stair and lift landings in both floors. Keep stair_x
+    # aligned with each room's reserved local corridor so the landing never opens
+    # into a partition. These are short side galleries, not map-wide corridors.
     lower, upper = layers[0]["grid"], layers[1]["grid"]
     stair_xy = [
-        (1, 1),
-        (1, ROOM_SIZE + 1),
+        (4, 1),
+        (4, ROOM_SIZE + 1),
         (WIDTH - 2, 1),
     ]
     for x, z in stair_xy:

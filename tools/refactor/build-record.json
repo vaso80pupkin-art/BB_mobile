@@ -1,9 +1,9 @@
 {
-  "version": "separated-zones-20261208-1",
+  "version": "minimap-20261209-1",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
     "js/core/asset-paths.js": "e7bdfe158163075d95d8e8cfee77799cb55c4def9d38570e2dd6f181d917a1b9",
-    "js/data/dungeon-layout.js": "51a1a182e29b718b99fa388139b25dba6244da606ad6aa75335fed844b75d1a7",
+    "js/data/dungeon-layout.js": "b92ece1d815062b91c514830dc74b2083615cdf5d2f88e1be0f58bdab19a5b0b",
     "js/core/state.js": "384bc1c1ac3e55845d7641f2e21979f6ee109716ab1610640a60976552d52b48",
     "js/world/stage-routes.js": "6318f8dd850817f1e52686ddc16c65e17c2d87d935d692c536070b3994c1da84",
     "js/audio/sfx.js": "79600f2bedb1c0389e92e2e13f7b1d4ded23475fa46b90afed1e650d16baef25",
@@ -15,7 +15,7 @@
     "js/gameplay/bloodstain.js": "f569c21a913630cd113e37cf8170c8f97a51d87fcdd006eb5867c079c89ca969",
     "js/combat/status-effects.js": "6f60d253fe7531555a02863b34281760b5bcf4c4c4f7ba7cf5009990bd313e7f",
     "js/effects/attack.js": "26cbed4a73bbca4da1c0a277dad0fb059c578c2b9e19e7de65ce155c362fc53b",
-    "js/ui/minimap.js": "aeaa25ce66ae73d884dab7c30055dfc2ce6a919878ba9cb1ee0a720e4cfdf82f",
+    "js/ui/minimap.js": "8c02e5a1fc9e6c21645ed2bdf7e6a9c2ddb41a2bc63a5a14cae7bf04725796ae",
     "js/rendering/brightness.js": "09b27f36d17619c2c0b5fd21d92ffe15e94ce2464c62b99ed78608fb9b7ec6fa",
     "js/ui/stage-plan.js": "9a123df2875e5e4b9b10eef414c8ade9f878c51f6d37d58abb0430e2f3bede34",
     "js/rendering/pipeline.js": "a1a39fdd223f679222ddc3e48f10934bc9ee05493abde765dcae956da70dfb09",
@@ -108,8 +108,8 @@
     "tools/level-editor/js/bootstrap.js": "8f54c40583b442ccb608bde2092f3b45f355d187d817672fc3abe4cd15ad033e"
   },
   "output_sha256": {
-    "js/dist/game.js": "6c8850a99fd55ea7e3d748e8a043ac65cd729c9e08c22cae72b050cec44e15e3",
-    "css/dist/game.css": "08f205eecca46cd484a8fd7752aea811b4fabde1b9bd2665d528e9555aeb2774",
-    "tools/level-editor/editor.js": "c64b521df0cf67f9a5f5947314f052f3951bac3be1d0908fa06ca1c67457ec92"
+    "js/dist/game.js": "f7e3a2777345e9a338b37d4ad0ba3ce59ec2f9fdb0e7489acf30c912ae0ace46",
+    "css/dist/game.css": "074f3eca255821c3fbfc62e48af66712947945e6551c439a9af6e53872b80aaa",
+    "tools/level-editor/editor.js": "ad6f9137685b3c1f6f2e379708e9302844a7df4b8a2e370f32367e2b48446b4f"
   }
 }

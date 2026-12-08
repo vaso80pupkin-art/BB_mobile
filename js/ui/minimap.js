@@ -6,8 +6,8 @@ function updateMinimap(){
   minimapCtx.fillRect(0,0,mapWidth,mapHeight);
   const scale = Math.max(1,mapHeight-30)/STAGE_WORLD_DEPTH;
   const mapCenterX=mapWidth/2,mapCenterY=mapHeight/2;
-  const offsetX = mapCenterX - ((stageBounds.minX+stageBounds.maxX)/2 + hunter.position.x)*scale;
-  const offsetY = mapCenterY - ((stageBounds.minZ+stageBounds.maxZ)/2 + hunter.position.z)*scale;
+  const offsetX = mapCenterX - hunter.position.x*scale;
+  const offsetY = mapCenterY - hunter.position.z*scale;
   minimapCtx.fillStyle = '#686c75';
   wallColliders.forEach(w => {
     if(Math.abs((w.minY||0)-FLOOR_LEVELS[currentFloorIndex])>0.1) return;
@@ -57,4 +57,3 @@ function updateMinimap(){
   minimapCtx.textAlign='center';
   minimapCtx.fillText('ЭТАЖ '+(currentFloorIndex+1)+'/2',mapCenterX,mapHeight-5);
 }
-
