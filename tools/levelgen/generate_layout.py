@@ -92,6 +92,22 @@ def carve_l(grid: list[list[int]], a: tuple[int, int], b: tuple[int, int], rng: 
     carve(grid, x2, z2)
 
 
+def carve_portal_route(grid: list[list[int]], portal: tuple[int, int], rng: random.Random) -> None:
+    """Reach a room portal through a short dogleg instead of a straight centreline."""
+    center = (ROOM_SIZE // 2, ROOM_SIZE // 2)
+    px, pz = portal
+    if px in (0, ROOM_SIZE - 1):
+        inner_x = 1 if px == 0 else ROOM_SIZE - 2
+        turn_z = max(1, min(ROOM_SIZE - 2, pz + (1 if pz < ROOM_SIZE // 2 else -1)))
+        points = [center, (inner_x, center[1]), (inner_x, turn_z), portal]
+    else:
+        inner_z = 1 if pz == 0 else ROOM_SIZE - 2
+        turn_x = max(1, min(ROOM_SIZE - 2, px + (1 if px < ROOM_SIZE // 2 else -1)))
+        points = [center, (center[0], inner_z), (turn_x, inner_z), portal]
+    for a, b in zip(points, points[1:]):
+        carve_l(grid, a, b, rng)
+
+
 def room_maze(seed: int) -> list[list[int]]:
     rng = random.Random(seed)
     g = [[1] * ROOM_SIZE for _ in range(ROOM_SIZE)]
@@ -150,12 +166,78 @@ def room_edges(seed: int) -> set[tuple[int, int]]:
     return tree
 
 
+def portal_lane(seed: int, a: int, b: int, axis: str) -> int:
+    """Pick a shared, non-central portal lane for one room-to-room edge."""
+    edge = tuple(sorted((a, b)))
+    rng = random.Random(seed * 1009 + edge[0] * 131 + edge[1] * 977 + (17 if axis == "x" else 31))
+    return rng.choice((1, 2, 3, 5, 6, 7))
+
+
+def grid_connected(grid: list[list[int]]) -> bool:
+    walkable = {(x, z) for z, row in enumerate(grid) for x, value in enumerate(row) if value == 0}
+    if not walkable:
+        return False
+    todo = [next(iter(walkable))]
+    reached = {todo[0]}
+    while todo:
+        x, z = todo.pop()
+        for nxt in ((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)):
+            if nxt in walkable and nxt not in reached:
+                reached.add(nxt)
+                todo.append(nxt)
+    return reached == walkable
+
+
+def break_long_straights(grid: list[list[int]], protected: set[tuple[int, int]], limit: int = 8) -> None:
+    """Add safe internal pillars until no corridor runs through several rooms."""
+    for _ in range(WIDTH * DEPTH):
+        candidates: list[tuple[int, int, int]] = []
+        for z in range(1, DEPTH - 1):
+            x = 1
+            while x < WIDTH - 1:
+                if grid[z][x] != 0:
+                    x += 1
+                    continue
+                start = x
+                while x < WIDTH - 1 and grid[z][x] == 0:
+                    x += 1
+                if x - start > limit:
+                    candidates.extend((abs((start + x - 1) // 2 - cx), cx, z) for cx in range(start + 1, x - 1))
+        for x in range(1, WIDTH - 1):
+            z = 1
+            while z < DEPTH - 1:
+                if grid[z][x] != 0:
+                    z += 1
+                    continue
+                start = z
+                while z < DEPTH - 1 and grid[z][x] == 0:
+                    z += 1
+                if z - start > limit:
+                    candidates.extend((abs((start + z - 1) // 2 - cz), x, cz) for cz in range(start + 1, z - 1))
+        candidates.sort()
+        changed = False
+        for _, x, z in candidates:
+            if (x, z) in protected:
+                continue
+            degree = sum(grid[z + dz][x + dx] == 0 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if degree < 2:
+                continue
+            grid[z][x] = 1
+            if grid_connected(grid):
+                changed = True
+                break
+            grid[z][x] = 0
+        if not changed:
+            return
+
+
 def build_layout(seed: int) -> dict:
     all_rooms = []
     layers = []
     room_graphs = []
     for floor in range(2):
-        graph = room_edges(seed + floor * 1009)
+        graph_seed = seed + floor * 1009
+        graph = room_edges(graph_seed)
         room_graphs.append(graph)
         rooms = []
         global_grid = [[1] * WIDTH for _ in range(DEPTH)]
@@ -180,16 +262,16 @@ def build_layout(seed: int) -> dict:
                 other = b if a == room_id else a
                 orow, ocol = divmod(other, ROOM_COLS)
                 if ocol > col:
-                    portals.append((ROOM_SIZE - 1, ROOM_SIZE // 2))
+                    portals.append((ROOM_SIZE - 1, portal_lane(graph_seed, room_id, other, "x")))
                 elif ocol < col:
-                    portals.append((0, ROOM_SIZE // 2))
+                    portals.append((0, portal_lane(graph_seed, room_id, other, "x")))
                 elif orow > row:
-                    portals.append((ROOM_SIZE // 2, ROOM_SIZE - 1))
+                    portals.append((portal_lane(graph_seed, room_id, other, "z"), ROOM_SIZE - 1))
                 else:
-                    portals.append((ROOM_SIZE // 2, 0))
+                    portals.append((portal_lane(graph_seed, room_id, other, "z"), 0))
             rng = random.Random(seed + floor * 7919 + room_id * 389)
             for p in portals:
-                carve_l(maze, (ROOM_SIZE // 2, ROOM_SIZE // 2), p, rng)
+                carve_portal_route(maze, p, rng)
             # Reserved landings for three exterior staircases and the service lift.
             # The stairs deliberately attach to the west/east edges of rooms instead
             # of opening into their centres, so they become optional bypasses rather
@@ -210,16 +292,16 @@ def build_layout(seed: int) -> dict:
             ar, ac = divmod(a, ROOM_COLS)
             br, bc = divmod(b, ROOM_COLS)
             if bc > ac:
-                gx, gz = (ac + 1) * ROOM_SIZE - 1, ar * ROOM_SIZE + ROOM_SIZE // 2
+                gx, gz = (ac + 1) * ROOM_SIZE - 1, ar * ROOM_SIZE + portal_lane(graph_seed, a, b, "x")
                 carve(global_grid, gx, gz); carve(global_grid, gx + 1, gz)
             elif bc < ac:
-                gx, gz = ac * ROOM_SIZE, ar * ROOM_SIZE + ROOM_SIZE // 2
+                gx, gz = ac * ROOM_SIZE, ar * ROOM_SIZE + portal_lane(graph_seed, a, b, "x")
                 carve(global_grid, gx, gz); carve(global_grid, gx - 1, gz)
             elif br > ar:
-                gx, gz = ac * ROOM_SIZE + ROOM_SIZE // 2, (ar + 1) * ROOM_SIZE - 1
+                gx, gz = ac * ROOM_SIZE + portal_lane(graph_seed, a, b, "z"), (ar + 1) * ROOM_SIZE - 1
                 carve(global_grid, gx, gz); carve(global_grid, gx, gz + 1)
             else:
-                gx, gz = ac * ROOM_SIZE + ROOM_SIZE // 2, ar * ROOM_SIZE
+                gx, gz = ac * ROOM_SIZE + portal_lane(graph_seed, a, b, "z"), ar * ROOM_SIZE
                 carve(global_grid, gx, gz); carve(global_grid, gx, gz - 1)
         layers.append({"index": floor, "y": FLOOR_Y[floor], "grid": global_grid, "room_graph": [list(e) for e in sorted(graph)]})
         all_rooms.append(rooms)
@@ -284,6 +366,21 @@ def build_layout(seed: int) -> dict:
                 "world_x": world_x, "world_z": world_z,
             })
 
+    protected_by_floor = [set(), set()]
+    for x, z in stair_xy:
+        protected_by_floor[0].add((x, z))
+        protected_by_floor[1].add((x, z))
+    protected_by_floor[0].update((x, z) for x in range(lift[0] - 1, lift[0] + 2) for z in range(lift[1] - 1, lift[1] + 2))
+    # Keep the boss arena's open interior intact; the approach corridor is still
+    # subject to the straight-run guard.
+    protected_by_floor[1].update(
+        (ROOM_SIZE * 4 + x, ROOM_SIZE + z)
+        for x in range(2, 7)
+        for z in range(2, 7)
+    )
+    for floor in range(2):
+        break_long_straights(layers[floor]["grid"], protected_by_floor[floor])
+
     # Write the final global edits back into the per-room grids, so Blender and runtime agree.
     for floor in range(2):
         for room in all_rooms[floor]:
@@ -335,7 +432,7 @@ def build_layout(seed: int) -> dict:
         "staircases": staircases, "lift": {"x": (lift[0] + 0.5) * CELL - 135.0, "z": (lift[1] + 0.5) * CELL - 54.0, "lower_y": 0.0, "upper_y": 17.0},
         "shortcuts": shortcut_candidates,
         "dead_end_candidates": dead_ends,
-        "notes": "Deterministic DFS room mazes with graph cycles, retained dead ends, and three exterior stair bypasses; no global cross corridor."
+        "notes": "Deterministic DFS room mazes with graph cycles, staggered dogleg portals, retained dead ends, safe straight-run breaks, and three exterior stair bypasses; no global cross corridor."
     }
 
 
