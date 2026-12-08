@@ -180,7 +180,7 @@ function buildCathedralInteriorVisuals(floorRooms){
 
 function buildGothicChasmAtmosphere(ox,oz){
   const group=new THREE.Group(),layout=getGothicChasmLayout(ox,oz),tex=createSurfaceTextures(),stone=new THREE.MeshStandardMaterial({color:0x202b34,map:tex.wall,roughness:0.98,metalness:0.02}),windowMat=new THREE.MeshBasicMaterial({color:0x8ea8bd,transparent:true,opacity:0.42,toneMapped:false});
-  [[-78,layout.centerZ+22,12,28],[-42,layout.centerZ+30,9,22],[46,layout.centerZ+28,11,30],[78,layout.centerZ+20,8,24]].forEach(([x,z,width,height],index)=>{
+  [[ox+57,layout.centerZ+22,12,28],[ox+93,layout.centerZ+30,9,22],[ox+181,layout.centerZ+28,11,30],[ox+213,layout.centerZ+20,8,24]].forEach(([x,z,width,height],index)=>{
     const tower=new THREE.Mesh(new THREE.BoxGeometry(width,height,9),stone);tower.position.set(x,height/2-5,z);tower.castShadow=true;tower.receiveShadow=true;group.add(tower);
     const roof=new THREE.Mesh(new THREE.ConeGeometry(width*0.72,9,4),stone);roof.position.set(x,height+1-5,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;group.add(roof);
     for(let row=0;row<3;row++){const win=new THREE.Mesh(new THREE.PlaneGeometry(1.2,2.8),windowMat);win.position.set(x+(index%2?width/2+0.02:-width/2-0.02),height*0.35+row*4-5,z-3.9);win.rotation.y=index%2?Math.PI/2:-Math.PI/2;group.add(win);}

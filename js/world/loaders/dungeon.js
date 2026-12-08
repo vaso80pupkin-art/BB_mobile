@@ -3,6 +3,18 @@ const CANONICAL_DUNGEON_LAYOUT=window.BB_GENERATED_DUNGEON_LAYOUT||null;
 let alternateDungeonLayoutPromise=null;
 window.BB_CANONICAL_DUNGEON_LAYOUT=CANONICAL_DUNGEON_LAYOUT;
 window.BB_ACTIVE_DUNGEON_PRESET=0;
+function translateDungeonLayoutForStage(layout,dx,dz){
+  const cloneGrid=grid=>Array.isArray(grid)?grid.map(row=>row.slice()):grid;
+  return {
+    ...layout,
+    world:{...layout.world,origin_x:layout.world.origin_x+dx,origin_z:layout.world.origin_z+dz},
+    layers:layout.layers?.map(layer=>({...layer,grid:cloneGrid(layer.grid)})),
+    rooms:layout.rooms?.map(floor=>floor.map(room=>({...room,grid:cloneGrid(room.grid)}))),
+    staircases:layout.staircases?.map(stair=>({...stair,x:stair.x+dx,z:stair.z+dz})),
+    lift:layout.lift?{...layout.lift,x:layout.lift.x+dx,z:layout.lift.z+dz}:layout.lift,
+    shortcuts:layout.shortcuts?.map(gate=>({...gate,world_x:gate.world_x+dx,world_z:gate.world_z+dz}))
+  };
+}
 window.restoreCanonicalDungeonPreset=()=>{
   window.BB_GENERATED_DUNGEON_LAYOUT=CANONICAL_DUNGEON_LAYOUT;
   window.BB_ACTIVE_DUNGEON_PRESET=0;
@@ -60,6 +72,7 @@ function loadGeneratedDungeonArt(){
     wallColliders.push(...getGeneratedDungeonWallColliders(layout));
     const root=gltf.scene;
     ownWorldAssetResources(root);
+    root.position.x=layout.world.origin_x+135;root.position.z=layout.world.origin_z+54;
     root.rotation.x=Math.PI/2; // Restore game Y-up after Blender's GLTF axis conversion.
     root.traverse(object=>{
       if(object.name&&object.name.indexOf('Locked_Shortcut_Gates')>=0){object.visible=false;return;}

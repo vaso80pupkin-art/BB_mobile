@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="cathedral-route-align-20261208-1";
+const BUILD_VERSION="separated-zones-20261208-1";
 
 /* --- js/core/asset-paths.js --- */
 /* Единый каталог активных ресурсов. BUILD_VERSION задаётся tools/build.py.
@@ -224,6 +224,8 @@ const mazeSize = 9;
 const ROOM_COLS = 5, ROOM_ROWS = 2, ROOMS_PER_FLOOR = ROOM_COLS * ROOM_ROWS;
 const FLOOR_HEIGHT = 17, FLOOR_LEVELS = [0, FLOOR_HEIGHT], ROOM_WORLD_SIZE = mazeSize * cellSize;
 const STAGE_WORLD_WIDTH = ROOM_COLS * ROOM_WORLD_SIZE, STAGE_WORLD_DEPTH = ROOM_ROWS * ROOM_WORLD_SIZE;
+const STAGE_COORDINATE_X_OFFSETS = [0,600,1100,1700];
+function getStageCoordinateOffset(locationIndex){return STAGE_COORDINATE_X_OFFSETS[locationIndex]||0;}
 let stageBounds = {minX:-STAGE_WORLD_WIDTH/2,minZ:-STAGE_WORLD_DEPTH/2,maxX:STAGE_WORLD_WIDTH/2,maxZ:STAGE_WORLD_DEPTH/2};
 let currentFloorIndex = 0, lastRoomNotice = '';
 let currentLocation = 0;
@@ -4809,8 +4811,8 @@ function getMountainRouteLayout(ox,oz){
       {minX:spiralX-6.8,maxX:spiralX+6.8,minZ:spiralZ+5.4,maxZ:spiralZ+6.8,minY:-0.5,maxY:1.5,damage:25},
       {minX:spiralX-6.8,maxX:spiralX-5.4,minZ:spiralZ-5.4,maxZ:spiralZ+5.4,minY:-0.5,maxY:1.5,damage:25},
       {minX:spiralX+5.4,maxX:spiralX+6.8,minZ:spiralZ-5.4,maxZ:spiralZ+5.4,minY:-0.5,maxY:1.5,damage:25},
-      {minX:-16,maxX:14,minZ:16,maxZ:25,minY:-8.5,maxY:-6.4,damage:25},
-      {minX:-16,maxX:14,minZ:29,maxZ:38,minY:-8.5,maxY:-6.4,damage:25}
+      {minX:ox+119,maxX:ox+149,minZ:oz+70,maxZ:oz+79,minY:-8.5,maxY:-6.4,damage:25},
+      {minX:ox+119,maxX:ox+149,minZ:oz+83,maxZ:oz+92,minY:-8.5,maxY:-6.4,damage:25}
     ]
   };
 }
@@ -4866,30 +4868,31 @@ function buildMountainBridge(x,z,floorY,width,length,material,underground=false)
 
 function buildMountainRoute(ox,oz){
   const route=getMountainRouteLayout(ox,oz),floorY=-8;
+  const mx=x=>x+ox+135,mz=z=>z+oz+54;
   mountainFallZones.push(...route.fallZones);
   const rock=new THREE.MeshStandardMaterial({color:0x202a31,roughness:0.98,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.1});
   const wetRock=new THREE.MeshStandardMaterial({color:0x17262b,roughness:0.72,metalness:0.08,emissive:0x061112,emissiveIntensity:0.18});
   const wood=new THREE.MeshStandardMaterial({color:0x49362a,roughness:0.9});
   const cave=new THREE.Group();
-  addMountainFloorPatch(-48,27,64,26,floorY,rock);
-  addMountainFloorPatch(-22,27,26,26,floorY,wetRock);
-  addMountainFloorPatch(24,27,20,26,floorY,rock);
+  addMountainFloorPatch(mx(-48),mz(27),64,26,floorY,rock);
+  addMountainFloorPatch(mx(-22),mz(27),26,26,floorY,wetRock);
+  addMountainFloorPatch(mx(24),mz(27),20,26,floorY,rock);
   addMountainFloorPatch(route.spiralX,route.spiralZ,22,24,floorY,rock);
-  addMountainCliffWall(cave,-70,-4.9,14.2,24,6,0.6,rock);
-  addMountainCliffWall(cave,-33.8,-4.9,14.2,33,6,0.6,rock);
-  addMountainCliffWall(cave,-49,-4.9,39.8,65,6,0.6,rock);
-  addMountainCliffWall(cave,-81,-4.9,27,0.6,6,26,rock);
-  addMountainCliffWall(cave,45,-4.9,27,0.6,6,26,rock);
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(35,0.35,26),rock);roof.position.set(-23.5,-2.4,27);cave.add(roof);
-  const campRoof=new THREE.Mesh(new THREE.BoxGeometry(20,0.35,26),rock);campRoof.position.set(24,-2.4,27);cave.add(campRoof);
+  addMountainCliffWall(cave,mx(-70),-4.9,mz(14.2),24,6,0.6,rock);
+  addMountainCliffWall(cave,mx(-33.8),-4.9,mz(14.2),33,6,0.6,rock);
+  addMountainCliffWall(cave,mx(-49),-4.9,mz(39.8),65,6,0.6,rock);
+  addMountainCliffWall(cave,mx(-81),-4.9,mz(27),0.6,6,26,rock);
+  addMountainCliffWall(cave,mx(45),-4.9,mz(27),0.6,6,26,rock);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(35,0.35,26),rock);roof.position.set(mx(-23.5),-2.4,mz(27));cave.add(roof);
+  const campRoof=new THREE.Mesh(new THREE.BoxGeometry(20,0.35,26),rock);campRoof.position.set(mx(24),-2.4,mz(27));cave.add(campRoof);
   for(let i=0;i<9;i++){
     const spike=new THREE.Mesh(new THREE.ConeGeometry(0.38+(i%3)*0.12,1.8+(i%2)*0.7,7),rock);
-    spike.position.set(-39+(i%5)*6,-3.15,17+Math.floor(i/5)*15);spike.rotation.x=Math.PI;spike.castShadow=true;cave.add(spike);
+    spike.position.set(mx(-39+(i%5)*6),-3.15,mz(17+Math.floor(i/5)*15));spike.rotation.x=Math.PI;spike.castShadow=true;cave.add(spike);
   }
   scene.add(cave);envObjects.push({mesh:cave});
 
   addWalkableStaircase(route.wellX,route.wellZ,0,floorY,21,4.8,'stone');
-  buildMountainBridge(-1,27,floorY,3.7,30,wood,true);
+  buildMountainBridge(mx(-1),mz(27),floorY,3.7,30,wood,true);
   addMountainSpiralStair(route.spiralX,route.spiralZ,floorY,0);
   buildMountainBridge(route.bridgeX,route.bridgeZ,FLOOR_HEIGHT,5.1,31,wood,false);
 
@@ -4920,22 +4923,23 @@ function buildMountainRoute(ox,oz){
   scene.add(sceneDress);envObjects.push({mesh:sceneDress});
   const cloudMat=new THREE.MeshBasicMaterial({color:0x4f6270,transparent:true,opacity:0.12,depthWrite:false,side:THREE.DoubleSide});
   for(const [cx,cy,cz,sx,sy] of [[-12,18,-42,92,13],[28,23,-68,120,17],[-42,30,-92,150,20],[0,2,-16,70,8],[-24,5,-34,54,7]]){
-    const cloud=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),cloudMat);cloud.position.set(cx,cy,cz);cloud.rotation.z=0.08;scene.add(cloud);envObjects.push({mesh:cloud});
+    const cloud=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),cloudMat);cloud.position.set(mx(cx),cy,mz(cz));cloud.rotation.z=0.08;scene.add(cloud);envObjects.push({mesh:cloud});
   }
 
   const puddle=new THREE.Mesh(new THREE.CircleGeometry(2.8,24),new THREE.MeshStandardMaterial({color:0x1a2a2c,roughness:0.25,metalness:0.2,transparent:true,opacity:0.72}));
-  puddle.rotation.x=-Math.PI/2;puddle.position.set(-33,floorY+0.015,27);cave.add(puddle);
+  puddle.rotation.x=-Math.PI/2;puddle.position.set(mx(-33),floorY+0.015,mz(27));cave.add(puddle);
   const slime=new THREE.Mesh(new THREE.CircleGeometry(1.6,20),new THREE.MeshStandardMaterial({color:0x3b5936,roughness:0.35,transparent:true,opacity:0.62,emissive:0x17220c}));
-  slime.rotation.x=-Math.PI/2;slime.position.set(22,floorY+0.02,31);cave.add(slime);
+  slime.rotation.x=-Math.PI/2;slime.position.set(mx(22),floorY+0.02,mz(31));cave.add(slime);
   const torchMat=new THREE.MeshStandardMaterial({color:0x6f5231,emissive:0x321706,emissiveIntensity:0.45});
   for(const [tx,tz] of [[-40,18],[-19,36],[21,18]]){
-    const torch=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,1.2,7),torchMat);torch.position.set(tx,-5.8,tz);cave.add(torch);
-    const light=new THREE.PointLight(0x8a4624,0.55,9,2);light.position.set(tx,-4.9,tz);cave.add(light);
+    const x=mx(tx),z=mz(tz);
+    const torch=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,1.2,7),torchMat);torch.position.set(x,-5.8,z);cave.add(torch);
+    const light=new THREE.PointLight(0x8a4624,0.55,9,2);light.position.set(x,-4.9,z);cave.add(light);
   }
   const random=seededRandom(0x4d4f554e);
-  addBatSwarm({floorY},-28,27,random);addBatSwarm({floorY},-47,27,random);
-  spawnEnemy('spider',-35,23,floorY);spawnEnemy('spider',-22,31,floorY);
-  spawnEnemy('hunter',20,23,floorY);spawnEnemy('hunter',28,32,floorY);
+  addBatSwarm({floorY},mx(-28),mz(27),random);addBatSwarm({floorY},mx(-47),mz(27),random);
+  spawnEnemy('spider',mx(-35),mz(23),floorY);spawnEnemy('spider',mx(-22),mz(31),floorY);
+  spawnEnemy('hunter',mx(20),mz(23),floorY);spawnEnemy('hunter',mx(28),mz(32),floorY);
   spawnChest(route.lookoutX+6,route.lookoutZ+5,FLOOR_HEIGHT);
   if(!campaignProgress.brokenSecrets['mountain-cave-reward']){
     const secretX=ox+ROOM_WORLD_SIZE*3.7+7,secretZ=oz+ROOM_WORLD_SIZE*0.8-9;
@@ -4953,7 +4957,6 @@ function buildMountainRoute(ox,oz){
     trailStone.position.set(px,0.08,pz);trailStone.scale.set(1.65,0.16,1.05);trailStone.rotation.y=t*1.4;trailStone.receiveShadow=true;scene.add(trailStone);envObjects.push({mesh:trailStone});
   }
 }
-
 
 ;
 
@@ -5141,12 +5144,13 @@ function createDistantHorizon(locationIndex){
     };
   }
   const extent = Math.max(STAGE_WORLD_WIDTH,STAGE_WORLD_DEPTH)/2 + 24;
+  const centerX=(stageBounds.minX+stageBounds.maxX)/2,centerZ=(stageBounds.minZ+stageBounds.maxZ)/2;
 
   for(let side=0;side<4;side++){
     for(let i=0;i<6;i++){
       const along = -extent+4+i*((extent-4)*2/5);
-      const x = side<2 ? along : (side===2 ? -extent : extent);
-      const z = side<2 ? (side===0 ? -extent : extent) : along;
+      const x = centerX+(side<2 ? along : (side===2 ? -extent : extent));
+      const z = centerZ+(side<2 ? (side===0 ? -extent : extent) : along);
       const group = new THREE.Group();
       const width = 5+Math.random()*4;
       const depth = 5+Math.random()*4;
@@ -5173,7 +5177,6 @@ function createDistantHorizon(locationIndex){
     }
   }
 }
-
 
 ;
 
@@ -5643,7 +5646,7 @@ function buildCathedralInteriorVisuals(floorRooms){
 
 function buildGothicChasmAtmosphere(ox,oz){
   const group=new THREE.Group(),layout=getGothicChasmLayout(ox,oz),tex=createSurfaceTextures(),stone=new THREE.MeshStandardMaterial({color:0x202b34,map:tex.wall,roughness:0.98,metalness:0.02}),windowMat=new THREE.MeshBasicMaterial({color:0x8ea8bd,transparent:true,opacity:0.42,toneMapped:false});
-  [[-78,layout.centerZ+22,12,28],[-42,layout.centerZ+30,9,22],[46,layout.centerZ+28,11,30],[78,layout.centerZ+20,8,24]].forEach(([x,z,width,height],index)=>{
+  [[ox+57,layout.centerZ+22,12,28],[ox+93,layout.centerZ+30,9,22],[ox+181,layout.centerZ+28,11,30],[ox+213,layout.centerZ+20,8,24]].forEach(([x,z,width,height],index)=>{
     const tower=new THREE.Mesh(new THREE.BoxGeometry(width,height,9),stone);tower.position.set(x,height/2-5,z);tower.castShadow=true;tower.receiveShadow=true;group.add(tower);
     const roof=new THREE.Mesh(new THREE.ConeGeometry(width*0.72,9,4),stone);roof.position.set(x,height+1-5,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;group.add(roof);
     for(let row=0;row<3;row++){const win=new THREE.Mesh(new THREE.PlaneGeometry(1.2,2.8),windowMat);win.position.set(x+(index%2?width/2+0.02:-width/2-0.02),height*0.35+row*4-5,z-3.9);win.rotation.y=index%2?Math.PI/2:-Math.PI/2;group.add(win);}
@@ -5973,7 +5976,7 @@ let cathedralExteriorBounds=null;
 let cathedralExteriorSurfaces=[];
 let cathedralExteriorRamps=[];
 let cathedralFatalFallZones=[];
-const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=0;
+const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=72;
 
 function getCathedralExteriorFloorAt(x,z,currentY){
   if(!cathedralExteriorBounds||x<cathedralExteriorBounds.minX||x>cathedralExteriorBounds.maxX||z<cathedralExteriorBounds.minZ||z>cathedralExteriorBounds.maxZ)return null;
@@ -6911,6 +6914,18 @@ const CANONICAL_DUNGEON_LAYOUT=window.BB_GENERATED_DUNGEON_LAYOUT||null;
 let alternateDungeonLayoutPromise=null;
 window.BB_CANONICAL_DUNGEON_LAYOUT=CANONICAL_DUNGEON_LAYOUT;
 window.BB_ACTIVE_DUNGEON_PRESET=0;
+function translateDungeonLayoutForStage(layout,dx,dz){
+  const cloneGrid=grid=>Array.isArray(grid)?grid.map(row=>row.slice()):grid;
+  return {
+    ...layout,
+    world:{...layout.world,origin_x:layout.world.origin_x+dx,origin_z:layout.world.origin_z+dz},
+    layers:layout.layers?.map(layer=>({...layer,grid:cloneGrid(layer.grid)})),
+    rooms:layout.rooms?.map(floor=>floor.map(room=>({...room,grid:cloneGrid(room.grid)}))),
+    staircases:layout.staircases?.map(stair=>({...stair,x:stair.x+dx,z:stair.z+dz})),
+    lift:layout.lift?{...layout.lift,x:layout.lift.x+dx,z:layout.lift.z+dz}:layout.lift,
+    shortcuts:layout.shortcuts?.map(gate=>({...gate,world_x:gate.world_x+dx,world_z:gate.world_z+dz}))
+  };
+}
 window.restoreCanonicalDungeonPreset=()=>{
   window.BB_GENERATED_DUNGEON_LAYOUT=CANONICAL_DUNGEON_LAYOUT;
   window.BB_ACTIVE_DUNGEON_PRESET=0;
@@ -6968,6 +6983,7 @@ function loadGeneratedDungeonArt(){
     wallColliders.push(...getGeneratedDungeonWallColliders(layout));
     const root=gltf.scene;
     ownWorldAssetResources(root);
+    root.position.x=layout.world.origin_x+135;root.position.z=layout.world.origin_z+54;
     root.rotation.x=Math.PI/2; // Restore game Y-up after Blender's GLTF axis conversion.
     root.traverse(object=>{
       if(object.name&&object.name.indexOf('Locked_Shortcut_Gates')>=0){object.visible=false;return;}
@@ -7028,7 +7044,7 @@ function restoreStageBossCampaignExit(locationIndex){
   stageRouteBranch=saved?.branch||'short';stageRouteExit={floor:arena.floor,room:arena.room};
   const savedSpawn=saved?.spawn,fallback=stageBossSpawnPosition;
   stageBossSpawnPosition={
-    x:Number.isFinite(savedSpawn?.x)?savedSpawn.x:(fallback?.x??room.roomX+ROOM_WORLD_SIZE/2),
+    x:Number.isFinite(savedSpawn?.x)?savedSpawn.x+(getStageCoordinateOffset(locationIndex)&&savedSpawn.x<300?getStageCoordinateOffset(locationIndex):0):(fallback?.x??room.roomX+ROOM_WORLD_SIZE/2),
     z:Number.isFinite(savedSpawn?.z)?savedSpawn.z:(fallback?.z??room.roomZ+ROOM_WORLD_SIZE/2),
     y:Number.isFinite(savedSpawn?.y)?savedSpawn.y:(fallback?.y??room.floorY),room
   };
@@ -7049,7 +7065,14 @@ function loadLocation(idx,options={}){
   currentLocation = idx;
   resetStageRouteTracking(!window.devSandboxActive&&!isDevDungeonPreset);
   currentFloorIndex=0; lastRoomNotice='';
-  stageBounds={minX:-STAGE_WORLD_WIDTH/2,minZ:-STAGE_WORLD_DEPTH/2,maxX:STAGE_WORLD_WIDTH/2,maxZ:STAGE_WORLD_DEPTH/2};
+  const stageOffsetX=getStageCoordinateOffset(idx);
+  stageBounds={minX:-STAGE_WORLD_WIDTH/2+stageOffsetX,minZ:-STAGE_WORLD_DEPTH/2,maxX:STAGE_WORLD_WIDTH/2+stageOffsetX,maxZ:STAGE_WORLD_DEPTH/2};
+  if(stageOffsetX&&bloodStain&&bloodStain.loc===idx&&bloodStain.x<300)bloodStain.x+=stageOffsetX;
+  if(idx===3&&window.BB_GENERATED_DUNGEON_LAYOUT){
+    const layout=window.BB_GENERATED_DUNGEON_LAYOUT,world=layout.world;
+    const dx=world?stageBounds.minX-world.origin_x:0,dz=world?stageBounds.minZ-world.origin_z:0;
+    if(dx||dz)window.BB_GENERATED_DUNGEON_LAYOUT=translateDungeonLayoutForStage(layout,dx,dz);
+  }
   const mood = LOCATION_MOODS[idx] || LOCATION_MOODS[0];
   currentSkyColor = mood.sky;
   currentFogDensity = mood.fog*0.62;

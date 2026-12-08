@@ -30,8 +30,8 @@ function getMountainRouteLayout(ox,oz){
       {minX:spiralX-6.8,maxX:spiralX+6.8,minZ:spiralZ+5.4,maxZ:spiralZ+6.8,minY:-0.5,maxY:1.5,damage:25},
       {minX:spiralX-6.8,maxX:spiralX-5.4,minZ:spiralZ-5.4,maxZ:spiralZ+5.4,minY:-0.5,maxY:1.5,damage:25},
       {minX:spiralX+5.4,maxX:spiralX+6.8,minZ:spiralZ-5.4,maxZ:spiralZ+5.4,minY:-0.5,maxY:1.5,damage:25},
-      {minX:-16,maxX:14,minZ:16,maxZ:25,minY:-8.5,maxY:-6.4,damage:25},
-      {minX:-16,maxX:14,minZ:29,maxZ:38,minY:-8.5,maxY:-6.4,damage:25}
+      {minX:ox+119,maxX:ox+149,minZ:oz+70,maxZ:oz+79,minY:-8.5,maxY:-6.4,damage:25},
+      {minX:ox+119,maxX:ox+149,minZ:oz+83,maxZ:oz+92,minY:-8.5,maxY:-6.4,damage:25}
     ]
   };
 }
@@ -87,30 +87,31 @@ function buildMountainBridge(x,z,floorY,width,length,material,underground=false)
 
 function buildMountainRoute(ox,oz){
   const route=getMountainRouteLayout(ox,oz),floorY=-8;
+  const mx=x=>x+ox+135,mz=z=>z+oz+54;
   mountainFallZones.push(...route.fallZones);
   const rock=new THREE.MeshStandardMaterial({color:0x202a31,roughness:0.98,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.1});
   const wetRock=new THREE.MeshStandardMaterial({color:0x17262b,roughness:0.72,metalness:0.08,emissive:0x061112,emissiveIntensity:0.18});
   const wood=new THREE.MeshStandardMaterial({color:0x49362a,roughness:0.9});
   const cave=new THREE.Group();
-  addMountainFloorPatch(-48,27,64,26,floorY,rock);
-  addMountainFloorPatch(-22,27,26,26,floorY,wetRock);
-  addMountainFloorPatch(24,27,20,26,floorY,rock);
+  addMountainFloorPatch(mx(-48),mz(27),64,26,floorY,rock);
+  addMountainFloorPatch(mx(-22),mz(27),26,26,floorY,wetRock);
+  addMountainFloorPatch(mx(24),mz(27),20,26,floorY,rock);
   addMountainFloorPatch(route.spiralX,route.spiralZ,22,24,floorY,rock);
-  addMountainCliffWall(cave,-70,-4.9,14.2,24,6,0.6,rock);
-  addMountainCliffWall(cave,-33.8,-4.9,14.2,33,6,0.6,rock);
-  addMountainCliffWall(cave,-49,-4.9,39.8,65,6,0.6,rock);
-  addMountainCliffWall(cave,-81,-4.9,27,0.6,6,26,rock);
-  addMountainCliffWall(cave,45,-4.9,27,0.6,6,26,rock);
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(35,0.35,26),rock);roof.position.set(-23.5,-2.4,27);cave.add(roof);
-  const campRoof=new THREE.Mesh(new THREE.BoxGeometry(20,0.35,26),rock);campRoof.position.set(24,-2.4,27);cave.add(campRoof);
+  addMountainCliffWall(cave,mx(-70),-4.9,mz(14.2),24,6,0.6,rock);
+  addMountainCliffWall(cave,mx(-33.8),-4.9,mz(14.2),33,6,0.6,rock);
+  addMountainCliffWall(cave,mx(-49),-4.9,mz(39.8),65,6,0.6,rock);
+  addMountainCliffWall(cave,mx(-81),-4.9,mz(27),0.6,6,26,rock);
+  addMountainCliffWall(cave,mx(45),-4.9,mz(27),0.6,6,26,rock);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(35,0.35,26),rock);roof.position.set(mx(-23.5),-2.4,mz(27));cave.add(roof);
+  const campRoof=new THREE.Mesh(new THREE.BoxGeometry(20,0.35,26),rock);campRoof.position.set(mx(24),-2.4,mz(27));cave.add(campRoof);
   for(let i=0;i<9;i++){
     const spike=new THREE.Mesh(new THREE.ConeGeometry(0.38+(i%3)*0.12,1.8+(i%2)*0.7,7),rock);
-    spike.position.set(-39+(i%5)*6,-3.15,17+Math.floor(i/5)*15);spike.rotation.x=Math.PI;spike.castShadow=true;cave.add(spike);
+    spike.position.set(mx(-39+(i%5)*6),-3.15,mz(17+Math.floor(i/5)*15));spike.rotation.x=Math.PI;spike.castShadow=true;cave.add(spike);
   }
   scene.add(cave);envObjects.push({mesh:cave});
 
   addWalkableStaircase(route.wellX,route.wellZ,0,floorY,21,4.8,'stone');
-  buildMountainBridge(-1,27,floorY,3.7,30,wood,true);
+  buildMountainBridge(mx(-1),mz(27),floorY,3.7,30,wood,true);
   addMountainSpiralStair(route.spiralX,route.spiralZ,floorY,0);
   buildMountainBridge(route.bridgeX,route.bridgeZ,FLOOR_HEIGHT,5.1,31,wood,false);
 
@@ -141,22 +142,23 @@ function buildMountainRoute(ox,oz){
   scene.add(sceneDress);envObjects.push({mesh:sceneDress});
   const cloudMat=new THREE.MeshBasicMaterial({color:0x4f6270,transparent:true,opacity:0.12,depthWrite:false,side:THREE.DoubleSide});
   for(const [cx,cy,cz,sx,sy] of [[-12,18,-42,92,13],[28,23,-68,120,17],[-42,30,-92,150,20],[0,2,-16,70,8],[-24,5,-34,54,7]]){
-    const cloud=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),cloudMat);cloud.position.set(cx,cy,cz);cloud.rotation.z=0.08;scene.add(cloud);envObjects.push({mesh:cloud});
+    const cloud=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),cloudMat);cloud.position.set(mx(cx),cy,mz(cz));cloud.rotation.z=0.08;scene.add(cloud);envObjects.push({mesh:cloud});
   }
 
   const puddle=new THREE.Mesh(new THREE.CircleGeometry(2.8,24),new THREE.MeshStandardMaterial({color:0x1a2a2c,roughness:0.25,metalness:0.2,transparent:true,opacity:0.72}));
-  puddle.rotation.x=-Math.PI/2;puddle.position.set(-33,floorY+0.015,27);cave.add(puddle);
+  puddle.rotation.x=-Math.PI/2;puddle.position.set(mx(-33),floorY+0.015,mz(27));cave.add(puddle);
   const slime=new THREE.Mesh(new THREE.CircleGeometry(1.6,20),new THREE.MeshStandardMaterial({color:0x3b5936,roughness:0.35,transparent:true,opacity:0.62,emissive:0x17220c}));
-  slime.rotation.x=-Math.PI/2;slime.position.set(22,floorY+0.02,31);cave.add(slime);
+  slime.rotation.x=-Math.PI/2;slime.position.set(mx(22),floorY+0.02,mz(31));cave.add(slime);
   const torchMat=new THREE.MeshStandardMaterial({color:0x6f5231,emissive:0x321706,emissiveIntensity:0.45});
   for(const [tx,tz] of [[-40,18],[-19,36],[21,18]]){
-    const torch=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,1.2,7),torchMat);torch.position.set(tx,-5.8,tz);cave.add(torch);
-    const light=new THREE.PointLight(0x8a4624,0.55,9,2);light.position.set(tx,-4.9,tz);cave.add(light);
+    const x=mx(tx),z=mz(tz);
+    const torch=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,1.2,7),torchMat);torch.position.set(x,-5.8,z);cave.add(torch);
+    const light=new THREE.PointLight(0x8a4624,0.55,9,2);light.position.set(x,-4.9,z);cave.add(light);
   }
   const random=seededRandom(0x4d4f554e);
-  addBatSwarm({floorY},-28,27,random);addBatSwarm({floorY},-47,27,random);
-  spawnEnemy('spider',-35,23,floorY);spawnEnemy('spider',-22,31,floorY);
-  spawnEnemy('hunter',20,23,floorY);spawnEnemy('hunter',28,32,floorY);
+  addBatSwarm({floorY},mx(-28),mz(27),random);addBatSwarm({floorY},mx(-47),mz(27),random);
+  spawnEnemy('spider',mx(-35),mz(23),floorY);spawnEnemy('spider',mx(-22),mz(31),floorY);
+  spawnEnemy('hunter',mx(20),mz(23),floorY);spawnEnemy('hunter',mx(28),mz(32),floorY);
   spawnChest(route.lookoutX+6,route.lookoutZ+5,FLOOR_HEIGHT);
   if(!campaignProgress.brokenSecrets['mountain-cave-reward']){
     const secretX=ox+ROOM_WORLD_SIZE*3.7+7,secretZ=oz+ROOM_WORLD_SIZE*0.8-9;
@@ -174,4 +176,3 @@ function buildMountainRoute(ox,oz){
     trailStone.position.set(px,0.08,pz);trailStone.scale.set(1.65,0.16,1.05);trailStone.rotation.y=t*1.4;trailStone.receiveShadow=true;scene.add(trailStone);envObjects.push({mesh:trailStone});
   }
 }
-

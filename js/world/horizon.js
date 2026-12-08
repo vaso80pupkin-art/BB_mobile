@@ -12,12 +12,13 @@ function createDistantHorizon(locationIndex){
     };
   }
   const extent = Math.max(STAGE_WORLD_WIDTH,STAGE_WORLD_DEPTH)/2 + 24;
+  const centerX=(stageBounds.minX+stageBounds.maxX)/2,centerZ=(stageBounds.minZ+stageBounds.maxZ)/2;
 
   for(let side=0;side<4;side++){
     for(let i=0;i<6;i++){
       const along = -extent+4+i*((extent-4)*2/5);
-      const x = side<2 ? along : (side===2 ? -extent : extent);
-      const z = side<2 ? (side===0 ? -extent : extent) : along;
+      const x = centerX+(side<2 ? along : (side===2 ? -extent : extent));
+      const z = centerZ+(side<2 ? (side===0 ? -extent : extent) : along);
       const group = new THREE.Group();
       const width = 5+Math.random()*4;
       const depth = 5+Math.random()*4;
@@ -44,4 +45,3 @@ function createDistantHorizon(locationIndex){
     }
   }
 }
-

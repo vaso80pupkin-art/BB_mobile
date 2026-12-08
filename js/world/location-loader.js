@@ -31,7 +31,7 @@ function restoreStageBossCampaignExit(locationIndex){
   stageRouteBranch=saved?.branch||'short';stageRouteExit={floor:arena.floor,room:arena.room};
   const savedSpawn=saved?.spawn,fallback=stageBossSpawnPosition;
   stageBossSpawnPosition={
-    x:Number.isFinite(savedSpawn?.x)?savedSpawn.x:(fallback?.x??room.roomX+ROOM_WORLD_SIZE/2),
+    x:Number.isFinite(savedSpawn?.x)?savedSpawn.x+(getStageCoordinateOffset(locationIndex)&&savedSpawn.x<300?getStageCoordinateOffset(locationIndex):0):(fallback?.x??room.roomX+ROOM_WORLD_SIZE/2),
     z:Number.isFinite(savedSpawn?.z)?savedSpawn.z:(fallback?.z??room.roomZ+ROOM_WORLD_SIZE/2),
     y:Number.isFinite(savedSpawn?.y)?savedSpawn.y:(fallback?.y??room.floorY),room
   };
@@ -52,7 +52,14 @@ function loadLocation(idx,options={}){
   currentLocation = idx;
   resetStageRouteTracking(!window.devSandboxActive&&!isDevDungeonPreset);
   currentFloorIndex=0; lastRoomNotice='';
-  stageBounds={minX:-STAGE_WORLD_WIDTH/2,minZ:-STAGE_WORLD_DEPTH/2,maxX:STAGE_WORLD_WIDTH/2,maxZ:STAGE_WORLD_DEPTH/2};
+  const stageOffsetX=getStageCoordinateOffset(idx);
+  stageBounds={minX:-STAGE_WORLD_WIDTH/2+stageOffsetX,minZ:-STAGE_WORLD_DEPTH/2,maxX:STAGE_WORLD_WIDTH/2+stageOffsetX,maxZ:STAGE_WORLD_DEPTH/2};
+  if(stageOffsetX&&bloodStain&&bloodStain.loc===idx&&bloodStain.x<300)bloodStain.x+=stageOffsetX;
+  if(idx===3&&window.BB_GENERATED_DUNGEON_LAYOUT){
+    const layout=window.BB_GENERATED_DUNGEON_LAYOUT,world=layout.world;
+    const dx=world?stageBounds.minX-world.origin_x:0,dz=world?stageBounds.minZ-world.origin_z:0;
+    if(dx||dz)window.BB_GENERATED_DUNGEON_LAYOUT=translateDungeonLayoutForStage(layout,dx,dz);
+  }
   const mood = LOCATION_MOODS[idx] || LOCATION_MOODS[0];
   currentSkyColor = mood.sky;
   currentFogDensity = mood.fog*0.62;
