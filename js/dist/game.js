@@ -3996,12 +3996,16 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
   const floorY=FLOOR_LEVELS[floorIndex],rooms=[],openEdges=getStageRoomEdges(locationIndex,floorIndex);
   const generatedLayout=locationIndex===3?window.BB_GENERATED_DUNGEON_LAYOUT:null;
   const alternateLayout=locationIndex===3&&window.BB_ACTIVE_DUNGEON_PRESET===2?generatedLayout:null;
-  const bridgeCells=new Set((alternateLayout?.bridge_cells||[]).map(([x,z])=>`${x}:${z}`));
+  const bridgeCells=new Set((generatedLayout?.bridge_cells||[]).map(([x,z])=>`${x}:${z}`));
   for(let row=0;row<ROOM_ROWS;row++) for(let col=0;col<ROOM_COLS;col++){
     const roomIndex=row*ROOM_COLS+col;
     const seed=(locationIndex+1)*7919+(floorIndex+1)*104729+(roomIndex+1)*31337;
     const authored=generatedLayout&&generatedLayout.rooms?.[floorIndex]?.[roomIndex]?.grid;
-    const globalGrid=alternateLayout?.layers?.[floorIndex]?.grid;
+    // Both the canonical route and preset 2 must use the global mask here.  The
+    // canonical rooms also have authored local grids, but using only those grids
+    // makes blocked() return false outside each room and removes all inter-room
+    // walls/colliders, effectively merging the whole floor into one corridor.
+    const globalGrid=generatedLayout?.layers?.[floorIndex]?.grid;
     const grid=globalGrid
       ?Array.from({length:mazeSize},(_,localZ)=>globalGrid[row*mazeSize+localZ].slice(col*mazeSize,(col+1)*mazeSize))
       :authored?authored.map(line=>line.slice()):generateMaze(mazeSize,seed);
