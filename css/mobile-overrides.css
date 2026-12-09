@@ -14,59 +14,64 @@
   .settings-panel.dev-editor-expanded{height:auto}
   #devMapEditorFrame{height:60dvh;min-height:240px}
   #dreamUI{padding:8px}
-  .lantern-header,.dream-title{font-size:14px;letter-spacing:2px;margin-bottom:10px;line-height:1.35}
-  .dream-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:10px}
-  .stat-row{min-width:0;gap:6px;font-size:11px;padding:5px 8px;letter-spacing:0}
+  .lantern-header,.dream-title{font-size:9.33px;letter-spacing:1.33px;margin-bottom:6.67px;line-height:1.35}
+  .dream-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:3.33px;margin-bottom:6.67px}
+  .stat-row{min-width:0;gap:4px;font-size:7.33px;padding:3.33px 5.33px;letter-spacing:0}
   .stat-row .label,.stat-row .value{min-width:0;overflow-wrap:anywhere}
   .stat-row .value{text-align:right}
-  .dream-actions{gap:6px}
-  .dream-action{min-height:34px;max-width:100%;padding:6px 10px;font-size:10px;letter-spacing:1px;line-height:1.25;touch-action:manipulation;overflow-wrap:anywhere}
-  .tp-btn{min-width:0;width:min(100%,320px);padding:8px 12px}
-  .storage-item-row{gap:3px;padding:7px 9px;margin-bottom:9px}
-  .storage-item-name{font-size:12px;letter-spacing:1px}
-  .storage-item-note{font-size:10px;letter-spacing:.4px;line-height:1.35}
-  .weapon-name{font-size:16px;letter-spacing:1.5px;margin-bottom:8px}
-  .weapon-bar{height:14px;margin:6px 0}
-  .gem-slot{width:34px;height:34px;margin:3px}
-  .gem-slot .gem-icon{font-size:17px}
-  .pause-content{min-height:140px}
-  .pause-tabs,.settings-tabs{gap:4px;margin-bottom:10px}
-  .pause-tab,.settings-tab{min-width:0;min-height:30px;padding:5px 8px;font-size:9px;letter-spacing:.6px;line-height:1.3}
-  .settings-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .settings-panel #btnCloseSettings{top:8px;right:8px;min-height:30px;padding:5px 8px;font-size:9px}
-  .settings-panel>.lantern-header{min-height:30px;padding-right:84px;text-align:left;display:flex;align-items:center;margin-bottom:8px}
-  .settings-row{padding:8px 10px;margin-bottom:6px;font-size:11px;letter-spacing:.5px}
-  .settings-row .sr-label{gap:6px;margin-bottom:5px}
-  .settings-row .sr-label b{font-size:11px;line-height:1.35}
+  .dream-actions{gap:4px}
+  .dream-action{min-height:22.67px;max-width:100%;padding:4px 6.67px;font-size:6.67px;letter-spacing:.67px;line-height:1.25;touch-action:manipulation;overflow-wrap:anywhere}
+  .tp-btn{min-width:0;width:min(100%,213.33px);padding:5.33px 8px}
+  .storage-item-row{gap:2px;padding:4.67px 6px;margin-bottom:6px}
+  .storage-item-name{font-size:8px;letter-spacing:.67px}
+  .storage-item-note{font-size:6.67px;letter-spacing:.27px;line-height:1.35}
+  .weapon-name{font-size:10.67px;letter-spacing:1px;margin-bottom:5.33px}
+  .weapon-bar{height:9.33px;margin:4px 0}
+  .gem-slot{width:22.67px;height:22.67px;margin:2px}
+  .gem-slot .gem-icon{font-size:11.33px}
+  .pause-content{min-height:93.33px}
+  .pause-tabs,.settings-tabs{gap:2.67px;margin-bottom:6.67px}
+  .pause-tab,.settings-tab{min-width:0;min-height:20px;padding:3.33px 5.33px;font-size:6px;letter-spacing:.4px;line-height:1.3}
+  .settings-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:66.667%;margin-left:auto;margin-right:auto}
+  .settings-panel #btnCloseSettings{top:5.33px;right:5.33px;min-height:20px;padding:3.33px 5.33px;font-size:6px}
+  .settings-panel>.lantern-header{min-height:20px;padding-right:56px;text-align:left;display:flex;align-items:center;margin-bottom:5.33px}
+  .settings-row{padding:5.33px 6.67px;margin-bottom:4px;font-size:7.33px;letter-spacing:.33px}
+  .settings-row .sr-label{gap:4px;margin-bottom:3.33px}
+  .settings-row .sr-label b{font-size:7.33px;line-height:1.35}
   .settings-row input[type=range]{touch-action:pan-x}
-  .track-picker{gap:4px;margin-top:4px}
-  .track-btn{min-width:65px;min-height:30px;padding:5px 6px;font-size:9px;letter-spacing:.5px}
-  .graphics-quality-toggle{gap:4px}
-  .graphics-quality-btn{min-height:34px;padding:5px 3px;font-size:9px;letter-spacing:0}
-  .bestiary-entry{padding:7px 9px;margin-bottom:6px}
-  .bestiary-entry h4{font-size:12px;letter-spacing:1px}
-  .bestiary-entry p{font-size:11px;line-height:1.4}
+  .track-picker{gap:2.67px;margin-top:2.67px;width:66.667%;margin-left:auto;margin-right:auto}
+  .track-btn{min-width:43.33px;min-height:20px;padding:3.33px 4px;font-size:6px;letter-spacing:.33px}
+  .graphics-quality-toggle{gap:2.67px;width:66.667%;margin-left:auto;margin-right:auto}
+  .graphics-quality-btn{min-height:22.67px;padding:3.33px 2px;font-size:6px;letter-spacing:0}
+  .graphics-quality-note{margin-top:4.67px;font-size:6.67px;line-height:1.45}
+  .bestiary-entry{padding:4.67px 6px;margin-bottom:4px}
+  .bestiary-entry h4{font-size:8px;letter-spacing:.67px}
+  .bestiary-entry p{font-size:7.33px;line-height:1.4}
   .bestiary-entry.with-art{grid-template-columns:44px minmax(0,1fr);gap:8px}
   .bestiary-entry.with-art img{width:44px;height:58px}
-  .ach-entry{padding:6px 9px;gap:8px}
-  .ach-entry .ach-icon{font-size:20px}
-  .ach-entry h4{font-size:11px}
-  .ach-entry p{font-size:10px;line-height:1.4}
-  .about-text{font-size:11px;line-height:1.5;padding:5px 2px}
-  .about-text h3{font-size:13px;letter-spacing:1px}
-  .about-showcase{max-height:25dvh;margin-top:8px}
-  .build-stages{margin:6px 0 10px;padding-left:18px;font-size:11px;line-height:1.45}
-  .build-stages li{padding:2px 0 4px}
-  .settings-help{font-size:10px;line-height:1.4}
-  .dev-constructor-btn{min-height:34px;padding:6px 8px;font-size:9px}
+  .ach-entry{padding:4px 6px;gap:5.33px}
+  .ach-entry .ach-icon{font-size:13.33px}
+  .ach-entry h4{font-size:7.33px}
+  .ach-entry p{font-size:6.67px;line-height:1.4}
+  .about-text{font-size:7.33px;line-height:1.5;padding:3.33px 1.33px}
+  .about-text h3{font-size:8.67px;letter-spacing:.67px}
+  .about-showcase{max-height:25dvh;margin-top:5.33px}
+  .build-stages{margin:4px 0 6.67px;padding-left:12px;font-size:7.33px;line-height:1.45}
+  .build-stages li{padding:1.33px 0 2.67px}
+  .settings-help{font-size:6.67px;line-height:1.4}
+  .settings-tip-copy{font-size:7.33px;line-height:1.5;margin-top:2.67px}
+  .tutorial-repeat-btn{margin:6px auto 0;padding:4.67px 8px;font-size:6.67px;letter-spacing:.67px}
+  .coordinate-debug-toggle{width:66.667%;margin-left:auto;margin-right:auto;padding:6px 6.67px;gap:6.67px}
+  .coordinate-debug-toggle .coordinate-debug-toggle-state{font-size:6.67px}
+  .dev-constructor-btn{display:block;width:66.667%;min-height:22.67px;margin-left:auto;margin-right:auto;padding:4px 5.33px;font-size:6px}
   .dev-auth-card{width:min(340px,calc(100vw - 32px));max-height:82dvh;overflow-y:auto;padding:14px;touch-action:pan-y}
-  .dev-auth-card h2{font-size:13px;margin-bottom:8px}
+  .dev-auth-card h2{font-size:8.67px;margin-bottom:5.33px}
   .dev-map-panel{padding:12px}
   .stage-plan-card{width:min(720px,calc(100vw - 32px));max-height:82dvh;overflow-y:auto;padding:12px;touch-action:pan-y}
-  .stage-plan-heading h2{font-size:18px}
-  .stage-plan-heading p{font-size:10px}
+  .stage-plan-heading h2{font-size:12px}
+  .stage-plan-heading p{font-size:6.67px}
   #stagePlanCanvas{max-height:55dvh}
-  .stage-plan-legend{gap:8px;font-size:9px;padding-top:7px}
+  .stage-plan-legend{gap:5.33px;font-size:6px;padding-top:4.67px}
   .menu-logo-wrap{top:4vh}
   .menu-title{font-size:clamp(28px,4.4vw,44px)}
   .menu-subtitle{font-size:11px;letter-spacing:5px}

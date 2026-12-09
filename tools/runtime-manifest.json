@@ -1,5 +1,5 @@
 {
-  "version": "minimap-20261209-1",
+  "version": "menu-compact-20261209-2",
   "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет.",
   "scripts": [
     "js/core/asset-paths.js",

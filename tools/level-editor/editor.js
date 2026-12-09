@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="minimap-20261209-1";
+const BUILD_VERSION="menu-compact-20261209-2";
 
 /* --- tools/level-editor/js/data-model.js --- */
 const NS='http://www.w3.org/2000/svg';

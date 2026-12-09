@@ -1,5 +1,5 @@
 {
-  "version": "minimap-20261209-1",
+  "version": "menu-compact-20261209-2",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
     "js/core/asset-paths.js": "e7bdfe158163075d95d8e8cfee77799cb55c4def9d38570e2dd6f181d917a1b9",
@@ -89,7 +89,7 @@
     "css/theme.css": "751ad49c8c05413f51ce4afe85073697eb6dace75ea6fc9303969cf5983b78c1",
     "css/interface-extras.css": "bd54d7da51367e41dca4426208781c3d9caee9f83608b7391d6e1160ee2de2fc",
     "css/dev-tools.css": "348b99ea9bd75d5b3f85dbf07cca53b8dd0275011980cb0fbdb29d8beaa04237",
-    "css/mobile-overrides.css": "b196d64613bb8c1cd859f7a705c110b92a639ba1c41a899a2585536f9c941798",
+    "css/mobile-overrides.css": "ef656974369dc1cf3eb320934cc4528f6c270f2ebcd45047bf97d6d79b6b4f5f",
     "css/tutorial.css": "6159bd6cacde26390f116f9736ba5f702963f7f78238b397563c387097d5734c",
     "css/components.css": "3e532bde66779ccb89deca1c9f957353d1b898b9ab7c83b1c0e52be7b545a72b",
     "css/coordinate-debug.css": "bc2e5f04a8ea3ddbe2e5cdffa26d5575f11cf51b27c7f5cc324c333ccee1e0e3",
@@ -108,8 +108,8 @@
     "tools/level-editor/js/bootstrap.js": "8f54c40583b442ccb608bde2092f3b45f355d187d817672fc3abe4cd15ad033e"
   },
   "output_sha256": {
-    "js/dist/game.js": "f7e3a2777345e9a338b37d4ad0ba3ce59ec2f9fdb0e7489acf30c912ae0ace46",
-    "css/dist/game.css": "074f3eca255821c3fbfc62e48af66712947945e6551c439a9af6e53872b80aaa",
-    "tools/level-editor/editor.js": "ad6f9137685b3c1f6f2e379708e9302844a7df4b8a2e370f32367e2b48446b4f"
+    "js/dist/game.js": "43692f332da01712bfdc812987c9c7e89ee762f1b4a85e34cc1b502ca0e06747",
+    "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
+    "tools/level-editor/editor.js": "a8c9443a7e591bede29b147bbf25b3bbc2effd62f088d498ed3cc870c870ad73"
   }
 }
