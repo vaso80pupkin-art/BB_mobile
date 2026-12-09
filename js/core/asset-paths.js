@@ -1,4 +1,4 @@
-/* Единый каталог активных ресурсов. BUILD_VERSION задаётся tools/build.py.
+/* Единый каталог активных ресурсов. ASSET_VERSION задаётся tools/build.py.
    URL вычисляются от index.html: размещение модулей не меняет пути ассетов. */
 const GameAssets = Object.freeze({
   models: Object.freeze({
@@ -30,6 +30,6 @@ const GameAssets = Object.freeze({
 
 function assetUrl(path){
   const url=new URL(path,document.baseURI);
-  url.searchParams.set('v',BUILD_VERSION);
+  url.searchParams.set('v',ASSET_VERSION);
   return url.href;
 }

@@ -19,6 +19,7 @@ MANIFEST = ROOT / 'tools/runtime-manifest.json'
 def build() -> None:
     config=json.loads(MANIFEST.read_text(encoding='utf-8'))
     version=config['version']
+    asset_version=config.get('asset_version',version)
     records={}
     for kind,extension,output in (
         ('scripts','js',config['outputs']['script']),
@@ -27,7 +28,7 @@ def build() -> None:
     ):
         chunks=['/* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */\n']
         if extension=='js':
-            chunks.append('const BUILD_VERSION='+json.dumps(version)+';\n')
+            chunks.append('const ASSET_VERSION='+json.dumps(asset_version)+';\n')
         seen=set()
         for source in config[kind]:
             if source in seen:
@@ -47,13 +48,14 @@ def build() -> None:
             def versioned_css_url(match):
                 quote,path=match.group(1),match.group(2)
                 path='../'+path
-                path+=('&' if '?' in path else '?')+'v='+version
+                path+=('&' if '?' in path else '?')+'v='+asset_version
                 return 'url('+quote+path+quote+')'
             result=re.sub(r'''url\([ \t]*(["']?)(\.\./[^)"']+)\1\)''',versioned_css_url,result)
         target.write_text(result,encoding='utf-8')
         print(f'Собрано: {output} ({len(seen)} модулей, {len(result.encode())} байт)')
     report={
         'version':version,
+        'asset_version':asset_version,
         'method':'Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.',
         'source_sha256':records,
         'output_sha256':{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in config['outputs'].values()},

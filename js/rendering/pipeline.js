@@ -92,14 +92,14 @@ function getGraphicsProfile(){
   const mobile=isMobileGraphicsDevice(),low=graphicsQuality==='low',ultra=graphicsQuality==='ultra';
   return {
     mobile,low,ultra,
-    pixelRatioLimit:low?(mobile?0.65:0.85):ultra?(mobile?1.45:2.0):(mobile?0.9:1.25),
-    shadowMapSize:low?512:ultra?2048:(mobile?768:1024),
+    pixelRatioLimit:low?(mobile?0.65:0.85):ultra?(mobile?1.2:2.0):(mobile?0.8:1.25),
+    shadowMapSize:low?512:ultra?(mobile?1024:2048):(mobile?512:1024),
     pointShadowMapSize:mobile?512:768,
-    anisotropy:ultra?(mobile?8:16):4,
+    anisotropy:ultra?(mobile?4:16):4,
     shadowsEnabled:!low,
     dustMoteLimit:low?12:(mobile?32:80),
-    useSSAO:ultra,
-    useBloom:!low,
+    useSSAO:ultra&&!mobile,
+    useBloom:!low&&(!mobile||ultra),
     ssaoKernelRadius:mobile?8:11,
     bloomStrength:ultra?(mobile?0.34:0.52):(mobile?0.14:0.24)
   };
@@ -350,4 +350,3 @@ function renderGameFrame(){
   }
   renderer.render(scene,camera);
 }
-

@@ -1,4 +1,5 @@
 let _rafStarted = false;
+let _pausedRenderAt=0;
 const _gameplayCameraLookTarget=new THREE.Vector3();
 const _gameplayDesiredCamera=new THREE.Vector3();
 const _gameplaySafeCamera=new THREE.Vector3();
@@ -8,8 +9,16 @@ function animate(){ if(_rafStarted) return; _rafStarted = true; loop(); }
 function loop(){
   requestAnimationFrame(loop);
   const rawTime = Date.now()*0.001;
-  if(!renderer || !scene || !camera) return;
+  if(!renderer || !scene || !camera || document.visibilityState==='hidden') return;
   updateGraphicsAutoQuality();
+  if(gameMode===GameMode.PAUSED){
+    const now=performance.now();
+    if(now-_pausedRenderAt>=100){
+      _pausedRenderAt=now;
+      updateAltarFire(rawTime);updateLockOnButton();renderGameFrame();
+    }
+    return;
+  }
   updateAltarFire(rawTime);
   if(gameMode!==GameMode.PLAYING) updateLockOnButton();
 
@@ -25,10 +34,6 @@ function loop(){
     player.walkTime += 0.016*0.9; poseHunterModel('idle',rawTime); if(hunterMixer) hunterMixer.update(0.016);
     updateHunterRig(0.016,0);
     updateRain(dtGlobal());
-    renderGameFrame();
-    return;
-  }
-  if(gameMode === GameMode.PAUSED){
     renderGameFrame();
     return;
   }

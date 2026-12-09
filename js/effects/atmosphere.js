@@ -8,7 +8,7 @@ function createRain(){
   }
   const rainGeo = new THREE.BufferGeometry();
   const profile=getGraphicsProfile();
-  const rainCount = profile.low?(profile.mobile?140:300):(profile.mobile?420:1000);
+  const rainCount = profile.low?(profile.mobile?100:300):(profile.mobile?300:1000);
   const positions = new Float32Array(rainCount * 6);
   rainDrops = [];
   for(let i=0;i<rainCount;i++){
@@ -43,4 +43,3 @@ function spawnDustMotes(count=80){
     dustMotes.push({mesh:m, vy:0.05+Math.random()*0.1, vx:(Math.random()-0.5)*0.08, vz:(Math.random()-0.5)*0.08, phase:Math.random()*Math.PI*2});
   }
 }
-

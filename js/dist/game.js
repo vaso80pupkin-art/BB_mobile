@@ -1,8 +1,8 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const BUILD_VERSION="menu-compact-20261209-2";
+const ASSET_VERSION="menu-compact-20261209-2";
 
 /* --- js/core/asset-paths.js --- */
-/* Единый каталог активных ресурсов. BUILD_VERSION задаётся tools/build.py.
+/* Единый каталог активных ресурсов. ASSET_VERSION задаётся tools/build.py.
    URL вычисляются от index.html: размещение модулей не меняет пути ассетов. */
 const GameAssets = Object.freeze({
   models: Object.freeze({
@@ -34,7 +34,7 @@ const GameAssets = Object.freeze({
 
 function assetUrl(path){
   const url=new URL(path,document.baseURI);
-  url.searchParams.set('v',BUILD_VERSION);
+  url.searchParams.set('v',ASSET_VERSION);
   return url.href;
 }
 
@@ -1317,14 +1317,14 @@ function getGraphicsProfile(){
   const mobile=isMobileGraphicsDevice(),low=graphicsQuality==='low',ultra=graphicsQuality==='ultra';
   return {
     mobile,low,ultra,
-    pixelRatioLimit:low?(mobile?0.65:0.85):ultra?(mobile?1.45:2.0):(mobile?0.9:1.25),
-    shadowMapSize:low?512:ultra?2048:(mobile?768:1024),
+    pixelRatioLimit:low?(mobile?0.65:0.85):ultra?(mobile?1.2:2.0):(mobile?0.8:1.25),
+    shadowMapSize:low?512:ultra?(mobile?1024:2048):(mobile?512:1024),
     pointShadowMapSize:mobile?512:768,
-    anisotropy:ultra?(mobile?8:16):4,
+    anisotropy:ultra?(mobile?4:16):4,
     shadowsEnabled:!low,
     dustMoteLimit:low?12:(mobile?32:80),
-    useSSAO:ultra,
-    useBloom:!low,
+    useSSAO:ultra&&!mobile,
+    useBloom:!low&&(!mobile||ultra),
     ssaoKernelRadius:mobile?8:11,
     bloomStrength:ultra?(mobile?0.34:0.52):(mobile?0.14:0.24)
   };
@@ -1576,7 +1576,6 @@ function renderGameFrame(){
   renderer.render(scene,camera);
 }
 
-
 ;
 
 /* --- js/rendering/moon.js --- */
@@ -1634,7 +1633,7 @@ function createRain(){
   }
   const rainGeo = new THREE.BufferGeometry();
   const profile=getGraphicsProfile();
-  const rainCount = profile.low?(profile.mobile?140:300):(profile.mobile?420:1000);
+  const rainCount = profile.low?(profile.mobile?100:300):(profile.mobile?300:1000);
   const positions = new Float32Array(rainCount * 6);
   rainDrops = [];
   for(let i=0;i<rainCount;i++){
@@ -1669,7 +1668,6 @@ function spawnDustMotes(count=80){
     dustMotes.push({mesh:m, vy:0.05+Math.random()*0.1, vx:(Math.random()-0.5)*0.08, vz:(Math.random()-0.5)*0.08, phase:Math.random()*Math.PI*2});
   }
 }
-
 
 ;
 
@@ -8933,8 +8931,8 @@ function updateGraphicsQualityControls(){
     :graphicsMode==='low'
       ?'Самый лёгкий режим: меньше дождя, ниже разрешение, без теней и экранных эффектов.'
       :graphicsMode==='ultra'
-        ?'Максимальные эффекты, мягкое свечение и тени; на слабых телефонах может работать медленнее.'
-        :'Средний режим: мягкий Bloom без SSAO; «Ультра» добавляет затемнение углов и более сильное свечение.';
+        ?'Максимальные эффекты на компьютерах; на телефонах остаётся Bloom без SSAO и используются облегчённые тени.'
+        :'Средний режим: Bloom сохранён на компьютерах; на телефонах отключён ради производительности. «Ультра» возвращает свечение.';
 }
 
 ;
@@ -11301,6 +11299,7 @@ function updateRain(dt){
 
 /* --- js/gameplay/loop.js --- */
 let _rafStarted = false;
+let _pausedRenderAt=0;
 const _gameplayCameraLookTarget=new THREE.Vector3();
 const _gameplayDesiredCamera=new THREE.Vector3();
 const _gameplaySafeCamera=new THREE.Vector3();
@@ -11310,8 +11309,16 @@ function animate(){ if(_rafStarted) return; _rafStarted = true; loop(); }
 function loop(){
   requestAnimationFrame(loop);
   const rawTime = Date.now()*0.001;
-  if(!renderer || !scene || !camera) return;
+  if(!renderer || !scene || !camera || document.visibilityState==='hidden') return;
   updateGraphicsAutoQuality();
+  if(gameMode===GameMode.PAUSED){
+    const now=performance.now();
+    if(now-_pausedRenderAt>=100){
+      _pausedRenderAt=now;
+      updateAltarFire(rawTime);updateLockOnButton();renderGameFrame();
+    }
+    return;
+  }
   updateAltarFire(rawTime);
   if(gameMode!==GameMode.PLAYING) updateLockOnButton();
 
@@ -11327,10 +11334,6 @@ function loop(){
     player.walkTime += 0.016*0.9; poseHunterModel('idle',rawTime); if(hunterMixer) hunterMixer.update(0.016);
     updateHunterRig(0.016,0);
     updateRain(dtGlobal());
-    renderGameFrame();
-    return;
-  }
-  if(gameMode === GameMode.PAUSED){
     renderGameFrame();
     return;
   }

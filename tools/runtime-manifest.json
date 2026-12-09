@@ -1,6 +1,7 @@
 {
-  "version": "menu-compact-20261209-2",
-  "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет.",
+  "version": "mobile-performance-20261209-2",
+  "asset_version": "menu-compact-20261209-2",
+  "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет. Меняйте asset_version только при изменении файлов ассетов, чтобы обновления кода не сбрасывали их кэш.",
   "scripts": [
     "js/core/asset-paths.js",
     "js/data/dungeon-layout.js",
