@@ -108,7 +108,7 @@ function loadLocation(idx,options={}){
   const cathedralExitX=ox+4*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
   const cathedralExitZ=oz+STAGE_WORLD_DEPTH/2;
   const cathedralEntryPosition=idx===1?{x:stageBounds.maxX+CATHEDRAL_EXTERIOR_ENTRY_OFFSET_X,z:CATHEDRAL_EXTERIOR_ENTRY_Z,rotationY:CATHEDRAL_EXTERIOR_ENTRY_ROTATION_Y}:null;
-  const cathedralExitVoid=idx===1?{x0:stageBounds.maxX-1,x1:stageBounds.maxX+floorMargin,z0:cathedralEntryPosition.z-11,z1:cathedralEntryPosition.z+11}:null;
+  const cathedralExitVoid=idx===1?{x0:stageBounds.maxX-1,x1:stageBounds.maxX+floorMargin,z0:cathedralEntryPosition.z-CATHEDRAL_EXTERIOR_ENTRY_PASSAGE_HALF_WIDTH,z1:cathedralEntryPosition.z+CATHEDRAL_EXTERIOR_ENTRY_PASSAGE_HALF_WIDTH}:null;
   const exteriorVoids=cathedralExitVoid?[cathedralExitVoid]:[];
   const lowerFloorOpenings=idx===2?[mountainRoute.wellOpening,mountainRoute.spiralOpening,gothicLayout.void]:exteriorVoids;
   mountainFloorVoids=idx===2?lowerFloorOpenings:[];

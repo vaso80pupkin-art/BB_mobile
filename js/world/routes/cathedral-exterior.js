@@ -7,6 +7,7 @@ const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=72;
 const CATHEDRAL_EXTERIOR_ENTRY_ROTATION_Y=Math.PI/2;
 const CATHEDRAL_EXTERIOR_ENTRY_OFFSET_X=4.9437577855615;
 const CATHEDRAL_EXTERIOR_ENTRY_Z=-1.550272472479442;
+const CATHEDRAL_EXTERIOR_ENTRY_PASSAGE_HALF_WIDTH=11;
 
 function getCathedralExteriorFloorAt(x,z,currentY){
   if(!cathedralExteriorBounds||x<cathedralExteriorBounds.minX||x>cathedralExteriorBounds.maxX||z<cathedralExteriorBounds.minZ||z>cathedralExteriorBounds.maxZ)return null;
@@ -85,6 +86,21 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
     addBox(x,y,z,w,h,d,material,true,interiorFacadeRoot);
     wallColliders.push({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2,cx:x,cy:y,cz:z,w,h,d,floorY:y-h/2});
   };
+  const addSecondFloorPerimeterFence=()=>{
+    const fenceHeight=2.65,fenceThickness=0.82,minX=stageBounds.minX,maxX=stageBounds.maxX,minZ=stageBounds.minZ,maxZ=stageBounds.maxZ;
+    const addSegment=(x1,z1,x2,z2)=>{
+      const alongX=Math.abs(x2-x1)>=Math.abs(z2-z1),w=alongX?Math.abs(x2-x1):fenceThickness,d=alongX?fenceThickness:Math.abs(z2-z1);
+      if(w<0.01||d<0.01)return;
+      const x=(x1+x2)/2,z=(z1+z2)/2,y=topY+fenceHeight/2;
+      addBox(x,y,z,w,fenceHeight,d,stoneMaterial,true,interiorFacadeRoot);
+      wallColliders.push({minX:x-w/2,maxX:x+w/2,minY:topY,maxY:topY+fenceHeight,minZ:z-d/2,maxZ:z+d/2,cx:x,cy:y,cz:z,w,h:fenceHeight,d,floorY:topY,cathedralPerimeterFence:true});
+    };
+    const gapStart=Math.max(minZ,entry.z-CATHEDRAL_EXTERIOR_ENTRY_PASSAGE_HALF_WIDTH);
+    const gapEnd=Math.min(maxZ,entry.z+CATHEDRAL_EXTERIOR_ENTRY_PASSAGE_HALF_WIDTH);
+    addSegment(minX,minZ,minX,gapStart);addSegment(minX,gapEnd,minX,maxZ);
+    addSegment(maxX,minZ,maxX,gapStart);addSegment(maxX,gapEnd,maxX,maxZ);
+    addSegment(minX,minZ,maxX,minZ);addSegment(minX,maxZ,maxX,maxZ);
+  };
   const addSurface=(minX,maxX,minZ,maxZ,y,thickness=0.9)=>{
     const width=maxX-minX,depth=maxZ-minZ;
     addBox((minX+maxX)/2,y-thickness/2,(minZ+maxZ)/2,width,thickness,depth,floorMaterial);
@@ -142,6 +158,8 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
     addInteriorWall(x,topY+9.25,facadeZ,0.78,0.42,1.05,darkStoneMaterial);
   }
   addInteriorWall(exitX,topY+10.18,facadeZ,6.5,0.46,1.08,stoneMaterial);
+  // Ограждаем второй этаж, оставляя одинаковые проёмы на восточной и западной сторонах.
+  addSecondFloorPerimeterFence();
   // Короткий настил подходит к восточной кромке здания, а затем продолжается наружу.
   addSurface(platform.minX,platform.maxX,entryRunwayStartZ,platform.minZ+0.65,topY,0.9);
   // Выдвинутая площадка и лестничный марш перемещены вместе к уже сдвинутому нижнему маршруту.
