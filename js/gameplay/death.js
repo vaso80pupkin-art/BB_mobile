@@ -46,7 +46,7 @@ function die(options={}){
       hunter.rotation.x=0;hunter.rotation.y=Math.PI;
       currentFloorIndex=Number.isInteger(checkpoint.floor)?checkpoint.floor:0;
       cameraAngle=0;
-      if(camera){camera.position.set(checkpoint.x,checkpoint.y+cameraHeight,checkpoint.z+cameraDistance);camera.lookAt(checkpoint.x,checkpoint.y+Math.max(1.5,hunterVisualHeight*0.55),checkpoint.z);}
+      if(camera){camera.position.set(checkpoint.x,checkpoint.y+cameraHeight,checkpoint.z+getCameraDistance());camera.lookAt(checkpoint.x,checkpoint.y+Math.max(1.5,hunterVisualHeight*0.55),checkpoint.z);}
       player.isAttacking=false;player.isDodging=false;player.isCharging=false;player.invincible=false;player.currentAttack=null;
       player.attackBuffer=false;player.dodgeBuffer=false;player.lockedTarget=null;
       if(typeof moveData.cancel==='function')moveData.cancel();else{moveData.active=false;moveData.x=0;moveData.y=0;}

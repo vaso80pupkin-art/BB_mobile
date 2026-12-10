@@ -70,8 +70,9 @@ function loop(){
     if(hunterMixer) hunterMixer.update(dt);
     const angle = rawTime*0.15;
     cameraAngle = angle;
-    const camX = hunter.position.x + Math.sin(angle)*8;
-    const camZ = hunter.position.z + Math.cos(angle)*8;
+    const dreamCameraDistance = getCameraDistance(8);
+    const camX = hunter.position.x + Math.sin(angle)*dreamCameraDistance;
+    const camZ = hunter.position.z + Math.cos(angle)*dreamCameraDistance;
     camera.position.x = lerp(camera.position.x,camX,0.05);
     camera.position.z = lerp(camera.position.z,camZ,0.05);
     camera.position.y = lerp(camera.position.y,hunter.position.y+Math.max(4.5,hunterVisualHeight*0.9),0.05);
@@ -344,7 +345,7 @@ function loop(){
   const shakeY = (Math.random()-0.5)*player.screenShake;
   player.screenShake *= 0.88;
   if(player.screenShake < 0.005) player.screenShake = 0;
-  const camDistance=Math.max(CAMERA_MIN_DISTANCE,cameraDistance);
+  const camDistance=getCameraDistance();
   const lookTarget=_gameplayCameraLookTarget.set(hunter.position.x,hunter.position.y+Math.max(2.4,hunterVisualHeight*0.55),hunter.position.z);
   const desiredCamera=_gameplayDesiredCamera.set(
     hunter.position.x+Math.sin(cameraAngle)*camDistance+shakeX,

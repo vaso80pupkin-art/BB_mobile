@@ -57,6 +57,7 @@ let musicVolume = 0.35;
 let camSensitivity = 1.0;
 let verticalCamSensitivity = 1.0;
 let horizontalCamSensitivity = 1.0;
+let cameraDistanceOffset = 0;
 let invertY = true;
 let autoLockOnEnabled = true;
 let autoLockOnSuspended = false;
@@ -279,6 +280,11 @@ function canEnterLocation(index){
 let cameraAngle = 0, cameraDistance = 10, cameraHeight = 6;
 const CAMERA_MIN_DISTANCE = 4.5;
 const CAMERA_COLLISION_PADDING = 0.4;
+const CAMERA_DISTANCE_OFFSET_MAX = 100;
+function getCameraDistance(baseDistance=cameraDistance){
+  const offset=Math.max(0,Math.min(CAMERA_DISTANCE_OFFSET_MAX,Number(cameraDistanceOffset)||0))/100;
+  return Math.max(CAMERA_MIN_DISTANCE,baseDistance*(1+offset));
+}
 let gameTime = 0, parryCount = 0;
 let minimapCtx = null;
 let menuOrbitTime = 0;
@@ -661,7 +667,7 @@ const SaveSystem = {
           tools: {...player.tools}, unlockedLocations: player.unlockedLocations,
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
-        settings: { version: 6, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
+        settings: { version: 7, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
         currentLocation, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
@@ -688,6 +694,7 @@ const SaveSystem = {
         camSensitivity = savedSettings.camSensitivity ?? camSensitivity;
         verticalCamSensitivity = Math.max(0.25,Math.min(2,savedSettings.verticalCamSensitivity ?? verticalCamSensitivity));
         horizontalCamSensitivity = Math.max(0.25,Math.min(2,savedSettings.horizontalCamSensitivity ?? horizontalCamSensitivity));
+        cameraDistanceOffset = Math.max(0,Math.min(CAMERA_DISTANCE_OFFSET_MAX,savedSettings.cameraDistanceOffset ?? cameraDistanceOffset));
         invertY = savedSettings.invertY ?? invertY;
         autoLockOnEnabled = savedSettings.autoLockOnEnabled !== false;
         autoLockOnSuspended = false;
@@ -8979,6 +8986,11 @@ function renderSettingsTab(tab){
         <div class="settings-help">При включении ближайший враг в радиусе захвата выбирается автоматически. Нажмите <b>C</b> или кнопку цели, чтобы временно приостановить автозахват; нажмите ещё раз, чтобы возобновить.</div>
       </div>
       <div class="settings-row">
+        <div class="sr-label"><b>🎥 РАССТОЯНИЕ КАМЕРЫ</b><span class="val" id="cameraDistanceVal">+${Math.round(cameraDistanceOffset)}</span></div>
+        <input type="range" id="cameraDistanceSlider" min="0" max="100" step="1" value="${Math.round(cameraDistanceOffset)}" aria-label="Расстояние камеры">
+        <div class="settings-help">0 — текущее расстояние камеры. Чем выше значение, тем дальше камера от охотника.</div>
+      </div>
+      <div class="settings-row">
         <div class="sr-label"><b>🎥 ЧУВСТВИТЕЛЬНОСТЬ КАМЕРЫ</b><span class="val" id="camVal">${Math.round(camSensitivity*100)}%</span></div>
         <input type="range" id="camSlider" min="50" max="200" value="${Math.round(camSensitivity*100)}">
       </div>
@@ -9015,6 +9027,11 @@ function renderSettingsTab(tab){
       player.lockedTarget = null;
       SaveSystem.save();
       updateLockOnButton();
+    });
+    $('cameraDistanceSlider').addEventListener('input', e => {
+      cameraDistanceOffset = Math.max(0,Math.min(CAMERA_DISTANCE_OFFSET_MAX,Number(e.target.value)||0));
+      $('cameraDistanceVal').textContent = '+' + Math.round(cameraDistanceOffset);
+      SaveSystem.save();
     });
     $('camSlider').addEventListener('input', e => {
       camSensitivity = e.target.value / 100;
@@ -11378,7 +11395,7 @@ function die(options={}){
       hunter.rotation.x=0;hunter.rotation.y=Math.PI;
       currentFloorIndex=Number.isInteger(checkpoint.floor)?checkpoint.floor:0;
       cameraAngle=0;
-      if(camera){camera.position.set(checkpoint.x,checkpoint.y+cameraHeight,checkpoint.z+cameraDistance);camera.lookAt(checkpoint.x,checkpoint.y+Math.max(1.5,hunterVisualHeight*0.55),checkpoint.z);}
+      if(camera){camera.position.set(checkpoint.x,checkpoint.y+cameraHeight,checkpoint.z+getCameraDistance());camera.lookAt(checkpoint.x,checkpoint.y+Math.max(1.5,hunterVisualHeight*0.55),checkpoint.z);}
       player.isAttacking=false;player.isDodging=false;player.isCharging=false;player.invincible=false;player.currentAttack=null;
       player.attackBuffer=false;player.dodgeBuffer=false;player.lockedTarget=null;
       if(typeof moveData.cancel==='function')moveData.cancel();else{moveData.active=false;moveData.x=0;moveData.y=0;}
@@ -11501,8 +11518,9 @@ function loop(){
     if(hunterMixer) hunterMixer.update(dt);
     const angle = rawTime*0.15;
     cameraAngle = angle;
-    const camX = hunter.position.x + Math.sin(angle)*8;
-    const camZ = hunter.position.z + Math.cos(angle)*8;
+    const dreamCameraDistance = getCameraDistance(8);
+    const camX = hunter.position.x + Math.sin(angle)*dreamCameraDistance;
+    const camZ = hunter.position.z + Math.cos(angle)*dreamCameraDistance;
     camera.position.x = lerp(camera.position.x,camX,0.05);
     camera.position.z = lerp(camera.position.z,camZ,0.05);
     camera.position.y = lerp(camera.position.y,hunter.position.y+Math.max(4.5,hunterVisualHeight*0.9),0.05);
@@ -11775,7 +11793,7 @@ function loop(){
   const shakeY = (Math.random()-0.5)*player.screenShake;
   player.screenShake *= 0.88;
   if(player.screenShake < 0.005) player.screenShake = 0;
-  const camDistance=Math.max(CAMERA_MIN_DISTANCE,cameraDistance);
+  const camDistance=getCameraDistance();
   const lookTarget=_gameplayCameraLookTarget.set(hunter.position.x,hunter.position.y+Math.max(2.4,hunterVisualHeight*0.55),hunter.position.z);
   const desiredCamera=_gameplayDesiredCamera.set(
     hunter.position.x+Math.sin(cameraAngle)*camDistance+shakeX,

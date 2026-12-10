@@ -9,6 +9,7 @@ let musicVolume = 0.35;
 let camSensitivity = 1.0;
 let verticalCamSensitivity = 1.0;
 let horizontalCamSensitivity = 1.0;
+let cameraDistanceOffset = 0;
 let invertY = true;
 let autoLockOnEnabled = true;
 let autoLockOnSuspended = false;
@@ -231,6 +232,11 @@ function canEnterLocation(index){
 let cameraAngle = 0, cameraDistance = 10, cameraHeight = 6;
 const CAMERA_MIN_DISTANCE = 4.5;
 const CAMERA_COLLISION_PADDING = 0.4;
+const CAMERA_DISTANCE_OFFSET_MAX = 100;
+function getCameraDistance(baseDistance=cameraDistance){
+  const offset=Math.max(0,Math.min(CAMERA_DISTANCE_OFFSET_MAX,Number(cameraDistanceOffset)||0))/100;
+  return Math.max(CAMERA_MIN_DISTANCE,baseDistance*(1+offset));
+}
 let gameTime = 0, parryCount = 0;
 let minimapCtx = null;
 let menuOrbitTime = 0;

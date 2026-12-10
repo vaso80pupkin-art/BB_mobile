@@ -110,6 +110,11 @@ function renderSettingsTab(tab){
         <div class="settings-help">При включении ближайший враг в радиусе захвата выбирается автоматически. Нажмите <b>C</b> или кнопку цели, чтобы временно приостановить автозахват; нажмите ещё раз, чтобы возобновить.</div>
       </div>
       <div class="settings-row">
+        <div class="sr-label"><b>🎥 РАССТОЯНИЕ КАМЕРЫ</b><span class="val" id="cameraDistanceVal">+${Math.round(cameraDistanceOffset)}</span></div>
+        <input type="range" id="cameraDistanceSlider" min="0" max="100" step="1" value="${Math.round(cameraDistanceOffset)}" aria-label="Расстояние камеры">
+        <div class="settings-help">0 — текущее расстояние камеры. Чем выше значение, тем дальше камера от охотника.</div>
+      </div>
+      <div class="settings-row">
         <div class="sr-label"><b>🎥 ЧУВСТВИТЕЛЬНОСТЬ КАМЕРЫ</b><span class="val" id="camVal">${Math.round(camSensitivity*100)}%</span></div>
         <input type="range" id="camSlider" min="50" max="200" value="${Math.round(camSensitivity*100)}">
       </div>
@@ -146,6 +151,11 @@ function renderSettingsTab(tab){
       player.lockedTarget = null;
       SaveSystem.save();
       updateLockOnButton();
+    });
+    $('cameraDistanceSlider').addEventListener('input', e => {
+      cameraDistanceOffset = Math.max(0,Math.min(CAMERA_DISTANCE_OFFSET_MAX,Number(e.target.value)||0));
+      $('cameraDistanceVal').textContent = '+' + Math.round(cameraDistanceOffset);
+      SaveSystem.save();
     });
     $('camSlider').addEventListener('input', e => {
       camSensitivity = e.target.value / 100;
