@@ -91,7 +91,7 @@ function loadLocation(idx,options={}){
     ?generatedStaircases.map(stair=>({...stair,style:'stone'}))
     :idx===2?[]
     :[
-      {col:2,row:0,run:28,width:4.8,style:'stone'},
+      ...(idx===0?[{col:2,row:0,type:'spiral',radius:7.2,width:3.8,turns:1.22}]:[{col:2,row:0,run:28,width:4.8,style:'stone'}]),
       {col:0,row:1,run:25,width:4.6,style:'wood'},
       {col:4,row:0,run:28,width:3.4,style:'rope'}
     ];
@@ -100,6 +100,7 @@ function loadLocation(idx,options={}){
       const roomX=ox+spec.col*ROOM_WORLD_SIZE,roomZ=oz+spec.row*ROOM_WORLD_SIZE;
       spec.x=roomX+ROOM_WORLD_SIZE/2;spec.z=roomZ+12;
     }
+    if(spec.type==='spiral')return {x0:spec.x-spec.radius-spec.width/2-1,x1:spec.x+spec.radius+spec.width/2+1,z0:spec.z-spec.radius-spec.width/2-1,z1:spec.z+spec.radius+spec.width/2+1};
     return {x0:spec.x-spec.width/2-0.8,x1:spec.x+spec.width/2+0.8,z0:spec.z-1,z1:spec.z+spec.run+1};
   });
   const elevatorX=ox+3*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
@@ -116,7 +117,7 @@ function loadLocation(idx,options={}){
   stageSpawnExclusionsByFloor=[lowerFloorOpenings,upperFloorHoles];
   stageSpawnFacingTargets=Object.create(null);
   stairSpecs.forEach(spec=>{
-    const target={x:spec.x,z:spec.z+spec.run*0.5};
+    const target={x:spec.x,z:spec.z+(spec.type==='spiral'?spec.radius:spec.run*0.5)};
     if(spec.col!==undefined&&spec.row!==undefined){
       const roomIndex=spec.row*ROOM_COLS+spec.col;
       stageSpawnFacingTargets[`0:${roomIndex}`]=target;
@@ -147,6 +148,7 @@ function loadLocation(idx,options={}){
       if(window.BB_ACTIVE_DUNGEON_PRESET===2||window.BB_GENERATED_DUNGEON_LAYOUT?.visual_mode==='procedural')addWalkableStaircase(spec.x,spec.z,spec.lower_y,spec.upper_y,spec.run,spec.width,'stone');
       else registerGeneratedDungeonStaircase(spec);
     }
+    else if(spec.type==='spiral')addWalkableSpiralStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.radius,spec.width,spec.turns);
     else addWalkableStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength});
   });
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
@@ -261,7 +263,7 @@ function loadLocation(idx,options={}){
     spawnEnemy('goblin',goblinPoint.x,goblinPoint.z,goblinRoom.floorY,roomSpawnRotation(goblinRoom,goblinPoint));
   }
   const centralStair=stairSpecs[0];
-  if(centralStair)spawnLantern(centralStair.x,centralStair.z+centralStair.run+2,false,FLOOR_LEVELS[1]);
+  if(centralStair)spawnLantern(centralStair.x,centralStair.z+(centralStair.type==='spiral'?centralStair.radius+2:centralStair.run+2),false,FLOOR_LEVELS[1]);
   const bossRoom=floorRooms[1][ROOMS_PER_FLOOR-1],bossPoint=roomSpawnPoint(bossRoom,(idx+1)*999983,{type:'boss'});
   const bossSpawn=idx===1&&cathedralExteriorBossSpawn?cathedralExteriorBossSpawn:{x:bossPoint.x,z:bossPoint.z,y:bossRoom.floorY,rotationY:roomSpawnRotation(bossRoom,bossPoint)};
   stageRouteExit={floor:1,room:ROOMS_PER_FLOOR-1};

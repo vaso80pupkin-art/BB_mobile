@@ -44,6 +44,50 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',o
   return {x0:x-width/2-0.65,x1:x+width/2+0.65,z0:z-0.8,z1:z+run+0.8};
 }
 
+function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns=1.22){
+  const group=new THREE.Group(),count=72;
+  const stone=new THREE.MeshStandardMaterial({color:0x3b3940,roughness:0.92,metalness:0.08,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.08});
+  const edge=new THREE.MeshStandardMaterial({color:0x68636b,roughness:0.84,metalness:0.12});
+  const points=[];
+  for(let i=0;i<count;i++){
+    const t=i/(count-1),angle=-Math.PI*0.5+turns*Math.PI*2*t;
+    const px=Math.cos(angle)*radius,pz=Math.sin(angle)*radius,py=lowerY+(upperY-lowerY)*t;
+    points.push({x:x+px,z:z+pz,y:py});
+    const tread=new THREE.Mesh(new THREE.BoxGeometry(width,0.22,Math.max(0.8,radius*turns*Math.PI*2/count+0.18)),stone);
+    tread.position.set(x+px,py-0.1,z+pz);tread.rotation.y=angle+Math.PI/2;tread.castShadow=true;tread.receiveShadow=true;group.add(tread);
+    addStairBodyCollider(x,py-0.01,z+pz,width,0.24,Math.max(0.8,radius*turns*Math.PI*2/count+0.18),{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairWidth:width,stairStepTopY:py});
+  }
+  const postGeometry=new THREE.BoxGeometry(0.22,2.35,0.22),railGeometry=new THREE.BoxGeometry(0.16,1,0.18);
+  for(const side of [-1,1]){
+    for(let i=0;i<count;i+=6){
+      const p=points[i],angle=Math.atan2(p.z-z,p.x-x),px=p.x+Math.cos(angle)*side*(width/2+0.1),pz=p.z+Math.sin(angle)*side*(width/2+0.1);
+      const post=new THREE.Mesh(postGeometry,edge);post.position.set(px,p.y+1.15,pz);post.castShadow=true;group.add(post);
+      wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true});
+    }
+    for(let i=0;i<count-1;i+=2){
+      const a=points[i],b=points[Math.min(count-1,i+2)],aa=Math.atan2(a.z-z,a.x-x),bb=Math.atan2(b.z-z,b.x-x);
+      const start=new THREE.Vector3(a.x+Math.cos(aa)*side*(width/2+0.1),a.y+2.0,a.z+Math.sin(aa)*side*(width/2+0.1));
+      const end=new THREE.Vector3(b.x+Math.cos(bb)*side*(width/2+0.1),b.y+2.0,b.z+Math.sin(bb)*side*(width/2+0.1));
+      const dir=end.clone().sub(start),rail=new THREE.Mesh(railGeometry,edge);
+      rail.position.copy(start).add(end).multiplyScalar(0.5);rail.scale.y=dir.length();rail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());rail.castShadow=true;group.add(rail);
+    }
+  }
+  scene.add(group);envObjects.push({mesh:group});
+  stairs.push({type:'spiral',x,z,lowerY,upperY,width,radius,turns,points,style:'stone'});
+  return {x0:x-radius-width/2-1,x1:x+radius+width/2+1,z0:z-radius-width/2-1,z1:z+radius+width/2+1};
+}
+
+function getSpiralStairHeight(stair,x,z,currentY){
+  let best=null,bestScore=Infinity;
+  stair.points.forEach(point=>{
+    const horizontal=Math.hypot(x-point.x,z-point.z);
+    if(horizontal>stair.width/2+1.0)return;
+    const score=horizontal+Math.abs(currentY-point.y)*0.22;
+    if(score<bestScore){bestScore=score;best=point.y;}
+  });
+  return best;
+}
+
 function registerGeneratedDungeonStaircase(stair){
   const {x,z,lower_y:lowerY,upper_y:upperY,run,width}=stair;
   stairs.push({x,z,lowerY,upperY,run,width,style:'stone'});
@@ -173,4 +217,3 @@ function addStairLandingSideFence(group,x,z,width,upperY,run,material){
 }
 
 function zOffset(t,run){return t*run;}
-

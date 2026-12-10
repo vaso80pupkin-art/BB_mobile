@@ -92,8 +92,10 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         for(let i=1;i<mazeSize-1;i++){ grid[mid][i]=0; grid[i][mid]=0; }
         for(let y=mid-1;y<=mid+1;y++) for(let x=mid-1;x<=mid+1;x++) grid[y][x]=0;
       }
-      if(floorIndex===0 && roomIndex===0){
-        for(let y=1;y<=mazeSize-2;y++) for(let x=1;x<=mazeSize-2;x++) grid[y][x]=0;
+      if(locationIndex===0 && floorIndex===0 && roomIndex===0){
+        const entranceGrid=['111111111','100011111','100000001','111011101','111010101','111010101','100000101','101110101','111111101'];
+        for(let y=0;y<mazeSize;y++)for(let x=0;x<mazeSize;x++)grid[y][x]=entranceGrid[y][x]==='1'?1:0;
+        grid[2][8]=0;grid[8][6]=0;
       }
       if(floorIndex===1 && roomIndex===ROOMS_PER_FLOOR-1){
         const mid=Math.floor(mazeSize/2);

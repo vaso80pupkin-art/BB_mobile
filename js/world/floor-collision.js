@@ -24,13 +24,22 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
     if(y>currentY+0.6||y<currentY-1.35||(y===0&&inLowerVoid))continue;
     let excludedByStair=false;
     for(let j=0;j<stairs.length;j++){
-      const stair=stairs[j],side=Math.abs(x-stair.x),along=z-stair.z;
+      const stair=stairs[j];
+      if(stair.type==='spiral')continue;
+      const side=Math.abs(x-stair.x),along=z-stair.z;
       if(side<=stair.width/2+0.8&&along>=-1&&along<=stair.run+1&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
     }
     if(!excludedByStair&&(!hasReachable||y>highestReachable)){hasReachable=true;highestReachable=y;}
   }
   for(let i=0;i<stairs.length;i++){
-    const stair=stairs[i],side=Math.abs(x-stair.x),along=z-stair.z;
+    const stair=stairs[i];
+    if(stair.type==='spiral'){
+      if(Math.hypot(x-stair.x,z-stair.z)>stair.radius+stair.width/2+1)continue;
+      const spiralY=getSpiralStairHeight(stair,x,z,currentY);
+      if(spiralY!==null&&spiralY<=currentY+0.6&&spiralY>=currentY-1.35&&(!hasReachable||spiralY>highestReachable)){hasReachable=true;highestReachable=spiralY;}
+      continue;
+    }
+    const side=Math.abs(x-stair.x),along=z-stair.z;
     if(side>stair.width/2+0.8||along< -1||along>stair.run+1)continue;
     const previousAlong=previousZ-stair.z;
     const t=Math.max(0,Math.min(1,along/stair.run));
@@ -93,6 +102,11 @@ function updateHunterFloor(previousZ){
   let landedOnStair=false;
   for(let i=0;i<stairs.length;i++){
     const stair=stairs[i];
+    if(stair.type==='spiral'){
+      const spiralY=getSpiralStairHeight(stair,x,z,previousY);
+      if(Math.hypot(x-stair.x,z-stair.z)<=stair.radius+stair.width/2+1&&spiralY!==null&&Math.abs(floorY-spiralY)<0.2){landedOnStair=true;break;}
+      continue;
+    }
     const along=z-stair.z,side=Math.abs(x-stair.x);
     if(side>stair.width/2+0.8||along<0.25||along>stair.run+0.8)continue;
     const stairY=stair.lowerY+(stair.upperY-stair.lowerY)*Math.max(0,Math.min(1,along/stair.run));

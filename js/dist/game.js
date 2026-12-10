@@ -3548,6 +3548,50 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',o
   return {x0:x-width/2-0.65,x1:x+width/2+0.65,z0:z-0.8,z1:z+run+0.8};
 }
 
+function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns=1.22){
+  const group=new THREE.Group(),count=72;
+  const stone=new THREE.MeshStandardMaterial({color:0x3b3940,roughness:0.92,metalness:0.08,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.08});
+  const edge=new THREE.MeshStandardMaterial({color:0x68636b,roughness:0.84,metalness:0.12});
+  const points=[];
+  for(let i=0;i<count;i++){
+    const t=i/(count-1),angle=-Math.PI*0.5+turns*Math.PI*2*t;
+    const px=Math.cos(angle)*radius,pz=Math.sin(angle)*radius,py=lowerY+(upperY-lowerY)*t;
+    points.push({x:x+px,z:z+pz,y:py});
+    const tread=new THREE.Mesh(new THREE.BoxGeometry(width,0.22,Math.max(0.8,radius*turns*Math.PI*2/count+0.18)),stone);
+    tread.position.set(x+px,py-0.1,z+pz);tread.rotation.y=angle+Math.PI/2;tread.castShadow=true;tread.receiveShadow=true;group.add(tread);
+    addStairBodyCollider(x,py-0.01,z+pz,width,0.24,Math.max(0.8,radius*turns*Math.PI*2/count+0.18),{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairWidth:width,stairStepTopY:py});
+  }
+  const postGeometry=new THREE.BoxGeometry(0.22,2.35,0.22),railGeometry=new THREE.BoxGeometry(0.16,1,0.18);
+  for(const side of [-1,1]){
+    for(let i=0;i<count;i+=6){
+      const p=points[i],angle=Math.atan2(p.z-z,p.x-x),px=p.x+Math.cos(angle)*side*(width/2+0.1),pz=p.z+Math.sin(angle)*side*(width/2+0.1);
+      const post=new THREE.Mesh(postGeometry,edge);post.position.set(px,p.y+1.15,pz);post.castShadow=true;group.add(post);
+      wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true});
+    }
+    for(let i=0;i<count-1;i+=2){
+      const a=points[i],b=points[Math.min(count-1,i+2)],aa=Math.atan2(a.z-z,a.x-x),bb=Math.atan2(b.z-z,b.x-x);
+      const start=new THREE.Vector3(a.x+Math.cos(aa)*side*(width/2+0.1),a.y+2.0,a.z+Math.sin(aa)*side*(width/2+0.1));
+      const end=new THREE.Vector3(b.x+Math.cos(bb)*side*(width/2+0.1),b.y+2.0,b.z+Math.sin(bb)*side*(width/2+0.1));
+      const dir=end.clone().sub(start),rail=new THREE.Mesh(railGeometry,edge);
+      rail.position.copy(start).add(end).multiplyScalar(0.5);rail.scale.y=dir.length();rail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());rail.castShadow=true;group.add(rail);
+    }
+  }
+  scene.add(group);envObjects.push({mesh:group});
+  stairs.push({type:'spiral',x,z,lowerY,upperY,width,radius,turns,points,style:'stone'});
+  return {x0:x-radius-width/2-1,x1:x+radius+width/2+1,z0:z-radius-width/2-1,z1:z+radius+width/2+1};
+}
+
+function getSpiralStairHeight(stair,x,z,currentY){
+  let best=null,bestScore=Infinity;
+  stair.points.forEach(point=>{
+    const horizontal=Math.hypot(x-point.x,z-point.z);
+    if(horizontal>stair.width/2+1.0)return;
+    const score=horizontal+Math.abs(currentY-point.y)*0.22;
+    if(score<bestScore){bestScore=score;best=point.y;}
+  });
+  return best;
+}
+
 function registerGeneratedDungeonStaircase(stair){
   const {x,z,lower_y:lowerY,upper_y:upperY,run,width}=stair;
   stairs.push({x,z,lowerY,upperY,run,width,style:'stone'});
@@ -3678,7 +3722,6 @@ function addStairLandingSideFence(group,x,z,width,upperY,run,material){
 
 function zOffset(t,run){return t*run;}
 
-
 ;
 
 /* --- js/world/generation/random.js --- */
@@ -3690,14 +3733,15 @@ function seededRandom(seed){
 function carveMazeRoute(grid,edge){
   const last=grid.length-1,mid=Math.floor(last/2),open=(x,y)=>{grid[y][x]=0;};
   if(edge==='west'||edge==='east'){
-    const x=edge==='west'?0:last;
-    for(let xx=Math.min(x,mid);xx<=Math.max(x,mid);xx++) open(xx,mid);
+    const x=edge==='west'?0:last,doorRow=Math.max(1,mid-2),innerX=edge==='west'?mid-1:mid+1;
+    for(let xx=Math.min(x,innerX);xx<=Math.max(x,innerX);xx++)open(xx,doorRow);
+    for(let yy=doorRow;yy<=mid;yy++)open(innerX,yy);
   } else {
-    const y=edge==='north'?0:last;
-    for(let yy=Math.min(y,mid);yy<=Math.max(y,mid);yy++) open(mid,yy);
+    const y=edge==='north'?0:last,doorCol=Math.min(last-1,mid+2),innerY=edge==='north'?mid-1:mid+1;
+    for(let yy=Math.min(y,innerY);yy<=Math.max(y,innerY);yy++)open(doorCol,yy);
+    for(let xx=doorCol;xx>=mid;xx--)open(xx,innerY);
   }
 }
-
 
 ;
 
@@ -4024,8 +4068,10 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         for(let i=1;i<mazeSize-1;i++){ grid[mid][i]=0; grid[i][mid]=0; }
         for(let y=mid-1;y<=mid+1;y++) for(let x=mid-1;x<=mid+1;x++) grid[y][x]=0;
       }
-      if(floorIndex===0 && roomIndex===0){
-        for(let y=1;y<=mazeSize-2;y++) for(let x=1;x<=mazeSize-2;x++) grid[y][x]=0;
+      if(locationIndex===0 && floorIndex===0 && roomIndex===0){
+        const entranceGrid=['111111111','100011111','100000001','111011101','111010101','111010101','100000101','101110101','111111101'];
+        for(let y=0;y<mazeSize;y++)for(let x=0;x<mazeSize;x++)grid[y][x]=entranceGrid[y][x]==='1'?1:0;
+        grid[2][8]=0;grid[8][6]=0;
       }
       if(floorIndex===1 && roomIndex===ROOMS_PER_FLOOR-1){
         const mid=Math.floor(mazeSize/2);
@@ -4577,13 +4623,22 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
     if(y>currentY+0.6||y<currentY-1.35||(y===0&&inLowerVoid))continue;
     let excludedByStair=false;
     for(let j=0;j<stairs.length;j++){
-      const stair=stairs[j],side=Math.abs(x-stair.x),along=z-stair.z;
+      const stair=stairs[j];
+      if(stair.type==='spiral')continue;
+      const side=Math.abs(x-stair.x),along=z-stair.z;
       if(side<=stair.width/2+0.8&&along>=-1&&along<=stair.run+1&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
     }
     if(!excludedByStair&&(!hasReachable||y>highestReachable)){hasReachable=true;highestReachable=y;}
   }
   for(let i=0;i<stairs.length;i++){
-    const stair=stairs[i],side=Math.abs(x-stair.x),along=z-stair.z;
+    const stair=stairs[i];
+    if(stair.type==='spiral'){
+      if(Math.hypot(x-stair.x,z-stair.z)>stair.radius+stair.width/2+1)continue;
+      const spiralY=getSpiralStairHeight(stair,x,z,currentY);
+      if(spiralY!==null&&spiralY<=currentY+0.6&&spiralY>=currentY-1.35&&(!hasReachable||spiralY>highestReachable)){hasReachable=true;highestReachable=spiralY;}
+      continue;
+    }
+    const side=Math.abs(x-stair.x),along=z-stair.z;
     if(side>stair.width/2+0.8||along< -1||along>stair.run+1)continue;
     const previousAlong=previousZ-stair.z;
     const t=Math.max(0,Math.min(1,along/stair.run));
@@ -4646,6 +4701,11 @@ function updateHunterFloor(previousZ){
   let landedOnStair=false;
   for(let i=0;i<stairs.length;i++){
     const stair=stairs[i];
+    if(stair.type==='spiral'){
+      const spiralY=getSpiralStairHeight(stair,x,z,previousY);
+      if(Math.hypot(x-stair.x,z-stair.z)<=stair.radius+stair.width/2+1&&spiralY!==null&&Math.abs(floorY-spiralY)<0.2){landedOnStair=true;break;}
+      continue;
+    }
     const along=z-stair.z,side=Math.abs(x-stair.x);
     if(side>stair.width/2+0.8||along<0.25||along>stair.run+0.8)continue;
     const stairY=stair.lowerY+(stair.upperY-stair.lowerY)*Math.max(0,Math.min(1,along/stair.run));
@@ -7159,7 +7219,7 @@ function loadLocation(idx,options={}){
     ?generatedStaircases.map(stair=>({...stair,style:'stone'}))
     :idx===2?[]
     :[
-      {col:2,row:0,run:28,width:4.8,style:'stone'},
+      ...(idx===0?[{col:2,row:0,type:'spiral',radius:7.2,width:3.8,turns:1.22}]:[{col:2,row:0,run:28,width:4.8,style:'stone'}]),
       {col:0,row:1,run:25,width:4.6,style:'wood'},
       {col:4,row:0,run:28,width:3.4,style:'rope'}
     ];
@@ -7168,6 +7228,7 @@ function loadLocation(idx,options={}){
       const roomX=ox+spec.col*ROOM_WORLD_SIZE,roomZ=oz+spec.row*ROOM_WORLD_SIZE;
       spec.x=roomX+ROOM_WORLD_SIZE/2;spec.z=roomZ+12;
     }
+    if(spec.type==='spiral')return {x0:spec.x-spec.radius-spec.width/2-1,x1:spec.x+spec.radius+spec.width/2+1,z0:spec.z-spec.radius-spec.width/2-1,z1:spec.z+spec.radius+spec.width/2+1};
     return {x0:spec.x-spec.width/2-0.8,x1:spec.x+spec.width/2+0.8,z0:spec.z-1,z1:spec.z+spec.run+1};
   });
   const elevatorX=ox+3*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
@@ -7184,7 +7245,7 @@ function loadLocation(idx,options={}){
   stageSpawnExclusionsByFloor=[lowerFloorOpenings,upperFloorHoles];
   stageSpawnFacingTargets=Object.create(null);
   stairSpecs.forEach(spec=>{
-    const target={x:spec.x,z:spec.z+spec.run*0.5};
+    const target={x:spec.x,z:spec.z+(spec.type==='spiral'?spec.radius:spec.run*0.5)};
     if(spec.col!==undefined&&spec.row!==undefined){
       const roomIndex=spec.row*ROOM_COLS+spec.col;
       stageSpawnFacingTargets[`0:${roomIndex}`]=target;
@@ -7215,6 +7276,7 @@ function loadLocation(idx,options={}){
       if(window.BB_ACTIVE_DUNGEON_PRESET===2||window.BB_GENERATED_DUNGEON_LAYOUT?.visual_mode==='procedural')addWalkableStaircase(spec.x,spec.z,spec.lower_y,spec.upper_y,spec.run,spec.width,'stone');
       else registerGeneratedDungeonStaircase(spec);
     }
+    else if(spec.type==='spiral')addWalkableSpiralStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.radius,spec.width,spec.turns);
     else addWalkableStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength});
   });
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
@@ -7329,7 +7391,7 @@ function loadLocation(idx,options={}){
     spawnEnemy('goblin',goblinPoint.x,goblinPoint.z,goblinRoom.floorY,roomSpawnRotation(goblinRoom,goblinPoint));
   }
   const centralStair=stairSpecs[0];
-  if(centralStair)spawnLantern(centralStair.x,centralStair.z+centralStair.run+2,false,FLOOR_LEVELS[1]);
+  if(centralStair)spawnLantern(centralStair.x,centralStair.z+(centralStair.type==='spiral'?centralStair.radius+2:centralStair.run+2),false,FLOOR_LEVELS[1]);
   const bossRoom=floorRooms[1][ROOMS_PER_FLOOR-1],bossPoint=roomSpawnPoint(bossRoom,(idx+1)*999983,{type:'boss'});
   const bossSpawn=idx===1&&cathedralExteriorBossSpawn?cathedralExteriorBossSpawn:{x:bossPoint.x,z:bossPoint.z,y:bossRoom.floorY,rotationY:roomSpawnRotation(bossRoom,bossPoint)};
   stageRouteExit={floor:1,room:ROOMS_PER_FLOOR-1};
