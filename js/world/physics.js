@@ -80,7 +80,13 @@ function canTraverseStairBody(w,nx,nz,entityY){
     const surface=w.stairLowerY+(w.stairUpperY-w.stairLowerY)*t;
     return surface<=entityY+0.6&&surface>=entityY-1.35;
   }
-  if(w.spiralStairBody&&Number.isFinite(w.stairStepTopY)){
+  // У обычной винтовой лестницы высота хранится на каждом коллайдере ступени.
+  // Без этой ветки ступени ошибочно воспринимались как сплошные стены.
+  if(Number.isFinite(w.stairStepTopY)){
+    if(w.spiralStairBody){
+      return mountainWalkableSurfaces.some(surface=>surface.spiralStairSurface&&nx>=surface.minX&&nx<=surface.maxX&&nz>=surface.minZ&&nz<=surface.maxZ&&
+        surface.y<=entityY+0.6&&surface.y>=entityY-1.35);
+    }
     return w.stairStepTopY<=entityY+0.6&&w.stairStepTopY>=entityY-1.35;
   }
   return false;

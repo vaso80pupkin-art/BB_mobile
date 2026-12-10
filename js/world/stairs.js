@@ -46,6 +46,8 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',o
 
 function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns=1.22){
   const group=new THREE.Group(),count=72;
+  // Оставляем свободный участок у обоих входов для охотника и врагов.
+  const endpointClearanceSteps=12;
   const stone=new THREE.MeshStandardMaterial({color:0x3b3940,roughness:0.92,metalness:0.08,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.08});
   const edge=new THREE.MeshStandardMaterial({color:0x68636b,roughness:0.84,metalness:0.12});
   const points=[];
@@ -60,11 +62,13 @@ function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns
   const postGeometry=new THREE.BoxGeometry(0.22,2.35,0.22),railGeometry=new THREE.BoxGeometry(0.16,1,0.18);
   for(const side of [-1,1]){
     for(let i=0;i<count;i+=6){
+      if(i<endpointClearanceSteps||i>count-1-endpointClearanceSteps)continue;
       const p=points[i],angle=Math.atan2(p.z-z,p.x-x),px=p.x+Math.cos(angle)*side*(width/2+0.1),pz=p.z+Math.sin(angle)*side*(width/2+0.1);
       const post=new THREE.Mesh(postGeometry,edge);post.position.set(px,p.y+1.15,pz);post.castShadow=true;group.add(post);
       wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true});
     }
     for(let i=0;i<count-1;i+=2){
+      if(i<endpointClearanceSteps||i>=count-1-endpointClearanceSteps)continue;
       const a=points[i],b=points[Math.min(count-1,i+2)],aa=Math.atan2(a.z-z,a.x-x),bb=Math.atan2(b.z-z,b.x-x);
       const start=new THREE.Vector3(a.x+Math.cos(aa)*side*(width/2+0.1),a.y+2.0,a.z+Math.sin(aa)*side*(width/2+0.1));
       const end=new THREE.Vector3(b.x+Math.cos(bb)*side*(width/2+0.1),b.y+2.0,b.z+Math.sin(bb)*side*(width/2+0.1));
