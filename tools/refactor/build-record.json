@@ -57,7 +57,7 @@
     "js/world/materials/surface-merge.js": "3dce9e1bb6345b8541d8226d43916dab75d347d4df9fd739ad1d4495cad97f6e",
     "js/world/loaders/cathedral.js": "dd4f9eb70512100603d490c3c427d1582cdaa697f1ab0964df4dffc3c33c496e",
     "js/world/loaders/dungeon.js": "9258f849eff27a20e82046fa72d8ea7f8ac373c344b4e94c522053e676776b85",
-    "js/world/location-loader.js": "bfc275259a82691eb634481fb76f453e53c225842963bd38a9e9e97de744fafb",
+    "js/world/location-loader.js": "2cc61eaa6d9596f2b397b1500ea48882d56f539c11f964b448dfcefcd6084f7d",
     "js/world/dream.js": "02f66b243b55d8c47a2166eb245789a83372f6f5fed96a4b99ff791cc9727bc7",
     "js/ui/progression-menus.js": "787703b186964953c6e9c40568f48aad0d671e31fcf9aa969d403969cbca0cef",
     "js/input/controls.js": "6b7f747686225cf6771f8627830fe7082351712dd0a63adca35a4865d8b811ea",
@@ -109,7 +109,7 @@
     "tools/level-editor/js/bootstrap.js": "8f54c40583b442ccb608bde2092f3b45f355d187d817672fc3abe4cd15ad033e"
   },
   "output_sha256": {
-    "js/dist/game.js": "05fce49e6a4573d55a46409907e14548b0e3ba772040a07b9c5441efa2724e32",
+    "js/dist/game.js": "23edd2f27136835dab949e11acbb64243f24afe11ede6e1cac2c1783d505a964",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
     "tools/level-editor/editor.js": "0db39e8479feebb487419f0b24896e2bcb4ad5a317b8de17dea2d6f6d894ca57"
   }

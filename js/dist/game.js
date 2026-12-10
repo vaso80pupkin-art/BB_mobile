@@ -7230,14 +7230,14 @@ function loadLocation(idx,options={}){
     ?generatedStaircases.map(stair=>({...stair,style:'stone'}))
     :idx===2?[]
     :[
-      ...(idx===0?[{col:2,row:0,type:'spiral',radius:7.2,width:3.8,turns:1.22}]:[{col:2,row:0,run:28,width:4.8,style:'stone'}]),
+      ...(idx===0?[{col:2,row:0,type:'spiral',radius:7.2,width:3.8,turns:1.22,insetZ:18}]:[{col:2,row:0,run:28,width:4.8,style:'stone'}]),
       {col:0,row:1,run:25,width:4.6,style:'wood'},
       {col:4,row:0,run:28,width:3.4,style:'rope'}
     ];
   const stairHoles=stairSpecs.map(spec=>{
     if(spec.col!==undefined){
       const roomX=ox+spec.col*ROOM_WORLD_SIZE,roomZ=oz+spec.row*ROOM_WORLD_SIZE;
-      spec.x=roomX+ROOM_WORLD_SIZE/2;spec.z=roomZ+12;
+      spec.x=roomX+ROOM_WORLD_SIZE/2;spec.z=roomZ+(spec.insetZ??12);
     }
     if(spec.type==='spiral')return {x0:spec.x-spec.radius-spec.width/2-1,x1:spec.x+spec.radius+spec.width/2+1,z0:spec.z-spec.radius-spec.width/2-1,z1:spec.z+spec.radius+spec.width/2+1};
     return {x0:spec.x-spec.width/2-0.8,x1:spec.x+spec.width/2+0.8,z0:spec.z-1,z1:spec.z+spec.run+1};
