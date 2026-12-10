@@ -3568,7 +3568,7 @@ function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns
     points.push({x:x+px,z:z+pz,y:py});
     const tread=new THREE.Mesh(new THREE.BoxGeometry(width,0.22,Math.max(0.8,radius*turns*Math.PI*2/count+0.18)),stone);
     tread.position.set(x+px,py-0.1,z+pz);tread.rotation.y=angle+Math.PI/2;tread.castShadow=true;tread.receiveShadow=true;group.add(tread);
-    addStairBodyCollider(x,py-0.01,z+pz,width,0.24,Math.max(0.8,radius*turns*Math.PI*2/count+0.18),{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairWidth:width,stairStepTopY:py});
+    addStairBodyCollider(x,py-0.01,z+pz,width,0.24,Math.max(0.8,radius*turns*Math.PI*2/count+0.18),{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairWidth:width,stairStepTopY:py,spiralRouteBody:true,stairRadius:radius});
   }
   const postGeometry=new THREE.BoxGeometry(0.22,2.35,0.22),railGeometry=new THREE.BoxGeometry(0.16,1,0.18);
   for(const side of [-1,1]){
@@ -11112,6 +11112,10 @@ function updateEnemies(dt,time){
         break;
       case 'chase':
         if(d>Math.max(1.2,e.radius*0.9)){
+          if(typeof getFloorHeightAt==='function'){
+            const routeFloor=getFloorHeightAt(e.mesh.position.x,e.mesh.position.z,e.floorY,e.mesh.position.z);
+            if(Math.abs(routeFloor-e.floorY)<2.4)e.floorY=routeFloor;
+          }
           const spd = e.speed*(e.phase2?1.5:1);
           const nx = e.mesh.position.x + (dx/d)*spd;
           const nz = e.mesh.position.z + (dz/d)*spd;
@@ -11335,7 +11339,12 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
         if(bucket)bucket.forEach(w=>candidates.add(w));
       }
   } else wallColliders.forEach(w=>candidates.add(w));
+  const onSpiralRoute=stairs.some(stair=>stair.type==='spiral'&&(()=>{
+    const stairY=getSpiralStairHeight(stair,nx,nz,entityY);
+    return stairY!==null&&Math.abs(stairY-entityY)<2.4;
+  })());
   for(const w of candidates){
+    if(onSpiralRoute&&(w.spiralRouteBody||w.spiralStairGuard))continue;
     if(w.spiralStairGuard&&Number.isFinite(w.stairRadius)&&
       Math.hypot(nx-w.stairX,nz-w.stairZ)<=w.stairRadius+w.stairWidth/2+1.8&&
       entityY>=w.stairLowerY-2.0&&entityY<=w.stairUpperY+1.5)continue;

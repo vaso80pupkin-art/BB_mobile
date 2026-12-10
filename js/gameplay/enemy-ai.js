@@ -76,6 +76,10 @@ function updateEnemies(dt,time){
         break;
       case 'chase':
         if(d>Math.max(1.2,e.radius*0.9)){
+          if(typeof getFloorHeightAt==='function'){
+            const routeFloor=getFloorHeightAt(e.mesh.position.x,e.mesh.position.z,e.floorY,e.mesh.position.z);
+            if(Math.abs(routeFloor-e.floorY)<2.4)e.floorY=routeFloor;
+          }
           const spd = e.speed*(e.phase2?1.5:1);
           const nx = e.mesh.position.x + (dx/d)*spd;
           const nz = e.mesh.position.z + (dz/d)*spd;

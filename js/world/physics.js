@@ -108,7 +108,12 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
         if(bucket)bucket.forEach(w=>candidates.add(w));
       }
   } else wallColliders.forEach(w=>candidates.add(w));
+  const onSpiralRoute=stairs.some(stair=>stair.type==='spiral'&&(()=>{
+    const stairY=getSpiralStairHeight(stair,nx,nz,entityY);
+    return stairY!==null&&Math.abs(stairY-entityY)<2.4;
+  })());
   for(const w of candidates){
+    if(onSpiralRoute&&(w.spiralRouteBody||w.spiralStairGuard))continue;
     if(w.spiralStairGuard&&Number.isFinite(w.stairRadius)&&
       Math.hypot(nx-w.stairX,nz-w.stairZ)<=w.stairRadius+w.stairWidth/2+1.8&&
       entityY>=w.stairLowerY-2.0&&entityY<=w.stairUpperY+1.5)continue;

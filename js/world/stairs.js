@@ -57,7 +57,7 @@ function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns
     points.push({x:x+px,z:z+pz,y:py});
     const tread=new THREE.Mesh(new THREE.BoxGeometry(width,0.22,Math.max(0.8,radius*turns*Math.PI*2/count+0.18)),stone);
     tread.position.set(x+px,py-0.1,z+pz);tread.rotation.y=angle+Math.PI/2;tread.castShadow=true;tread.receiveShadow=true;group.add(tread);
-    addStairBodyCollider(x,py-0.01,z+pz,width,0.24,Math.max(0.8,radius*turns*Math.PI*2/count+0.18),{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairWidth:width,stairStepTopY:py});
+    addStairBodyCollider(x,py-0.01,z+pz,width,0.24,Math.max(0.8,radius*turns*Math.PI*2/count+0.18),{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairWidth:width,stairStepTopY:py,spiralRouteBody:true,stairRadius:radius});
   }
   const postGeometry=new THREE.BoxGeometry(0.22,2.35,0.22),railGeometry=new THREE.BoxGeometry(0.16,1,0.18);
   for(const side of [-1,1]){
