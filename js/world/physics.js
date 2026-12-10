@@ -109,6 +109,9 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
       }
   } else wallColliders.forEach(w=>candidates.add(w));
   for(const w of candidates){
+    if(w.spiralStairGuard&&Number.isFinite(w.stairRadius)&&
+      Math.hypot(nx-w.stairX,nz-w.stairZ)<=w.stairRadius+w.stairWidth/2+1.8&&
+      entityY>=w.stairLowerY-2.0&&entityY<=w.stairUpperY+1.5)continue;
     if(canTraverseStairBody(w,nx,nz,entityY))continue;
     if(entityY+bodyHeight<w.minY || entityY>w.maxY) continue;
     if(w.stairGuard&&w.stairRun>0){

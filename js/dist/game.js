@@ -3576,7 +3576,7 @@ function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns
       if(i<endpointClearanceSteps||i>count-1-endpointClearanceSteps)continue;
       const p=points[i],angle=Math.atan2(p.z-z,p.x-x),px=p.x+Math.cos(angle)*side*(width/2+0.1),pz=p.z+Math.sin(angle)*side*(width/2+0.1);
       const post=new THREE.Mesh(postGeometry,edge);post.position.set(px,p.y+1.15,pz);post.castShadow=true;group.add(post);
-      wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true});
+      wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true,spiralStairGuard:true,stairX:x,stairZ:z,stairRadius:radius,stairWidth:width,stairLowerY:lowerY,stairUpperY:upperY});
     }
     for(let i=0;i<count-1;i+=2){
       if(i<endpointClearanceSteps||i>=count-1-endpointClearanceSteps)continue;
@@ -3596,7 +3596,7 @@ function getSpiralStairHeight(stair,x,z,currentY){
   let best=null,bestScore=Infinity;
   stair.points.forEach(point=>{
     const horizontal=Math.hypot(x-point.x,z-point.z);
-    if(horizontal>stair.width/2+1.0)return;
+    if(horizontal>stair.width/2+1.6)return;
     const score=horizontal+Math.abs(currentY-point.y)*0.22;
     if(score<bestScore){bestScore=score;best=point.y;}
   });
@@ -4644,9 +4644,9 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
   for(let i=0;i<stairs.length;i++){
     const stair=stairs[i];
     if(stair.type==='spiral'){
-      if(Math.hypot(x-stair.x,z-stair.z)>stair.radius+stair.width/2+1)continue;
+      if(Math.hypot(x-stair.x,z-stair.z)>stair.radius+stair.width/2+1.8)continue;
       const spiralY=getSpiralStairHeight(stair,x,z,currentY);
-      if(spiralY!==null&&spiralY<=currentY+0.6&&spiralY>=currentY-1.35&&(!hasReachable||spiralY>highestReachable)){hasReachable=true;highestReachable=spiralY;}
+      if(spiralY!==null&&spiralY<=currentY+0.8&&spiralY>=currentY-2.0&&(!hasReachable||spiralY>highestReachable)){hasReachable=true;highestReachable=spiralY;}
       continue;
     }
     const side=Math.abs(x-stair.x),along=z-stair.z;
@@ -4714,7 +4714,7 @@ function updateHunterFloor(previousZ){
     const stair=stairs[i];
     if(stair.type==='spiral'){
       const spiralY=getSpiralStairHeight(stair,x,z,previousY);
-      if(Math.hypot(x-stair.x,z-stair.z)<=stair.radius+stair.width/2+1&&spiralY!==null&&Math.abs(floorY-spiralY)<0.2){landedOnStair=true;break;}
+      if(Math.hypot(x-stair.x,z-stair.z)<=stair.radius+stair.width/2+1.8&&spiralY!==null&&Math.abs(floorY-spiralY)<0.35){landedOnStair=true;break;}
       continue;
     }
     const along=z-stair.z,side=Math.abs(x-stair.x);
@@ -11336,6 +11336,9 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
       }
   } else wallColliders.forEach(w=>candidates.add(w));
   for(const w of candidates){
+    if(w.spiralStairGuard&&Number.isFinite(w.stairRadius)&&
+      Math.hypot(nx-w.stairX,nz-w.stairZ)<=w.stairRadius+w.stairWidth/2+1.8&&
+      entityY>=w.stairLowerY-2.0&&entityY<=w.stairUpperY+1.5)continue;
     if(canTraverseStairBody(w,nx,nz,entityY))continue;
     if(entityY+bodyHeight<w.minY || entityY>w.maxY) continue;
     if(w.stairGuard&&w.stairRun>0){

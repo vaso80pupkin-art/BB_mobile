@@ -31,14 +31,14 @@
     "js/models/enemy-loader.js": "98cffa8c4ff4918f78c0a2a1c0b5ef96e6dabd83cb3fb854bac49c598115fa94",
     "js/world/materials/surfaces.js": "46000986e0dddfb9681c73d5b0a8c9049536d6eeb902936e72697332cd0ead32",
     "js/world/surfaces.js": "4ab510109603b5685b6243ddf3425fa63b96fc9026c288aba2d06e56fbce8fc7",
-    "js/world/stairs.js": "1c8cc9741eda1b2699f8aeb84e21e5c0704ca9b225e0725b4f030649a5590bde",
+    "js/world/stairs.js": "f0212ecc75f7ec9611eace4042e1534aeac28751344b4ab43a8d6e93332d409f",
     "js/world/generation/random.js": "f2291968c3228d2429b69dd21814c1058ea210b61185253cc411caba34cbed2f",
     "js/world/chapel.js": "39a5a03fd58b93a9e431ce745d88b83e11dc77f325a78a997f60a16e6254a10b",
     "js/world/generation/stage-floor.js": "74696969394d17d804620d68fcc2cb0e67c25e05ed10f4efe48a4ae52d7c49bd",
     "js/world/ambient/crypt.js": "7e0dff2239f68155004aaa668c668838b0fb79121ce084e507387589ffffc358",
     "js/world/spawn-placement.js": "e078df7ecdd7112424c55498106068aa88fd7982a766c2caba19e386ce00fe33",
     "js/world/interactables.js": "2fb1f7a5bb17526416cba0f22952680444213554883e6bf711921f0ea7887c32",
-    "js/world/floor-collision.js": "bb6ee564bd1a08d8200fe2b08b22481ae9131bd3ab2305b198a5eaa849ba0aac",
+    "js/world/floor-collision.js": "848ba3983503355c4acbc5606d4f99cfc8ff902903759e5710f6e56e4987215f",
     "js/world/architecture.js": "19f3bc0525c8b859e5a6c04aacb2dfe245df52edb2bf2ef141852fced3993dde",
     "js/world/routes/mountain.js": "4f745ea4e1cab7714b27e21704e731e35eaf8fb7a1e4985c42b576755e141d97",
     "js/world/routes/chasm.js": "f1f2fd8799fff374cf8a15b3dd926405a66c9053ebeb9c23939d007a0fbf6a1c",
@@ -76,7 +76,7 @@
     "js/ui/tutorial.js": "84d958f6c98509a618750078e8b627e492cdd795afe1319ca7ce6d12a092d81a",
     "js/effects/enemy-limbs.js": "7d1397eb86c674940e98d4e3c66beb2da61da73deb33e9a653540b17d4309d33",
     "js/gameplay/enemy-ai.js": "9b9e46983c888a7bc2208d4bd18ce80e38dd8e3c793bafe834e9aa17a21be79a",
-    "js/world/physics.js": "1b632ffcc8805ddb01c15f33edd9df75488c0bcfeac463a8c6e7ca34eff81f52",
+    "js/world/physics.js": "4846c0f532b3a54bcdecf95afcee60793e3eb9a7eee78aaa486db914a830ac82",
     "js/gameplay/death.js": "896762783b2b3a619ec71c7f73de1a4359c476ab40a1b0c5356fbc9e7f55368f",
     "js/effects/rain.js": "1c83592ff69cf111b813c4fdbeb032f824e559ac43ee4dbce0f4edfda36a5903",
     "js/gameplay/loop.js": "eb37456008894c0c193c37562a051324bb80456c766d58dc769f57698fb81ad8",
@@ -109,7 +109,7 @@
     "tools/level-editor/js/bootstrap.js": "8f54c40583b442ccb608bde2092f3b45f355d187d817672fc3abe4cd15ad033e"
   },
   "output_sha256": {
-    "js/dist/game.js": "23edd2f27136835dab949e11acbb64243f24afe11ede6e1cac2c1783d505a964",
+    "js/dist/game.js": "5e10de5e7ff797ea3e8d08c7453d9da33a7d80ca6fcc9a9f5dbb00508a8b407f",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
     "tools/level-editor/editor.js": "0db39e8479feebb487419f0b24896e2bcb4ad5a317b8de17dea2d6f6d894ca57"
   }

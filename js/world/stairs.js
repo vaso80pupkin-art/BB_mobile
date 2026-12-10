@@ -65,7 +65,7 @@ function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns
       if(i<endpointClearanceSteps||i>count-1-endpointClearanceSteps)continue;
       const p=points[i],angle=Math.atan2(p.z-z,p.x-x),px=p.x+Math.cos(angle)*side*(width/2+0.1),pz=p.z+Math.sin(angle)*side*(width/2+0.1);
       const post=new THREE.Mesh(postGeometry,edge);post.position.set(px,p.y+1.15,pz);post.castShadow=true;group.add(post);
-      wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true});
+      wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true,spiralStairGuard:true,stairX:x,stairZ:z,stairRadius:radius,stairWidth:width,stairLowerY:lowerY,stairUpperY:upperY});
     }
     for(let i=0;i<count-1;i+=2){
       if(i<endpointClearanceSteps||i>=count-1-endpointClearanceSteps)continue;
@@ -85,7 +85,7 @@ function getSpiralStairHeight(stair,x,z,currentY){
   let best=null,bestScore=Infinity;
   stair.points.forEach(point=>{
     const horizontal=Math.hypot(x-point.x,z-point.z);
-    if(horizontal>stair.width/2+1.0)return;
+    if(horizontal>stair.width/2+1.6)return;
     const score=horizontal+Math.abs(currentY-point.y)*0.22;
     if(score<bestScore){bestScore=score;best=point.y;}
   });
