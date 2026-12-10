@@ -1,4 +1,5 @@
 let stageRouteRoomCache=null,stageBossSpawnPosition=null,stageRouteExitCreated=false,stageCastleInteriorBuilt=false;
+let cathedralExteriorLegacyBossSpawnPosition=null;
 
 function activateStageBossArena(branch,arena){
   if(!stageBossRoutesEnabled||!branch||!arena||stageRouteBranch)return false;
@@ -28,12 +29,17 @@ function restoreStageBossCampaignExit(locationIndex){
   const arena={floor:1,room:ROOMS_PER_FLOOR-1};
   const room=stageRouteRoomCache?.[arena.floor]?.[arena.room];
   if(!room)return false;
-  stageRouteBranch=saved?.branch||'short';stageRouteExit={floor:arena.floor,room:arena.room};
-  const savedSpawn=saved?.spawn,fallback=stageBossSpawnPosition;
+  stageRouteBranch=saved?.branch||'short';stageRouteExit={floor:arena.floor,room:ROOMS_PER_FLOOR-1};
+  const savedSpawn=saved?.spawn,fallback=stageBossSpawnPosition,legacy=cathedralExteriorLegacyBossSpawnPosition;
+  const savedOffset=getStageCoordinateOffset(locationIndex);
+  const normalizedSavedX=Number.isFinite(savedSpawn?.x)?savedSpawn.x+(savedOffset&&savedSpawn.x<300?savedOffset:0):NaN;
+  const legacyCathedralSpawn=locationIndex===1&&legacy&&Number.isFinite(normalizedSavedX)&&Number.isFinite(savedSpawn?.z)&&
+    Math.hypot(normalizedSavedX-legacy.x,savedSpawn.z-legacy.z)<0.5&&(!Number.isFinite(savedSpawn?.y)||Math.abs(savedSpawn.y-legacy.y)<0.5);
+  const activeSavedSpawn=legacyCathedralSpawn?null:savedSpawn;
   stageBossSpawnPosition={
-    x:Number.isFinite(savedSpawn?.x)?savedSpawn.x+(getStageCoordinateOffset(locationIndex)&&savedSpawn.x<300?getStageCoordinateOffset(locationIndex):0):(fallback?.x??room.roomX+ROOM_WORLD_SIZE/2),
-    z:Number.isFinite(savedSpawn?.z)?savedSpawn.z:(fallback?.z??room.roomZ+ROOM_WORLD_SIZE/2),
-    y:Number.isFinite(savedSpawn?.y)?savedSpawn.y:(fallback?.y??room.floorY),room
+    x:Number.isFinite(activeSavedSpawn?.x)?activeSavedSpawn.x+(getStageCoordinateOffset(locationIndex)&&activeSavedSpawn.x<300?getStageCoordinateOffset(locationIndex):0):(fallback?.x??room.roomX+ROOM_WORLD_SIZE/2),
+    z:Number.isFinite(activeSavedSpawn?.z)?activeSavedSpawn.z:(fallback?.z??room.roomZ+ROOM_WORLD_SIZE/2),
+    y:Number.isFinite(activeSavedSpawn?.y)?activeSavedSpawn.y:(fallback?.y??room.floorY),room
   };
   spawnStageBossCampaignExit();
   return true;
@@ -46,7 +52,7 @@ function loadLocation(idx,options={}){
   if(!isDevDungeonPreset&&!canEnterLocation(idx)){notify('СЮЖЕТНЫЙ ПУТЬ ЕЩЁ ЗАКРЫТ');return false;}
   generatedDungeonLoadToken++;
   clearWorld();
-  stageRouteRoomCache=null;stageBossSpawnPosition=null;stageRouteExitCreated=false;stageCastleInteriorBuilt=false;
+  stageRouteRoomCache=null;stageBossSpawnPosition=null;stageRouteExitCreated=false;stageCastleInteriorBuilt=false;cathedralExteriorLegacyBossSpawnPosition=null;
   if(isDevDungeonPreset)window.devSandboxActive=true;
   gameMode = GameMode.PLAYING;
   currentLocation = idx;
@@ -74,7 +80,7 @@ function loadLocation(idx,options={}){
   $('locName').classList.remove('show'); void $('locName').offsetWidth;
   $('locName').classList.add('show');
   $('bossWrap').classList.remove('show');
-  const ox=stageBounds.minX,oz=stageBounds.minZ;
+  const ox=stageBounds.minX,oz=stageBounds.minZ,floorMargin=10;
   let cathedralExteriorBossSpawn=null;
   const mountainRoute=idx===2?getMountainRouteLayout(ox,oz):null;
   const gothicLayout=idx===2?getGothicChasmLayout(ox,oz):null;
@@ -99,8 +105,10 @@ function loadLocation(idx,options={}){
   const elevatorX=ox+3*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
   const elevatorZ=oz+ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
   stairHoles.push({x0:elevatorX-3.25,x1:elevatorX+3.25,z0:elevatorZ-3.25,z1:elevatorZ+3.25});
-  const cathedralExitX=ox+4*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2,cathedralExitZ=oz+STAGE_WORLD_DEPTH/2;
-  const cathedralExitVoid=idx===1?{x0:ox+4*ROOM_WORLD_SIZE-10,x1:ox+5*ROOM_WORLD_SIZE+10,z0:cathedralExitZ,z1:cathedralExitZ+10.1}:null;
+  const cathedralExitX=ox+4*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
+  const cathedralExitZ=oz+STAGE_WORLD_DEPTH/2;
+  const cathedralEntryPosition=idx===1?{x:stageBounds.maxX+CATHEDRAL_EXTERIOR_ENTRY_OFFSET_X,z:CATHEDRAL_EXTERIOR_ENTRY_Z,rotationY:CATHEDRAL_EXTERIOR_ENTRY_ROTATION_Y}:null;
+  const cathedralExitVoid=idx===1?{x0:stageBounds.maxX-1,x1:stageBounds.maxX+floorMargin,z0:cathedralEntryPosition.z-11,z1:cathedralEntryPosition.z+11}:null;
   const exteriorVoids=cathedralExitVoid?[cathedralExitVoid]:[];
   const lowerFloorOpenings=idx===2?[mountainRoute.wellOpening,mountainRoute.spiralOpening,gothicLayout.void]:exteriorVoids;
   mountainFloorVoids=idx===2?lowerFloorOpenings:[];
@@ -124,7 +132,6 @@ function loadLocation(idx,options={}){
   });
   stageSpawnFacingTargets[`0:${ROOM_COLS+3}`]={x:elevatorX,z:elevatorZ};
   stageSpawnFacingTargets[`1:${ROOM_COLS+3}`]={x:elevatorX,z:elevatorZ};
-  const floorMargin=10;
   const floorSegmentSpacing=idx===2?6:3;
   createCobblestoneFloor(STAGE_WORLD_WIDTH+floorMargin*2,ox-floorMargin,oz-floorMargin,STAGE_WORLD_DEPTH+floorMargin*2,FLOOR_LEVELS[0],lowerFloorOpenings,false,floorSegmentSpacing);
   createCobblestoneFloor(STAGE_WORLD_WIDTH+floorMargin*2,ox-floorMargin,oz-floorMargin,STAGE_WORLD_DEPTH+floorMargin*2,FLOOR_LEVELS[1],upperFloorHoles,false,floorSegmentSpacing);
@@ -166,7 +173,11 @@ function loadLocation(idx,options={}){
   }
   buildRegionalVisuals(idx,floorRooms,ox,oz);
   if(idx===1) loadCathedralGroundSlice(floorRooms[0]&&floorRooms[0][0]);
-  if(idx===1) cathedralExteriorBossSpawn=buildCathedralExteriorRoute(cathedralExitX,cathedralExitZ).bossSpawn;
+  if(idx===1){
+    const exteriorRoute=buildCathedralExteriorRoute(cathedralExitX,cathedralExitZ,cathedralEntryPosition);
+    cathedralExteriorBossSpawn=exteriorRoute.bossSpawn;
+    cathedralExteriorLegacyBossSpawnPosition=exteriorRoute.legacyBossSpawn;
+  }
   createDistantHorizon(idx);
   rebuildWallCollisionGrid();
   spawnDustMotes(60);

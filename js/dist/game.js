@@ -5974,6 +5974,9 @@ let cathedralExteriorSurfaces=[];
 let cathedralExteriorRamps=[];
 let cathedralFatalFallZones=[];
 const CATHEDRAL_EXTERIOR_OUTWARD_SHIFT=72;
+const CATHEDRAL_EXTERIOR_ENTRY_ROTATION_Y=Math.PI/2;
+const CATHEDRAL_EXTERIOR_ENTRY_OFFSET_X=4.9437577855615;
+const CATHEDRAL_EXTERIOR_ENTRY_Z=-1.550272472479442;
 
 function getCathedralExteriorFloorAt(x,z,currentY){
   if(!cathedralExteriorBounds||x<cathedralExteriorBounds.minX||x>cathedralExteriorBounds.maxX||z<cathedralExteriorBounds.minZ||z>cathedralExteriorBounds.maxZ)return null;
@@ -5995,11 +5998,19 @@ function getCathedralFatalFallAt(x,z,y){
   return cathedralFatalFallZones.find(zone=>x>=zone.minX&&x<=zone.maxX&&z>=zone.minZ&&z<=zone.maxZ&&y>=zone.minY&&y<=zone.maxY)||null;
 }
 
-function buildCathedralExteriorRoute(exitX,exitZ){
+function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
   cathedralExteriorSurfaces=[];cathedralExteriorRamps=[];cathedralFatalFallZones=[];
+  const entry=entryPosition||{x:exitX,z:exitZ,rotationY:0};
+  const routeRotationY=entry.rotationY??0,cos=Math.cos(routeRotationY),sin=Math.sin(routeRotationY);
+  const localToWorld=(x,z)=>({x:entry.x+cos*(x-exitX)+sin*(z-exitZ),z:entry.z-sin*(x-exitX)+cos*(z-exitZ)});
+  const transformBounds=bounds=>{
+    const points=[localToWorld(bounds.minX,bounds.minZ),localToWorld(bounds.minX,bounds.maxZ),localToWorld(bounds.maxX,bounds.minZ),localToWorld(bounds.maxX,bounds.maxZ)];
+    return {...bounds,minX:Math.min(...points.map(point=>point.x)),maxX:Math.max(...points.map(point=>point.x)),minZ:Math.min(...points.map(point=>point.z)),maxZ:Math.max(...points.map(point=>point.z))};
+  };
   const topY=FLOOR_LEVELS[1],lowerY=FLOOR_LEVELS[0];
   const roomX=exitX-ROOM_WORLD_SIZE/2,roomMaxX=roomX+ROOM_WORLD_SIZE;
   const wholeRoutePush=ROOM_WORLD_SIZE+CATHEDRAL_EXTERIOR_OUTWARD_SHIFT;
+  const entryRunwayStartZ=exitZ-Math.max(0,entry.x-stageBounds.maxX)-0.8;
   const platform={minX:exitX-11,maxX:exitX+11,minZ:exitZ+wholeRoutePush-1,maxZ:exitZ+wholeRoutePush+18};
   const firstStair={axis:'z',center:exitX+4,start:exitZ+18+wholeRoutePush,end:exitZ+36+wholeRoutePush,width:4.8,startY:topY,endY:9};
   const landing={minX:firstStair.center-4.2,maxX:firstStair.center+6.2,minZ:firstStair.end-4,maxZ:firstStair.end+4};
@@ -6008,9 +6019,9 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   const lowerCenterX=secondStair.end;
   const lowerPath={minX:lowerCenterX-3,maxX:lowerCenterX+3,minZ:secondStair.center-1,maxZ:secondStair.center+11+lowerLocationPush};
   const courtyard={minX:lowerCenterX-11,maxX:lowerCenterX+11,minZ:secondStair.center+8+lowerLocationPush,maxZ:secondStair.center+36+lowerLocationPush};
-  cathedralExteriorBounds={minX:exitX-14,maxX:courtyard.maxX,minZ:exitZ-2,maxZ:courtyard.maxZ};
+  cathedralExteriorBounds={minX:exitX-14,maxX:courtyard.maxX,minZ:Math.min(exitZ-2,entryRunwayStartZ),maxZ:courtyard.maxZ};
 
-  const root=new THREE.Group();
+  const root=new THREE.Group(),interiorFacadeRoot=new THREE.Group(),routeColliders=[];
   const cathedralPbr=getCathedralPbrMaterials(),wallMaterial=cathedralPbr.wall,floorMaterial=cathedralPbr.floor;
   const stoneMaterial=wallMaterial,darkStoneMaterial=wallMaterial,wornStoneMaterial=wallMaterial;
   const mossMaterial=new THREE.MeshStandardMaterial({color:0x38483d,roughness:0.98,metalness:0.01});
@@ -6019,7 +6030,7 @@ function buildCathedralExteriorRoute(exitX,exitZ){
   const flameMaterial=new THREE.MeshBasicMaterial({color:0xff8a34});
   const boneMaterial=new THREE.MeshStandardMaterial({color:0xb4a78e,roughness:0.96});
   const boxGeometry=new THREE.BoxGeometry(1,1,1);
-  const addBox=(x,y,z,w,h,d,material=stoneMaterial,cast=true)=>{
+  const addBox=(x,y,z,w,h,d,material=stoneMaterial,cast=true,targetRoot=root)=>{
     let geometry=boxGeometry;
     const cathedralSurface=material===wallMaterial||material===floorMaterial;
     if(cathedralSurface){
@@ -6033,12 +6044,16 @@ function buildCathedralExteriorRoute(exitX,exitZ){
       uv.needsUpdate=true;
     }
     const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
-    mesh.castShadow=cathedralSurface?false:cast;mesh.receiveShadow=cathedralSurface?material===floorMaterial:true;root.add(mesh);return mesh;
+    mesh.castShadow=cathedralSurface?false:cast;mesh.receiveShadow=cathedralSurface?material===floorMaterial:true;targetRoot.add(mesh);return mesh;
   };
-  const addCollider=(minX,maxX,minY,maxY,minZ,maxZ)=>wallColliders.push({minX,maxX,minY,maxY,minZ,maxZ,cx:(minX+maxX)/2,cy:(minY+maxY)/2,cz:(minZ+maxZ)/2,w:maxX-minX,h:maxY-minY,d:maxZ-minZ,floorY:minY});
+  const addCollider=(minX,maxX,minY,maxY,minZ,maxZ)=>routeColliders.push({minX,maxX,minY,maxY,minZ,maxZ,cx:(minX+maxX)/2,cy:(minY+maxY)/2,cz:(minZ+maxZ)/2,w:maxX-minX,h:maxY-minY,d:maxZ-minZ,floorY:minY});
   const addWall=(x,y,z,w,h,d,material=stoneMaterial)=>{
     addBox(x,y,z,w,h,d,material);
     addCollider(x-w/2,x+w/2,y-h/2,y+h/2,z-d/2,z+d/2);
+  };
+  const addInteriorWall=(x,y,z,w,h,d,material=stoneMaterial)=>{
+    addBox(x,y,z,w,h,d,material,true,interiorFacadeRoot);
+    wallColliders.push({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2,cx:x,cy:y,cz:z,w,h,d,floorY:y-h/2});
   };
   const addSurface=(minX,maxX,minZ,maxZ,y,thickness=0.9)=>{
     const width=maxX-minX,depth=maxZ-minZ;
@@ -6086,32 +6101,26 @@ function buildCathedralExteriorRoute(exitX,exitZ){
     const light=new THREE.PointLight(0xff8b3d,1.55,13,2);light.position.set(x,y+1.0,z+0.15);root.add(light);
   };
 
-  // Сплошная наружная стена босc-комнаты с узкой дверью; старый портал перехода не затрагивается.
+  // Существующая фасадная перегородка остаётся неподвижной; её дверной проём сохраняется.
   const facadeZ=exitZ-0.08,facadeHeight=10.5,doorHalf=2.7;
   const facadeY=topY+facadeHeight/2;
-  addWall((roomX+exitX-doorHalf)/2,facadeY,facadeZ,exitX-doorHalf-roomX,facadeHeight,0.78,stoneMaterial);
-  addWall((exitX+doorHalf+roomMaxX)/2,facadeY,facadeZ,roomMaxX-exitX-doorHalf,facadeHeight,0.78,stoneMaterial);
+  addInteriorWall((roomX+exitX-doorHalf)/2,facadeY,facadeZ,exitX-doorHalf-roomX,facadeHeight,0.78,stoneMaterial);
+  addInteriorWall((exitX+doorHalf+roomMaxX)/2,facadeY,facadeZ,roomMaxX-exitX-doorHalf,facadeHeight,0.78,stoneMaterial);
   for(const side of [-1,1]){
     const x=exitX+side*(doorHalf+0.18);
-    addWall(x,topY+4.55,facadeZ,0.5,9.1,1.0,wornStoneMaterial);
-    addBox(x,topY+9.25,facadeZ,0.78,0.42,1.05,darkStoneMaterial);
+    addInteriorWall(x,topY+4.55,facadeZ,0.5,9.1,1.0,wornStoneMaterial);
+    addInteriorWall(x,topY+9.25,facadeZ,0.78,0.42,1.05,darkStoneMaterial);
   }
-  addBox(exitX,topY+10.18,facadeZ,6.5,0.46,1.08,stoneMaterial);
-  // Непрерывный каменный настил связывает выход босc-комнаты с выдвинутой площадкой.
-  addSurface(platform.minX,platform.maxX,exitZ-1,platform.minZ+0.65,topY,0.9);
+  addInteriorWall(exitX,topY+10.18,facadeZ,6.5,0.46,1.08,stoneMaterial);
+  // Короткий настил подходит к восточной кромке здания, а затем продолжается наружу.
+  addSurface(platform.minX,platform.maxX,entryRunwayStartZ,platform.minZ+0.65,topY,0.9);
   // Выдвинутая площадка и лестничный марш перемещены вместе к уже сдвинутому нижнему маршруту.
   addSurface(platform.minX,platform.maxX,platform.minZ,platform.maxZ,topY,0.9);
   // Площадка обозрения: невысокие ограждения оставляют проход к спрятанной лестнице в дальнем углу.
-  // Проём в левом борту сохраняет связь с верхним обязательным коридором этапа 2.
+  // Внешний настил подходит к существующему боковому проёму на восточной кромке здания.
   const leftRailX=platform.minX+0.2,leftRailY=topY+0.72;
   const leftRailStartZ=exitZ+0.5,leftRailEndZ=platform.maxZ-0.5;
-  const upperRouteCrossingZ=exitZ+ROOM_WORLD_SIZE/2,leftRailOpeningHalf=1.5;
-  const addLeftRailSegment=(startZ,endZ)=>{
-    if(endZ<=startZ)return;
-    addWall(leftRailX,leftRailY,(startZ+endZ)/2,0.62,1.45,endZ-startZ,stoneMaterial);
-  };
-  addLeftRailSegment(leftRailStartZ,upperRouteCrossingZ-leftRailOpeningHalf);
-  addLeftRailSegment(upperRouteCrossingZ+leftRailOpeningHalf,leftRailEndZ);
+  addWall(leftRailX,leftRailY,(leftRailStartZ+leftRailEndZ)/2,0.62,1.45,leftRailEndZ-leftRailStartZ,stoneMaterial);
   addWall(platform.maxX-0.2,topY+0.72,(exitZ+platform.maxZ)/2,0.62,1.45,platform.maxZ-exitZ-1.0,stoneMaterial);
   addWall((platform.minX+exitX+0.8)/2,topY+0.72,platform.maxZ-0.35,exitX+0.8-platform.minX,1.45,0.62,stoneMaterial);
   addWall((exitX+8.0+platform.maxX)/2,topY+0.72,platform.maxZ-0.35,platform.maxX-exitX-8.0,1.45,0.62,stoneMaterial);
@@ -6197,9 +6206,40 @@ function buildCathedralExteriorRoute(exitX,exitZ){
     const bone=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,1.15,6),boneMaterial);bone.position.set(lowerCenterX-6+i*0.55,lowerY+0.2,courtyard.minZ+4+(i%2)*0.5);bone.rotation.z=0.18*i;bone.rotation.x=Math.PI/2;root.add(bone);
   }
 
+  // Мировые таблицы пола, рамп и падений должны совпадать с повёрнутой сценой.
+  cathedralExteriorBounds=transformBounds(cathedralExteriorBounds);
+  cathedralExteriorSurfaces=cathedralExteriorSurfaces.map(surface=>({...transformBounds(surface),y:surface.y}));
+  cathedralExteriorRamps=cathedralExteriorRamps.map(ramp=>{
+    const startPoint=localToWorld(ramp.axis==='x'?ramp.start:ramp.center,ramp.axis==='x'?ramp.center:ramp.start);
+    const endPoint=localToWorld(ramp.axis==='x'?ramp.end:ramp.center,ramp.axis==='x'?ramp.center:ramp.end);
+    const axis=Math.abs(endPoint.x-startPoint.x)>=Math.abs(endPoint.z-startPoint.z)?'x':'z';
+    const startCoord=axis==='x'?startPoint.x:startPoint.z,endCoord=axis==='x'?endPoint.x:endPoint.z;
+    const reversed=startCoord>endCoord;
+    return {axis,center:axis==='x'?(startPoint.z+endPoint.z)/2:(startPoint.x+endPoint.x)/2,
+      start:Math.min(startCoord,endCoord),end:Math.max(startCoord,endCoord),width:ramp.width,
+      startY:reversed?ramp.endY:ramp.startY,endY:reversed?ramp.startY:ramp.endY};
+  });
+  cathedralFatalFallZones=cathedralFatalFallZones.map(zone=>{
+    const transformed=transformBounds(zone),bloodStainPosition=localToWorld(zone.bloodStainPosition.x,zone.bloodStainPosition.z);
+    return {...transformed,minY:zone.minY,maxY:zone.maxY,targetY:zone.targetY,
+      bloodStainPosition:{...bloodStainPosition,y:zone.bloodStainPosition.y}};
+  });
+  routeColliders.forEach(collider=>{
+    const bounds=transformBounds(collider);
+    Object.assign(collider,bounds,{cx:(bounds.minX+bounds.maxX)/2,cz:(bounds.minZ+bounds.maxZ)/2,
+      w:bounds.maxX-bounds.minX,d:bounds.maxZ-bounds.minZ});
+  });
+  wallColliders.push(...routeColliders);
+
   mergeCathedralRouteSurfaces(root);
+  root.rotation.y=routeRotationY;
+  root.position.set(entry.x-cos*exitX-sin*exitZ,0,entry.z+sin*exitX-cos*exitZ);
+  root.updateMatrixWorld(true);
+  scene.add(interiorFacadeRoot);envObjects.push({mesh:interiorFacadeRoot});
   scene.add(root);envObjects.push({mesh:root});
-  return {bossSpawn:{x:lowerCenterX,z:(courtyard.minZ+courtyard.maxZ)/2,y:lowerY,rotationY:Math.PI}};
+  const bossPoint=localToWorld(lowerCenterX,(courtyard.minZ+courtyard.maxZ)/2);
+  return {bossSpawn:{x:bossPoint.x,z:bossPoint.z,y:lowerY,rotationY:Math.PI+routeRotationY},
+    legacyBossSpawn:{x:lowerCenterX,z:(courtyard.minZ+courtyard.maxZ)/2,y:lowerY}};
 }
 
 ;
@@ -7009,6 +7049,7 @@ function loadGeneratedDungeonArt(){
 
 /* --- js/world/location-loader.js --- */
 let stageRouteRoomCache=null,stageBossSpawnPosition=null,stageRouteExitCreated=false,stageCastleInteriorBuilt=false;
+let cathedralExteriorLegacyBossSpawnPosition=null;
 
 function activateStageBossArena(branch,arena){
   if(!stageBossRoutesEnabled||!branch||!arena||stageRouteBranch)return false;
@@ -7038,12 +7079,17 @@ function restoreStageBossCampaignExit(locationIndex){
   const arena={floor:1,room:ROOMS_PER_FLOOR-1};
   const room=stageRouteRoomCache?.[arena.floor]?.[arena.room];
   if(!room)return false;
-  stageRouteBranch=saved?.branch||'short';stageRouteExit={floor:arena.floor,room:arena.room};
-  const savedSpawn=saved?.spawn,fallback=stageBossSpawnPosition;
+  stageRouteBranch=saved?.branch||'short';stageRouteExit={floor:arena.floor,room:ROOMS_PER_FLOOR-1};
+  const savedSpawn=saved?.spawn,fallback=stageBossSpawnPosition,legacy=cathedralExteriorLegacyBossSpawnPosition;
+  const savedOffset=getStageCoordinateOffset(locationIndex);
+  const normalizedSavedX=Number.isFinite(savedSpawn?.x)?savedSpawn.x+(savedOffset&&savedSpawn.x<300?savedOffset:0):NaN;
+  const legacyCathedralSpawn=locationIndex===1&&legacy&&Number.isFinite(normalizedSavedX)&&Number.isFinite(savedSpawn?.z)&&
+    Math.hypot(normalizedSavedX-legacy.x,savedSpawn.z-legacy.z)<0.5&&(!Number.isFinite(savedSpawn?.y)||Math.abs(savedSpawn.y-legacy.y)<0.5);
+  const activeSavedSpawn=legacyCathedralSpawn?null:savedSpawn;
   stageBossSpawnPosition={
-    x:Number.isFinite(savedSpawn?.x)?savedSpawn.x+(getStageCoordinateOffset(locationIndex)&&savedSpawn.x<300?getStageCoordinateOffset(locationIndex):0):(fallback?.x??room.roomX+ROOM_WORLD_SIZE/2),
-    z:Number.isFinite(savedSpawn?.z)?savedSpawn.z:(fallback?.z??room.roomZ+ROOM_WORLD_SIZE/2),
-    y:Number.isFinite(savedSpawn?.y)?savedSpawn.y:(fallback?.y??room.floorY),room
+    x:Number.isFinite(activeSavedSpawn?.x)?activeSavedSpawn.x+(getStageCoordinateOffset(locationIndex)&&activeSavedSpawn.x<300?getStageCoordinateOffset(locationIndex):0):(fallback?.x??room.roomX+ROOM_WORLD_SIZE/2),
+    z:Number.isFinite(activeSavedSpawn?.z)?activeSavedSpawn.z:(fallback?.z??room.roomZ+ROOM_WORLD_SIZE/2),
+    y:Number.isFinite(activeSavedSpawn?.y)?activeSavedSpawn.y:(fallback?.y??room.floorY),room
   };
   spawnStageBossCampaignExit();
   return true;
@@ -7056,7 +7102,7 @@ function loadLocation(idx,options={}){
   if(!isDevDungeonPreset&&!canEnterLocation(idx)){notify('СЮЖЕТНЫЙ ПУТЬ ЕЩЁ ЗАКРЫТ');return false;}
   generatedDungeonLoadToken++;
   clearWorld();
-  stageRouteRoomCache=null;stageBossSpawnPosition=null;stageRouteExitCreated=false;stageCastleInteriorBuilt=false;
+  stageRouteRoomCache=null;stageBossSpawnPosition=null;stageRouteExitCreated=false;stageCastleInteriorBuilt=false;cathedralExteriorLegacyBossSpawnPosition=null;
   if(isDevDungeonPreset)window.devSandboxActive=true;
   gameMode = GameMode.PLAYING;
   currentLocation = idx;
@@ -7084,7 +7130,7 @@ function loadLocation(idx,options={}){
   $('locName').classList.remove('show'); void $('locName').offsetWidth;
   $('locName').classList.add('show');
   $('bossWrap').classList.remove('show');
-  const ox=stageBounds.minX,oz=stageBounds.minZ;
+  const ox=stageBounds.minX,oz=stageBounds.minZ,floorMargin=10;
   let cathedralExteriorBossSpawn=null;
   const mountainRoute=idx===2?getMountainRouteLayout(ox,oz):null;
   const gothicLayout=idx===2?getGothicChasmLayout(ox,oz):null;
@@ -7109,8 +7155,10 @@ function loadLocation(idx,options={}){
   const elevatorX=ox+3*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
   const elevatorZ=oz+ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
   stairHoles.push({x0:elevatorX-3.25,x1:elevatorX+3.25,z0:elevatorZ-3.25,z1:elevatorZ+3.25});
-  const cathedralExitX=ox+4*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2,cathedralExitZ=oz+STAGE_WORLD_DEPTH/2;
-  const cathedralExitVoid=idx===1?{x0:ox+4*ROOM_WORLD_SIZE-10,x1:ox+5*ROOM_WORLD_SIZE+10,z0:cathedralExitZ,z1:cathedralExitZ+10.1}:null;
+  const cathedralExitX=ox+4*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
+  const cathedralExitZ=oz+STAGE_WORLD_DEPTH/2;
+  const cathedralEntryPosition=idx===1?{x:stageBounds.maxX+CATHEDRAL_EXTERIOR_ENTRY_OFFSET_X,z:CATHEDRAL_EXTERIOR_ENTRY_Z,rotationY:CATHEDRAL_EXTERIOR_ENTRY_ROTATION_Y}:null;
+  const cathedralExitVoid=idx===1?{x0:stageBounds.maxX-1,x1:stageBounds.maxX+floorMargin,z0:cathedralEntryPosition.z-11,z1:cathedralEntryPosition.z+11}:null;
   const exteriorVoids=cathedralExitVoid?[cathedralExitVoid]:[];
   const lowerFloorOpenings=idx===2?[mountainRoute.wellOpening,mountainRoute.spiralOpening,gothicLayout.void]:exteriorVoids;
   mountainFloorVoids=idx===2?lowerFloorOpenings:[];
@@ -7134,7 +7182,6 @@ function loadLocation(idx,options={}){
   });
   stageSpawnFacingTargets[`0:${ROOM_COLS+3}`]={x:elevatorX,z:elevatorZ};
   stageSpawnFacingTargets[`1:${ROOM_COLS+3}`]={x:elevatorX,z:elevatorZ};
-  const floorMargin=10;
   const floorSegmentSpacing=idx===2?6:3;
   createCobblestoneFloor(STAGE_WORLD_WIDTH+floorMargin*2,ox-floorMargin,oz-floorMargin,STAGE_WORLD_DEPTH+floorMargin*2,FLOOR_LEVELS[0],lowerFloorOpenings,false,floorSegmentSpacing);
   createCobblestoneFloor(STAGE_WORLD_WIDTH+floorMargin*2,ox-floorMargin,oz-floorMargin,STAGE_WORLD_DEPTH+floorMargin*2,FLOOR_LEVELS[1],upperFloorHoles,false,floorSegmentSpacing);
@@ -7176,7 +7223,11 @@ function loadLocation(idx,options={}){
   }
   buildRegionalVisuals(idx,floorRooms,ox,oz);
   if(idx===1) loadCathedralGroundSlice(floorRooms[0]&&floorRooms[0][0]);
-  if(idx===1) cathedralExteriorBossSpawn=buildCathedralExteriorRoute(cathedralExitX,cathedralExitZ).bossSpawn;
+  if(idx===1){
+    const exteriorRoute=buildCathedralExteriorRoute(cathedralExitX,cathedralExitZ,cathedralEntryPosition);
+    cathedralExteriorBossSpawn=exteriorRoute.bossSpawn;
+    cathedralExteriorLegacyBossSpawnPosition=exteriorRoute.legacyBossSpawn;
+  }
   createDistantHorizon(idx);
   rebuildWallCollisionGrid();
   spawnDustMotes(60);
