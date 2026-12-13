@@ -88,8 +88,8 @@ function buildLevelFromJSON(levelData) {
     // хранятся в игровых единицах, поэтому для компактного preview
     // масштабируются вместе с комнатой 54 -> 12.
     (room.objects || []).filter(object => object.enabled !== false && (object.type === 'stair' || (object.type === 'lift' && object.variant === 'canonical'))).forEach(object => {
-      const factor = room.size.w / 54, ox = room.position.x + (object.x || 0) * factor, oz = room.position.z + (object.z || 0) * factor;
-      const lower = room.position.y + (object.lowerY || 0) * factor, upper = room.position.y + (object.upperY || 17) * factor;
+      const placement = previewObjectPlacement(room, object), factor = placement.factor;
+      const {x: ox, z: oz, lower, upper} = placement;
       if (object.type === 'stair') {
         const count = Math.ceil((object.run || 28) / 3), material = new THREE.MeshStandardMaterial({ color: 0x77727b });
         for (let i = 0; i < count; i++) {
@@ -109,9 +109,8 @@ function buildLevelFromJSON(levelData) {
       const target = levelData.rooms.find(r => r.id === conn.target);
       if (!target) return;
 
-      const midX = (room.position.x + target.position.x) / 2;
-      const midY = (room.position.y + target.position.y) / 2 + 2;
-      const midZ = (room.position.z + target.position.z) / 2;
+      const connectionPoint = previewConnectionPoint(room, target);
+      const {x: midX, y: midY, z: midZ} = connectionPoint;
 
       let doorColor = 0x8b4513; // Коричневый
       if (conn.type === 'shortcut') doorColor = 0x60a5fa; // Синий
