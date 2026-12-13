@@ -531,6 +531,74 @@ function validationTopologyTyped(rooms, edges) {
     });
     return result;
 }
+const FORMAT_DOOR_SIDES = ['north', 'east', 'south', 'west'];
+function formatRecord(value) {
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+}
+function formatName(room) { return String(room.name || 'Безымянная комната'); }
+function formatObjectName(object, index) { return String(object.name || object.type || index); }
+function formatFinite(value) { return Number.isFinite(Number(value)); }
+function formatGridValid(grid) {
+    return Array.isArray(grid) && grid.length === 9 && grid.every(row => Array.isArray(row) && row.length === 9 && row.every(cell => cell === 0 || cell === 1));
+}
+function formatDoorsValid(doors) {
+    const record = formatRecord(doors);
+    return !!record && FORMAT_DOOR_SIDES.every(side => record[side] === undefined || typeof record[side] === 'boolean');
+}
+function formatDoorCellsValid(doorCells) {
+    const record = formatRecord(doorCells);
+    return !!record && FORMAT_DOOR_SIDES.every(side => {
+        const cells = record[side];
+        return cells === undefined || (Array.isArray(cells) && cells.every(index => Number.isInteger(index) && index >= 0 && index <= 8));
+    });
+}
+function validationFormatTyped(input) {
+    const room = formatRecord(input);
+    if (!room)
+        return ['❌ Комната имеет неверный формат.'];
+    const errors = [];
+    const name = formatName(room);
+    const grid = room.grid;
+    if (grid !== undefined && !formatGridValid(grid))
+        errors.push(`❌ Геометрия комнаты "${name}" должна быть сеткой 9×9 из пола и стен.`);
+    if (room.doors !== undefined && !formatDoorsValid(room.doors))
+        errors.push(`❌ У комнаты "${name}" неверно описаны дверные проёмы.`);
+    if (room.doorCells !== undefined && !formatDoorCellsValid(room.doorCells))
+        errors.push(`❌ У комнаты "${name}" неверно указаны клетки дверных проёмов.`);
+    const cells = formatRecord(room.doorCells);
+    if (cells && formatGridValid(grid)) {
+        const boundary = { north: 0, south: 8, west: 0, east: 8 };
+        FORMAT_DOOR_SIDES.forEach(side => {
+            const sideCells = Array.isArray(cells[side]) ? cells[side] : [];
+            sideCells.forEach(index => {
+                const numericIndex = Number(index);
+                const x = side === 'north' || side === 'south' ? numericIndex : boundary[side];
+                const z = side === 'west' || side === 'east' ? numericIndex : boundary[side];
+                if (grid[z]?.[x] !== 0)
+                    errors.push(`❌ Проём ${side}, клетка ${numericIndex} в комнате "${name}" не является полом.`);
+            });
+        });
+    }
+    const objects = room.objects;
+    if (objects !== undefined && !Array.isArray(objects))
+        errors.push(`❌ Объекты комнаты "${name}" имеют неверный формат.`);
+    if (Array.isArray(objects))
+        objects.forEach((inputObject, index) => {
+            const object = formatRecord(inputObject);
+            if (!object || typeof object.type !== 'string' || !object.type)
+                errors.push(`❌ Объект №${index + 1} в комнате "${name}" не имеет типа.`);
+            ['x', 'y', 'z', 'rotation'].forEach(key => {
+                if (object && object[key] !== undefined && !formatFinite(object[key]))
+                    errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверную координату ${key}.`);
+            });
+            const scale = object && formatRecord(object.scale);
+            ['x', 'y', 'z'].forEach(key => {
+                if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0))
+                    errors.push(`❌ Масштаб объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" по оси ${key} должен быть больше нуля.`);
+            });
+        });
+    return errors;
+}
 
 ;
 
@@ -1622,23 +1690,9 @@ function validateMap() {
 
   // Проверка 4: геометрия, двери и объекты.
   allRooms.forEach(room=>{
-    if(room.grid!==undefined&&(!Array.isArray(room.grid)||room.grid.length!==9||room.grid.some(row=>!Array.isArray(row)||row.length!==9||row.some(cell=>cell!==0&&cell!==1))))errors.push(`❌ Геометрия комнаты "${room.name}" должна быть сеткой 9×9 из пола и стен.`);
-    if(room.doors!==undefined&&(!room.doors||DOOR_SIDES.some(side=>room.doors[side]!==undefined&&typeof room.doors[side]!=='boolean')))errors.push(`❌ У комнаты "${room.name}" неверно описаны дверные проёмы.`);
-    if(room.doorCells!==undefined&&(!room.doorCells||DOOR_SIDES.some(side=>room.doorCells[side]!==undefined&&(!Array.isArray(room.doorCells[side])||room.doorCells[side].some(index=>!Number.isInteger(index)||index<0||index>8)))))errors.push(`❌ У комнаты "${room.name}" неверно указаны клетки дверных проёмов.`);
-    if(room.doorCells&&Array.isArray(room.grid)){
-      const boundary={north:0,south:8,west:0,east:8};
-      DOOR_SIDES.forEach(side=>(room.doorCells[side]||[]).forEach(index=>{
-        const x=side==='north'||side==='south'?index:boundary[side],z=side==='west'||side==='east'?index:boundary[side];
-        if(room.grid[z]?.[x]!==0)errors.push(`❌ Проём ${side}, клетка ${index} в комнате "${room.name}" не является полом.`);
-      }));
-    }
+    errors.push(...validationFormatTyped(room));
     validateRoomDoorState(room,errors,warnings);
     validateRoomObjectIntersections(room,errors,warnings,state.sourceLayout==='spider-castle-canonical');
-    (room.objects||[]).forEach((object,index)=>{
-      if(!object||typeof object.type!=='string'||!object.type)errors.push(`❌ Объект №${index+1} в комнате "${room.name}" не имеет типа.`);
-      ['x','y','z','rotation'].forEach(key=>{if(object&&object[key]!==undefined&&!Number.isFinite(Number(object[key])))errors.push(`❌ Объект "${object?.name||object?.type||index}" в комнате "${room.name}" имеет неверную координату ${key}.`);});
-      ['x','y','z'].forEach(key=>{if(object?.scale?.[key]!==undefined&&(!Number.isFinite(Number(object.scale[key]))||Number(object.scale[key])<=0))errors.push(`❌ Масштаб объекта "${object?.name||object?.type||index}" в комнате "${room.name}" по оси ${key} должен быть больше нуля.`);});
-    });
   });
 
   // Проверка 5: соседние комнаты, точные проходы и соответствие графу.

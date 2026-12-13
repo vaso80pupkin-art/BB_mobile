@@ -59,23 +59,9 @@ function validateMap() {
 
   // Проверка 4: геометрия, двери и объекты.
   allRooms.forEach(room=>{
-    if(room.grid!==undefined&&(!Array.isArray(room.grid)||room.grid.length!==9||room.grid.some(row=>!Array.isArray(row)||row.length!==9||row.some(cell=>cell!==0&&cell!==1))))errors.push(`❌ Геометрия комнаты "${room.name}" должна быть сеткой 9×9 из пола и стен.`);
-    if(room.doors!==undefined&&(!room.doors||DOOR_SIDES.some(side=>room.doors[side]!==undefined&&typeof room.doors[side]!=='boolean')))errors.push(`❌ У комнаты "${room.name}" неверно описаны дверные проёмы.`);
-    if(room.doorCells!==undefined&&(!room.doorCells||DOOR_SIDES.some(side=>room.doorCells[side]!==undefined&&(!Array.isArray(room.doorCells[side])||room.doorCells[side].some(index=>!Number.isInteger(index)||index<0||index>8)))))errors.push(`❌ У комнаты "${room.name}" неверно указаны клетки дверных проёмов.`);
-    if(room.doorCells&&Array.isArray(room.grid)){
-      const boundary={north:0,south:8,west:0,east:8};
-      DOOR_SIDES.forEach(side=>(room.doorCells[side]||[]).forEach(index=>{
-        const x=side==='north'||side==='south'?index:boundary[side],z=side==='west'||side==='east'?index:boundary[side];
-        if(room.grid[z]?.[x]!==0)errors.push(`❌ Проём ${side}, клетка ${index} в комнате "${room.name}" не является полом.`);
-      }));
-    }
+    errors.push(...validationFormatTyped(room));
     validateRoomDoorState(room,errors,warnings);
     validateRoomObjectIntersections(room,errors,warnings,state.sourceLayout==='spider-castle-canonical');
-    (room.objects||[]).forEach((object,index)=>{
-      if(!object||typeof object.type!=='string'||!object.type)errors.push(`❌ Объект №${index+1} в комнате "${room.name}" не имеет типа.`);
-      ['x','y','z','rotation'].forEach(key=>{if(object&&object[key]!==undefined&&!Number.isFinite(Number(object[key])))errors.push(`❌ Объект "${object?.name||object?.type||index}" в комнате "${room.name}" имеет неверную координату ${key}.`);});
-      ['x','y','z'].forEach(key=>{if(object?.scale?.[key]!==undefined&&(!Number.isFinite(Number(object.scale[key]))||Number(object.scale[key])<=0))errors.push(`❌ Масштаб объекта "${object?.name||object?.type||index}" в комнате "${room.name}" по оси ${key} должен быть больше нуля.`);});
-    });
   });
 
   // Проверка 5: соседние комнаты, точные проходы и соответствие графу.
