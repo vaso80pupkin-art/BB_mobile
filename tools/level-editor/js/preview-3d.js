@@ -12,6 +12,15 @@ function addPreviewObjectLabel(room,object,placement){
   sprite.scale.set(4.4*placement.factor,.88*placement.factor,1);sprite.userData={editorObjectLabel:true,editorObjectId:object.id,editorObjectType:object.type};levelGroup.add(sprite);
 }
 
+function addPreviewObjectLink(sourceRoom,sourceObject,targetRoom,targetObject){
+  const source=previewObjectPoint(sourceRoom,sourceObject),target=previewObjectPoint(targetRoom,targetObject);
+  const geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(source.x,source.y,source.z),new THREE.Vector3(target.x,target.y,target.z)]);
+  const material=new THREE.LineBasicMaterial({color:sourceObject.type==='lever'?0x62e58a:0xe0ad59,transparent:true,opacity:.9,depthTest:false});
+  const line=new THREE.Line(geometry,material);line.userData={editorObjectLink:true,sourceObjectId:sourceObject.id,targetObjectId:targetObject.id};levelGroup.add(line);
+  const endpoint=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0x60a5fa,depthTest:false}));
+  endpoint.position.set(target.x,target.y,target.z);endpoint.userData={editorObjectLinkEndpoint:true,targetObjectId:targetObject.id};levelGroup.add(endpoint);
+}
+
 function addPreviewObjectVisual(room,object){
   if(object.enabled===false||object.type==='stair'||(object.type==='lift'&&object.variant==='canonical'))return;
   const placement=previewObjectPlacement(room,object),visual=previewObjectVisualTyped(object),factor=placement.factor;
@@ -70,6 +79,8 @@ function buildLevelFromJSON(levelData) {
     lift: 0x8ec3d5, rope: 0xeacb86, boss: 0xf87171,
     secret: 0x997348, shortcut: 0x60a5fa, dead: 0x555555
   };
+  const objectIndex=new Map();
+  levelData.rooms.forEach(room=>(room.objects||[]).forEach(object=>{if(object.id)objectIndex.set(object.id,{room,object});}));
 
   levelData.rooms.forEach(room => {
     // Для карт с grid показываем настоящую клеточную геометрию.
@@ -140,6 +151,11 @@ function buildLevelFromJSON(levelData) {
 
     // Все остальные объекты редактора получают простую, но различимую preview-геометрию.
     (room.objects || []).forEach(object => addPreviewObjectVisual(room, object));
+    (room.objects || []).forEach(object=>{
+      if(object.enabled===false||!object.targetObjectId)return;
+      const target=objectIndex.get(object.targetObjectId);if(!target||target.object.enabled===false)return;
+      addPreviewObjectLink(room,object,target.room,target.object);
+    });
 
     // Двери / Связи
     room.connections.forEach(conn => {

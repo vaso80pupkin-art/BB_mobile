@@ -13,6 +13,11 @@ interface PreviewConnectionPoint {
   y: number;
   z: number;
 }
+interface PreviewObjectPoint {
+  x: number;
+  y: number;
+  z: number;
+}
 interface PreviewObjectVisual {
   kind: 'sphere' | 'box' | 'cylinder' | 'puddle' | 'marker';
   color: number;
@@ -35,6 +40,15 @@ function previewObjectPlacement(room: PreviewRoom, object: PreviewObject): Previ
     z: room.position.z + (object.z || 0) * factor,
     lower: room.position.y + (object.lowerY || 0) * factor,
     upper: room.position.y + (object.upperY || 17) * factor,
+  };
+}
+
+function previewObjectPoint(room: PreviewRoom, object: PreviewObject): PreviewObjectPoint {
+  const placement = previewObjectPlacement(room, object);
+  return {
+    x: placement.x,
+    y: room.position.y + ((Number(object.y) || 0) + 1.2) * placement.factor,
+    z: placement.z,
   };
 }
 

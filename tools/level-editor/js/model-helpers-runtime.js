@@ -597,6 +597,43 @@ function validationFormatTyped(input) {
         });
     return errors;
 }
+function validationObjectLinksTyped(rooms) {
+    const result = { errors: [], warnings: [], issues: [] };
+    const objects = new Map();
+    rooms.forEach(room => (room.objects || []).forEach(object => {
+        if (!object.id)
+            return;
+        if (objects.has(object.id)) {
+            const message = `❌ Повторяющийся ID объекта "${object.id}" встречается более одного раза.`;
+            result.errors.push(message);
+            result.issues.push({ roomId: room.id, objectId: object.id, message });
+            return;
+        }
+        objects.set(object.id, { room, object });
+    }));
+    rooms.forEach(room => (room.objects || []).forEach(object => {
+        const targetId = typeof object.targetObjectId === 'string' ? object.targetObjectId.trim() : '';
+        if (!targetId)
+            return;
+        const target = objects.get(targetId);
+        if (!target) {
+            const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" ссылается на отсутствующий объект "${targetId}".`;
+            result.errors.push(message);
+            result.issues.push({ roomId: room.id, objectId: object.id, message });
+            return;
+        }
+        if (object.type === 'lever' && target.object.type !== 'door') {
+            const message = `❌ Рычаг "${object.name || object.id}" может открывать только дверь, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
+            result.errors.push(message);
+            result.issues.push({ roomId: room.id, objectId: object.id, message });
+        }
+        if (object.type === 'door' && target.object.type !== 'door') {
+            const message = `⚠️ Связь двери "${object.name || object.id}" с объектом "${target.object.name || target.object.id}" сохранена, но пока не используется runtime.`;
+            result.warnings.push(message);
+        }
+    }));
+    return result;
+}
 function previewRoomFactor(room) {
     return room.size.w / 54;
 }
@@ -608,6 +645,14 @@ function previewObjectPlacement(room, object) {
         z: room.position.z + (object.z || 0) * factor,
         lower: room.position.y + (object.lowerY || 0) * factor,
         upper: room.position.y + (object.upperY || 17) * factor,
+    };
+}
+function previewObjectPoint(room, object) {
+    const placement = previewObjectPlacement(room, object);
+    return {
+        x: placement.x,
+        y: room.position.y + ((Number(object.y) || 0) + 1.2) * placement.factor,
+        z: placement.z,
     };
 }
 function previewConnectionPoint(room, target) {

@@ -37,6 +37,15 @@ function validateDoorConnections(rooms,edges,errors,warnings){
   const result=validationDoorConnectionsTyped(rooms,edges);
   errors.push(...result.errors);warnings.push(...result.warnings);
 }
+function validateObjectLinks(rooms,errors,warnings){
+  const result=validationObjectLinksTyped(rooms);
+  errors.push(...result.errors);warnings.push(...result.warnings);
+  result.issues.forEach(issue=>{
+    const room=rooms.find(candidate=>candidate.id===issue.roomId);
+    const object=room?.objects?.find(candidate=>candidate.id===issue.objectId);
+    if(room&&object)markValidationIssue(room,'error',[],object);
+  });
+}
 function validateMap() {
   const errors = [];
   const warnings = [];
@@ -52,6 +61,8 @@ function validateMap() {
     w.rooms.forEach(r => allRooms.push({ ...r, floorName: w.title }));
     w.edges.forEach(e => allEdges.push(e));
   });
+
+  validateObjectLinks(allRooms,errors,warnings);
 
   // Проверки 1–3: топология карты.
   const topology=validationTopologyTyped(allRooms,allEdges);

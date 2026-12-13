@@ -9,6 +9,7 @@ const interactables = fs.readFileSync(path.join(root, 'js/world/interactables.js
 const preview = fs.readFileSync(path.join(root, 'tools/level-editor/js/preview-3d.js'), 'utf8');
 const drawer = fs.readFileSync(path.join(root, 'tools/level-editor/js/drawer.js'), 'utf8');
 const formatValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-format.ts'), 'utf8');
+const linkValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-links.ts'), 'utf8');
 const editorTypes = fs.readFileSync(path.join(root, 'tools/level-editor/types/level-editor.d.ts'), 'utf8');
 
 test('dev runtime has dedicated branches for editor object visuals', () => {
@@ -46,6 +47,9 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(drawer, /ID целевой двери\/объекта/);
   assert.match(drawer, /Старые карты без этого поля продолжают работать/);
   assert.match(formatValidation, /targetObjectId !== undefined/);
+  assert.match(linkValidation, /function validationObjectLinksTyped/);
+  assert.match(linkValidation, /отсутствующий объект/);
+  assert.match(linkValidation, /может открывать только дверь/);
 });
 
 test('dev object transfer does not replace native campaign loaders', () => {
@@ -60,4 +64,7 @@ test('3D preview labels every editor object, including vertical objects', () => 
   assert.match(preview, /function addPreviewObjectLabel\(room,object,placement\)/);
   assert.match(preview, /editorObjectLabel:true/);
   assert.equal((preview.match(/addPreviewObjectLabel\(room,object,placement\)/g) || []).length, 3);
+  assert.match(preview, /function addPreviewObjectLink\(sourceRoom,sourceObject,targetRoom,targetObject\)/);
+  assert.match(preview, /editorObjectLink:true/);
+  assert.match(preview, /objectIndex\.get\(object\.targetObjectId\)/);
 });

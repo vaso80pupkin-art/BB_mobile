@@ -601,6 +601,43 @@ function validationFormatTyped(input) {
         });
     return errors;
 }
+function validationObjectLinksTyped(rooms) {
+    const result = { errors: [], warnings: [], issues: [] };
+    const objects = new Map();
+    rooms.forEach(room => (room.objects || []).forEach(object => {
+        if (!object.id)
+            return;
+        if (objects.has(object.id)) {
+            const message = `❌ Повторяющийся ID объекта "${object.id}" встречается более одного раза.`;
+            result.errors.push(message);
+            result.issues.push({ roomId: room.id, objectId: object.id, message });
+            return;
+        }
+        objects.set(object.id, { room, object });
+    }));
+    rooms.forEach(room => (room.objects || []).forEach(object => {
+        const targetId = typeof object.targetObjectId === 'string' ? object.targetObjectId.trim() : '';
+        if (!targetId)
+            return;
+        const target = objects.get(targetId);
+        if (!target) {
+            const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" ссылается на отсутствующий объект "${targetId}".`;
+            result.errors.push(message);
+            result.issues.push({ roomId: room.id, objectId: object.id, message });
+            return;
+        }
+        if (object.type === 'lever' && target.object.type !== 'door') {
+            const message = `❌ Рычаг "${object.name || object.id}" может открывать только дверь, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
+            result.errors.push(message);
+            result.issues.push({ roomId: room.id, objectId: object.id, message });
+        }
+        if (object.type === 'door' && target.object.type !== 'door') {
+            const message = `⚠️ Связь двери "${object.name || object.id}" с объектом "${target.object.name || target.object.id}" сохранена, но пока не используется runtime.`;
+            result.warnings.push(message);
+        }
+    }));
+    return result;
+}
 function previewRoomFactor(room) {
     return room.size.w / 54;
 }
@@ -612,6 +649,14 @@ function previewObjectPlacement(room, object) {
         z: room.position.z + (object.z || 0) * factor,
         lower: room.position.y + (object.lowerY || 0) * factor,
         upper: room.position.y + (object.upperY || 17) * factor,
+    };
+}
+function previewObjectPoint(room, object) {
+    const placement = previewObjectPlacement(room, object);
+    return {
+        x: placement.x,
+        y: room.position.y + ((Number(object.y) || 0) + 1.2) * placement.factor,
+        z: placement.z,
     };
 }
 function previewConnectionPoint(room, target) {
@@ -1721,6 +1766,15 @@ function validateDoorConnections(rooms,edges,errors,warnings){
   const result=validationDoorConnectionsTyped(rooms,edges);
   errors.push(...result.errors);warnings.push(...result.warnings);
 }
+function validateObjectLinks(rooms,errors,warnings){
+  const result=validationObjectLinksTyped(rooms);
+  errors.push(...result.errors);warnings.push(...result.warnings);
+  result.issues.forEach(issue=>{
+    const room=rooms.find(candidate=>candidate.id===issue.roomId);
+    const object=room?.objects?.find(candidate=>candidate.id===issue.objectId);
+    if(room&&object)markValidationIssue(room,'error',[],object);
+  });
+}
 function validateMap() {
   const errors = [];
   const warnings = [];
@@ -1736,6 +1790,8 @@ function validateMap() {
     w.rooms.forEach(r => allRooms.push({ ...r, floorName: w.title }));
     w.edges.forEach(e => allEdges.push(e));
   });
+
+  validateObjectLinks(allRooms,errors,warnings);
 
   // Проверки 1–3: топология карты.
   const topology=validationTopologyTyped(allRooms,allEdges);
@@ -1785,6 +1841,15 @@ function addPreviewObjectLabel(room,object,placement){
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
   sprite.position.set(placement.x,room.position.y+((Number(object.y)||0)+2.4)*placement.factor,placement.z);
   sprite.scale.set(4.4*placement.factor,.88*placement.factor,1);sprite.userData={editorObjectLabel:true,editorObjectId:object.id,editorObjectType:object.type};levelGroup.add(sprite);
+}
+
+function addPreviewObjectLink(sourceRoom,sourceObject,targetRoom,targetObject){
+  const source=previewObjectPoint(sourceRoom,sourceObject),target=previewObjectPoint(targetRoom,targetObject);
+  const geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(source.x,source.y,source.z),new THREE.Vector3(target.x,target.y,target.z)]);
+  const material=new THREE.LineBasicMaterial({color:sourceObject.type==='lever'?0x62e58a:0xe0ad59,transparent:true,opacity:.9,depthTest:false});
+  const line=new THREE.Line(geometry,material);line.userData={editorObjectLink:true,sourceObjectId:sourceObject.id,targetObjectId:targetObject.id};levelGroup.add(line);
+  const endpoint=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0x60a5fa,depthTest:false}));
+  endpoint.position.set(target.x,target.y,target.z);endpoint.userData={editorObjectLinkEndpoint:true,targetObjectId:targetObject.id};levelGroup.add(endpoint);
 }
 
 function addPreviewObjectVisual(room,object){
@@ -1845,6 +1910,8 @@ function buildLevelFromJSON(levelData) {
     lift: 0x8ec3d5, rope: 0xeacb86, boss: 0xf87171,
     secret: 0x997348, shortcut: 0x60a5fa, dead: 0x555555
   };
+  const objectIndex=new Map();
+  levelData.rooms.forEach(room=>(room.objects||[]).forEach(object=>{if(object.id)objectIndex.set(object.id,{room,object});}));
 
   levelData.rooms.forEach(room => {
     // Для карт с grid показываем настоящую клеточную геометрию.
@@ -1915,6 +1982,11 @@ function buildLevelFromJSON(levelData) {
 
     // Все остальные объекты редактора получают простую, но различимую preview-геометрию.
     (room.objects || []).forEach(object => addPreviewObjectVisual(room, object));
+    (room.objects || []).forEach(object=>{
+      if(object.enabled===false||!object.targetObjectId)return;
+      const target=objectIndex.get(object.targetObjectId);if(!target||target.object.enabled===false)return;
+      addPreviewObjectLink(room,object,target.room,target.object);
+    });
 
     // Двери / Связи
     room.connections.forEach(conn => {

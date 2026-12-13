@@ -18,6 +18,7 @@
     "tools/level-editor/types/validation-doors.ts",
     "tools/level-editor/types/validation-topology.ts",
     "tools/level-editor/types/validation-format.ts",
+    "tools/level-editor/types/validation-links.ts",
     "tools/level-editor/types/preview-data.ts"
   ]
 }
