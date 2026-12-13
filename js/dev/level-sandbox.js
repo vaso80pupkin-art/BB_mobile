@@ -708,7 +708,7 @@
   function devObjectControlledByLever(objectId){
     if(!objectId||!mapRuntime)return false;
     for(const room of mapRuntime.nodes.values())for(const candidate of room.objects||[]){
-      if(candidate.enabled!==false&&candidate.type==='lever'&&candidate.targetObjectId===objectId)return true;
+      if(candidate.enabled!==false&&candidate.type==='lever'&&String(candidate.targetObjectId||'').trim()===objectId)return true;
     }
     return false;
   }

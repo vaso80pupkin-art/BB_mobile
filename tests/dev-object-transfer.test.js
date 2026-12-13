@@ -47,6 +47,7 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(editorTypes, /targetObjectId\?: string/);
   assert.match(drawer, /ID целевой двери\/объекта/);
   assert.match(drawer, /Старые карты без этого поля продолжают работать/);
+  assert.match(drawer, /canonical-lift, shortcut_f0 и shortcut_f1/);
   assert.match(formatValidation, /targetObjectId !== undefined/);
   assert.match(linkValidation, /function validationObjectLinksTyped/);
   assert.match(linkValidation, /отсутствующий объект/);
@@ -57,6 +58,7 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(sandbox, /canonical-'\+kind\+'-'\+lower\.id\+'-'\+upper\.id/);
   assert.match(sandbox, /canonical-shortcut-'\+connection\.from\+'-'\+connection\.to/);
   assert.match(sandbox, /linkedInteractions\|\|\[\]/);
+  assert.match(sandbox, /String\(candidate\.targetObjectId\|\|''\)\.trim\(\)/);
 });
 
 test('dev object transfer does not replace native campaign loaders', () => {
