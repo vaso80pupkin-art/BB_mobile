@@ -51,6 +51,15 @@ function validationObjectLinksTyped(rooms: LinkValidationRoom[]): ObjectLinkVali
         result.warnings.push(message);
       }
     });
+    const requiredIds = (Array.isArray(object.requiresObjectIds) ? object.requiresObjectIds : [])
+      .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
+      .filter((requiredId, index, all) => !!requiredId && all.indexOf(requiredId) === index);
+    requiredIds.forEach(requiredId => {
+      if (objects.has(requiredId)) return;
+      const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" требует отсутствующий объект "${requiredId}".`;
+      result.errors.push(message);
+      result.issues.push({ roomId: room.id, objectId: object.id, message });
+    });
   }));
 
   return result;

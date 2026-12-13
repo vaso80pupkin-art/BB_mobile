@@ -56,6 +56,7 @@ function validationFormatTyped(input: unknown): string[] {
     });
     if (object?.targetObjectId !== undefined && typeof object.targetObjectId !== 'string') errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный targetObjectId.`);
     if (object?.targetObjectIds !== undefined && (!Array.isArray(object.targetObjectIds) || object.targetObjectIds.length > 16 || object.targetObjectIds.some(targetId => typeof targetId !== 'string'))) errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список targetObjectIds.`);
+    if (object?.requiresObjectIds !== undefined && (!Array.isArray(object.requiresObjectIds) || object.requiresObjectIds.length > 16 || object.requiresObjectIds.some(requiredId => typeof requiredId !== 'string'))) errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список requiresObjectIds.`);
     const scale = object && formatRecord(object.scale);
     (['x', 'y', 'z'] as const).forEach(key => {
       if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0)) errors.push(`❌ Масштаб объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" по оси ${key} должен быть больше нуля.`);

@@ -83,6 +83,7 @@
           room.objects.forEach(object=>{
             if(!plainObject(object)||typeof object.type!=='string'||object.type.length>40)throw new Error('Некорректный объект level design.');
             for(const key of ['x','y','z','rotation'])if(object[key]!==undefined&&(!Number.isFinite(object[key])||Math.abs(object[key])>500))throw new Error('Координата объекта вне диапазона.');
+            for(const key of ['targetObjectIds','requiresObjectIds'])if(object[key]!==undefined&&(!Array.isArray(object[key])||object[key].length>16||object[key].some(value=>typeof value!=='string')))throw new Error('Список связей объекта имеет неверный формат.');
             const scale=object.scale||{};
             for(const key of ['x','y','z'])if(scale[key]!==undefined&&(!Number.isFinite(scale[key])||scale[key]<=0||scale[key]>20))throw new Error('Масштаб объекта должен быть в диапазоне 0.05…20.');
           });
@@ -141,7 +142,7 @@
           x:Number.isFinite(object.x)?object.x:0,y:Number.isFinite(object.y)?object.y:0,z:Number.isFinite(object.z)?object.z:0,
           rotation:Number.isFinite(object.rotation)?object.rotation:0,
           scale:{x:Number.isFinite(object.scale?.x)?object.scale.x:1,y:Number.isFinite(object.scale?.y)?object.scale.y:1,z:Number.isFinite(object.scale?.z)?object.scale.z:1},
-          variant:String(object.variant||'default'),targetObjectId:String(object.targetObjectId||''),targetObjectIds:Array.isArray(object.targetObjectIds)?object.targetObjectIds.filter(targetId=>typeof targetId==='string').map(targetId=>targetId.trim()).filter(Boolean):[],enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
+          variant:String(object.variant||'default'),targetObjectId:String(object.targetObjectId||''),targetObjectIds:Array.isArray(object.targetObjectIds)?object.targetObjectIds.filter(targetId=>typeof targetId==='string').map(targetId=>targetId.trim()).filter(Boolean):[],requiresObjectIds:Array.isArray(object.requiresObjectIds)?object.requiresObjectIds.filter(requiredId=>typeof requiredId==='string').map(requiredId=>requiredId.trim()).filter(Boolean):[],enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
           run:Number.isFinite(object.run)?object.run:28,width:Number.isFinite(object.width)?object.width:4.8,lowerY:Number.isFinite(object.lowerY)?object.lowerY:0,upperY:Number.isFinite(object.upperY)?object.upperY:17,axis:String(object.axis||'z'),locked:object.locked!==false,opensFrom:String(object.opensFrom||''),fromRoomId:String(object.fromRoomId||''),toRoomId:String(object.toRoomId||'')
         })),
         roomSize:canonical?CANONICAL_ROOM_SIZE:ROOM_SIZE,doorWidth:canonical?CANONICAL_DOOR_WIDTH:DOOR_WIDTH,wallHeight:canonical?10.5:WALL_HEIGHT,
@@ -567,7 +568,7 @@
         const target=index===0?upper:lower;
         roomDecor(room,kind==='lift'?'L':'R',kind==='lift'?0xe7ece3:0xeacb86);
         if(existing&&index===0){linked.push(existing);return;}
-        const interaction={type:'devTravel',devKind:kind,object:canonicalObject||{id:objectId,type:kind,locked:false},objectId,x:room.x,z:room.z,y:room.y,floorIndex:room.floorIndex,targetId:target.id,locked:devObjectControlledByLever(objectId),label:kind==='lift'?'ЛИФТ':'ВЕРЁВОЧНАЯ ЛЕСТНИЦА'};
+        const interaction={type:'devTravel',devKind:kind,object:canonicalObject||{id:objectId,type:kind,locked:false},objectId,x:room.x,z:room.z,y:room.y,floorIndex:room.floorIndex,targetId:target.id,locked:devObjectControlledByLever(objectId)||devObjectLockedByRequirements(canonicalObject),label:kind==='lift'?'ЛИФТ':'ВЕРЁВОЧНАЯ ЛЕСТНИЦА'};
         linked.push(interaction);worldInteractables.push(interaction);
       });
       const eventTarget=existing||linked[0];
@@ -583,7 +584,7 @@
       const sides=connectionDoorSides(from,to),point=doorPoint(from,sides.from);
       const canonicalObject=(from.objects||[]).find(object=>object.type==='door'&&object.variant==='locked-shortcut'&&(!object.toRoomId||object.toRoomId===to.id))||null;
       const objectId=canonicalObject?.id||'canonical-shortcut-'+connection.from+'-'+connection.to;
-      const item=mapRuntime.devObjects.get(objectId)||{type:'devShortcut',object:canonicalObject||{id:objectId,type:'door',variant:'locked-shortcut',locked:true},objectId,x:point.x,z:point.z,y:from.y,fromId:from.id,toId:to.id,locked:devObjectControlledByLever(objectId),label:'ОДНОСТОРОННИЙ ШОРТКАТ'};
+      const item=mapRuntime.devObjects.get(objectId)||{type:'devShortcut',object:canonicalObject||{id:objectId,type:'door',variant:'locked-shortcut',locked:true},objectId,x:point.x,z:point.z,y:from.y,fromId:from.id,toId:to.id,locked:devObjectControlledByLever(objectId)||devObjectLockedByRequirements(canonicalObject),label:'ОДНОСТОРОННИЙ ШОРТКАТ'};
       if(!mapRuntime.devObjects.has(objectId))worldInteractables.push(item);
       mapRuntime.devObjects.set(objectId,item);mapRuntime.shortcuts.push(item);
       const horizontal=sides.from==='north'||sides.from==='south';
@@ -714,6 +715,18 @@
     return false;
   }
 
+  function devObjectRequirementsMet(object){
+    const requiredIds=Array.isArray(object?.requiresObjectIds)?object.requiresObjectIds.map(requiredId=>String(requiredId||'').trim()).filter(Boolean):[];
+    return requiredIds.every(requiredId=>{
+      const interaction=mapRuntime?.devObjects.get(requiredId);if(!interaction)return false;
+      return interaction.used===true||interaction.unlocked===true||interaction.object?.opened===true;
+    });
+  }
+
+  function devObjectLockedByRequirements(object){
+    return !devObjectRequirementsMet(object);
+  }
+
   function spawnDevLiftObject(room,object){
     const scale=object.scale||{x:1,y:1,z:1},x=room.x+(object.x||0),z=room.z+(object.z||0),lowerY=room.y+(Number.isFinite(object.lowerY)?object.lowerY:0),upperY=Number.isFinite(object.upperY)?object.upperY:lowerY+17,width=Math.max(2,object.width||4.8);
     const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x555e61,metalness:0.72,roughness:0.52}),railMat=new THREE.MeshStandardMaterial({color:0xa8976b,metalness:0.68,roughness:0.48});
@@ -725,7 +738,7 @@
     group.userData={devSandbox:true,devObjectId:object.id,devRoomId:room.id};scene.add(group);envObjects.push({mesh:group});
     const target=[...mapRuntime.nodes.values()].filter(candidate=>candidate.floorIndex===room.floorIndex+1).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
     if(target){
-      const interaction={type:'devTravel',devKind:'lift',object,objectId:object.id,x,z,y:lowerY,floorIndex:room.floorIndex,targetId:target.id,locked:devObjectControlledByLever(object.id),label:'ЛИФТ'};
+      const interaction={type:'devTravel',devKind:'lift',object,objectId:object.id,x,z,y:lowerY,floorIndex:room.floorIndex,targetId:target.id,locked:devObjectControlledByLever(object.id)||devObjectLockedByRequirements(object),label:'ЛИФТ'};
       worldInteractables.push(interaction);mapRuntime.devObjects.set(object.id,interaction);
     }
   }
@@ -786,7 +799,7 @@
         material=new THREE.MeshStandardMaterial({color:0x6d9c65,metalness:0.35,roughness:0.7});mesh=new THREE.Mesh(new THREE.BoxGeometry(5.6,4.6,0.35),material);mesh.position.y=2.3;
         const target=mapRuntime.nodes.get(object.toRoomId)||mapRuntime.nodes.get(object.fromRoomId);
         if(target){
-          const interaction={type:'devShortcut',object,objectId:object.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y,fromId:room.id,toId:target.id,locked:devObjectControlledByLever(object.id),label:'ШОРТКАТ'};
+          const interaction={type:'devShortcut',object,objectId:object.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y,fromId:room.id,toId:target.id,locked:devObjectControlledByLever(object.id)||devObjectLockedByRequirements(object),label:'ШОРТКАТ'};
           worldInteractables.push(interaction);mapRuntime.devObjects.set(object.id,interaction);
         }
       }else if(type==='door'){
@@ -831,6 +844,7 @@
   function handleDevSandboxInteraction(item){
     if(!window.devSandboxActive||!item)return false;
     if(item.type==='devTravel'){
+      if(item.object&&!devObjectRequirementsMet(item.object)){notify('ОБЪЕКТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ');return true;}
       if(item.locked){notify('ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ');return true;}
       if(item.floorIndex>unlockedFloor){notify('ПОДЪЁМ ЗАПЕЧАТАН — ПОБЕДИТЕ БОССА ПРЕДЫДУЩЕГО ЭТАЖА');return true;}
       const target=mapRuntime.nodes.get(item.targetId);if(!target)return true;
@@ -838,6 +852,7 @@
       updateDevSandboxLocationLabel(true);notify(item.label+': '+target.name);return true;
     }
     if(item.type==='devShortcut'){
+      if(item.object&&!devObjectRequirementsMet(item.object)){notify('ШОРТКАТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ');return true;}
       if(item.locked){notify('ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ');return true;}
       const target=mapRuntime.nodes.get(item.toId);if(!target)return true;
       hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;notify('ОДНОСТОРОННИЙ ШОРТКАТ → '+target.name);updateDevSandboxLocationLabel(true);return true;
@@ -849,6 +864,7 @@
     }
     if(item.type==='devObject'){
       const object=item.object,type=String(object?.type||'');
+      if(!devObjectRequirementsMet(object)){notify('ОБЪЕКТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ');return true;}
       if(item.used&&type!=='door')return true;
       if(type==='chest'){
         item.used=true;object.enabled=false;
@@ -861,7 +877,7 @@
         const targets=targetIds.map(targetId=>mapRuntime.devObjects.get(targetId)).filter(Boolean);let unlocked=0;
         targets.forEach(target=>{
           if(target.type==='devTravel'||target.type==='devShortcut'){
-            target.locked=false;if(target.object)target.object.locked=false;
+            target.locked=false;target.unlocked=true;if(target.object)target.object.locked=false;
             (target.linkedInteractions||[]).forEach(linked=>{linked.locked=false;if(linked.object)linked.object.locked=false;});unlocked++;
           }else if(target.object?.type==='door'){
             target.object.locked=false;setDevDoorState(target,true);unlocked++;

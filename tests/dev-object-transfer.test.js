@@ -20,6 +20,7 @@ test('dev runtime has dedicated branches for editor object visuals', () => {
   assert.match(sandbox, /devObjectId:object\.id/);
   assert.match(sandbox, /targetObjectId:String\(object\.targetObjectId\|\|''\)/);
   assert.match(sandbox, /targetObjectIds:Array\.isArray\(object\.targetObjectIds\)/);
+  assert.match(sandbox, /requiresObjectIds:Array\.isArray\(object\.requiresObjectIds\)/);
   assert.match(sandbox, /const localPosition=mesh\.position\.clone\(\)/);
   assert.match(sandbox, /Number\(object\.width\)\|\|2/);
   assert.match(sandbox, /Number\(object\.height\)\|\|2/);
@@ -50,11 +51,14 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(drawer, /Старые карты без этого поля продолжают работать/);
   assert.match(drawer, /canonical-lift, shortcut_f0 и shortcut_f1/);
   assert.match(drawer, /Несколько целей \(ID через запятую\)/);
+  assert.match(drawer, /Требуемые объекты \(ID через запятую\)/);
   assert.match(formatValidation, /targetObjectId !== undefined/);
   assert.match(formatValidation, /targetObjectIds !== undefined/);
+  assert.match(formatValidation, /requiresObjectIds !== undefined/);
   assert.match(linkValidation, /function validationObjectLinksTyped/);
   assert.match(linkValidation, /отсутствующий объект/);
   assert.match(linkValidation, /может управлять дверью или лифтом/);
+  assert.match(linkValidation, /требует отсутствующий объект/);
   assert.match(sandbox, /ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
   assert.match(sandbox, /ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
   assert.match(sandbox, /ЦЕЛЬ РЫЧАГА РАЗБЛОКИРОВАНА · DEV/);
@@ -63,6 +67,8 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(sandbox, /linkedInteractions\|\|\[\]/);
   assert.match(sandbox, /const targets=\[candidate\.targetObjectId/);
   assert.match(sandbox, /ЦЕЛИ РЫЧАГА РАЗБЛОКИРОВАНЫ · DEV/);
+  assert.match(sandbox, /function devObjectRequirementsMet\(object\)/);
+  assert.match(sandbox, /ОБЪЕКТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ/);
   assert.match(preview, /Array\.isArray\(object\.targetObjectIds\)/);
 });
 

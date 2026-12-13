@@ -595,6 +595,8 @@ function validationFormatTyped(input) {
                 errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный targetObjectId.`);
             if (object?.targetObjectIds !== undefined && (!Array.isArray(object.targetObjectIds) || object.targetObjectIds.length > 16 || object.targetObjectIds.some(targetId => typeof targetId !== 'string')))
                 errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список targetObjectIds.`);
+            if (object?.requiresObjectIds !== undefined && (!Array.isArray(object.requiresObjectIds) || object.requiresObjectIds.length > 16 || object.requiresObjectIds.some(requiredId => typeof requiredId !== 'string')))
+                errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список requiresObjectIds.`);
             const scale = object && formatRecord(object.scale);
             ['x', 'y', 'z'].forEach(key => {
                 if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0))
@@ -638,6 +640,16 @@ function validationObjectLinksTyped(rooms) {
                 const message = `⚠️ Связь двери "${object.name || object.id}" с объектом "${target.object.name || target.object.id}" сохранена, но пока не используется runtime.`;
                 result.warnings.push(message);
             }
+        });
+        const requiredIds = (Array.isArray(object.requiresObjectIds) ? object.requiresObjectIds : [])
+            .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
+            .filter((requiredId, index, all) => !!requiredId && all.indexOf(requiredId) === index);
+        requiredIds.forEach(requiredId => {
+            if (objects.has(requiredId))
+                return;
+            const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" требует отсутствующий объект "${requiredId}".`;
+            result.errors.push(message);
+            result.issues.push({ roomId: room.id, objectId: object.id, message });
         });
     }));
     return result;
@@ -1455,6 +1467,7 @@ function buildLevelObjectEditor(room,object){
     if(object.type==='lever')host.appendChild(field('Несколько целей (ID через запятую)',inputText((object.targetObjectIds||[]).join(', '),v=>{object.targetObjectIds=v.split(',').map(id=>id.trim()).filter(Boolean);})));
     const linkHint=document.createElement('p');linkHint.className='ed-hint';linkHint.textContent='Необязательно. Рычаг может управлять одной или несколькими обычными дверями, лифтами и locked-shortcut по ID объекта. Для canonical-карты доступны ID canonical-lift, shortcut_f0 и shortcut_f1. Старые карты без этого поля продолжают работать.';host.appendChild(linkHint);
   }
+  host.appendChild(field('Требуемые объекты (ID через запятую)',inputText((object.requiresObjectIds||[]).join(', '),v=>{object.requiresObjectIds=v.split(',').map(id=>id.trim()).filter(Boolean);})));
   const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
   const clone=btn('⧉ Клонировать объект','',()=>{roomObjects(room).push(cloneLevelObject(room,object));renderObjectEditor();});
   host.appendChild(clone);

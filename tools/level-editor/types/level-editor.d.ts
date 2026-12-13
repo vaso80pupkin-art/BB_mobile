@@ -39,6 +39,7 @@ export interface LevelObject {
   opensFrom?: string;
   targetObjectId?: string;
   targetObjectIds?: string[];
+  requiresObjectIds?: string[];
   fromRoomId?: string;
   toRoomId?: string;
   [property: string]: unknown;
