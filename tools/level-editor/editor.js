@@ -1203,6 +1203,63 @@ function adjacentDoorSides(a,b){
 }
 function doorCellsFor(room,side){return room.doorCells&&Array.isArray(room.doorCells[side])?room.doorCells[side]:null;}
 function sameDoorCells(a,b){return a.length===b.length&&a.every(index=>b.includes(index));}
+function validationRoomSize(room,canonical){return Number.isFinite(Number(room.roomSize))&&Number(room.roomSize)>0?Number(room.roomSize):(canonical?54:18);}
+function validationFootprint(room,object,canonical){
+  const scale=object.scale||{x:1,y:1,z:1},sx=Math.max(0.05,Number(scale.x)||1),sz=Math.max(0.05,Number(scale.z)||1);
+  const type=String(object.type||'decoration'),amount=Math.max(1,Math.min(24,Number(object.amount)||1));
+  let width=2,depth=2,centerX=Number(object.x)||0,centerZ=Number(object.z)||0,angle=(Number(object.rotation)||0)*Math.PI/180;
+  if(type==='enemy'){width=1.8;depth=1.8;}
+  else if(type==='boss'){width=3;depth=3;}
+  else if(type==='bat'){width=1.8;depth=1.1;}
+  else if(type==='lantern'){width=1.4;depth=1.4;}
+  else if(type==='blood-puddle'){width=3;depth=3;}
+  else if(type==='bench'){width=2.8;depth=.7;}
+  else if(type==='barrel'){width=1.4;depth=1.4;}
+  else if(type==='crate'){width=1.5;depth=1.5;}
+  else if(type==='item'){width=1.2;depth=1.2;}
+  else if(type==='door'&&object.variant==='locked-shortcut'){width=5.6;depth=.35;}
+  else if(type==='stair'){
+    const run=Math.max(2,Number(object.run)||28),stairWidth=Math.max(1,Number(object.width)||4.8),axis=object.axis||'z';
+    width=axis==='x'?run:stairWidth;depth=axis==='z'?run:stairWidth;
+    if(axis==='x')centerX+=run*sx/2;else centerZ+=run*sz/2;
+    angle=0;
+  }else if(type==='lift'){
+    const liftWidth=Math.max(2,Number(object.width)||4.8);width=liftWidth;depth=liftWidth;
+  }else{
+    width=Math.max(.2,Number(object.width)||2);depth=Math.max(.2,Number(object.depth)||2);
+  }
+  width*=sx;depth*=sz;
+  if(amount>1&&(type==='enemy'||type==='boss')){width+=4;depth+=4;}
+  const cos=Math.abs(Math.cos(angle)),sin=Math.abs(Math.sin(angle)),halfX=(width*cos+depth*sin)/2,halfZ=(width*sin+depth*cos)/2;
+  const size=validationRoomSize(room,canonical),half=size/2;
+  return {minX:centerX-halfX,maxX:centerX+halfX,minZ:centerZ-halfZ,maxZ:centerZ+halfZ,centerX,centerZ,halfX,halfZ,size,cell:size/9,type};
+}
+function rangesOverlap(aMin,aMax,bMin,bMax){return aMin<bMax-.01&&aMax>bMin+.01;}
+function validateRoomObjectIntersections(room,errors,warnings,canonical){
+  if(!Array.isArray(room.grid)||room.grid.length!==9)return;
+  const boundary={north:0,east:8,south:8,west:0};
+  (room.objects||[]).forEach(object=>{
+    if(!object||object.enabled===false)return;
+    const box=validationFootprint(room,object,canonical),collidable=object.collidable!==false,allowBoundary=box.type==='door'||box.type==='stair'||box.type==='lift';
+    const wallHits=[],openingHits=[];
+    for(let z=0;z<9;z++)for(let x=0;x<9;x++){
+      const minX=-box.size/2+x*box.cell,maxX=minX+box.cell,minZ=-box.size/2+z*box.cell,maxZ=minZ+box.cell;
+      if(!rangesOverlap(box.minX,box.maxX,minX,maxX)||!rangesOverlap(box.minZ,box.maxZ,minZ,maxZ))continue;
+      if(room.grid[z][x]===1)wallHits.push(x+','+z);
+      if((z===0&&room.doorCells?.north?.includes(x))||(x===8&&room.doorCells?.east?.includes(z))||(z===8&&room.doorCells?.south?.includes(x))||(x===0&&room.doorCells?.west?.includes(z)))openingHits.push(x+','+z);
+    }
+    const label=object.name||object.type||'объект';
+    if((box.minX< -box.size/2-.05||box.maxX>box.size/2+.05||box.minZ< -box.size/2-.05||box.maxZ>box.size/2+.05)&&!allowBoundary){
+      const message=`${collidable?'❌':'⚠️'} Объект "${label}" в комнате "${room.name}" выходит за пределы комнаты.`;
+      (collidable?errors:warnings).push(message);
+    }
+    if(wallHits.length&&!allowBoundary){
+      const message=`${collidable?'❌':'⚠️'} Объект "${label}" в комнате "${room.name}" пересекается со стеной (клетки ${wallHits.slice(0,4).join(', ')}${wallHits.length>4?'…':''}).`;
+      (collidable?errors:warnings).push(message);
+    }
+    if(openingHits.length&&collidable&&!allowBoundary)errors.push(`❌ Коллизионный объект "${label}" в комнате "${room.name}" перекрывает дверной проход (клетки ${openingHits.slice(0,4).join(', ')}${openingHits.length>4?'…':''}).`);
+  });
+}
 function validateRoomDoorState(room,errors,warnings){
   if(!room.doorCells||typeof room.doorCells!=='object')return;
   DOOR_SIDES.forEach(side=>{
@@ -1286,6 +1343,7 @@ function validateMap() {
       }));
     }
     validateRoomDoorState(room,errors,warnings);
+    validateRoomObjectIntersections(room,errors,warnings,state.sourceLayout==='spider-castle-canonical');
     (room.objects||[]).forEach((object,index)=>{
       if(!object||typeof object.type!=='string'||!object.type)errors.push(`❌ Объект №${index+1} в комнате "${room.name}" не имеет типа.`);
       ['x','y','z','rotation'].forEach(key=>{if(object&&object[key]!==undefined&&!Number.isFinite(Number(object[key])))errors.push(`❌ Объект "${object?.name||object?.type||index}" в комнате "${room.name}" имеет неверную координату ${key}.`);});
