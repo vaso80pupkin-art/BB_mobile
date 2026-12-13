@@ -37,6 +37,7 @@ export interface LevelObject {
   upperY?: number;
   locked?: boolean;
   opensFrom?: string;
+  targetObjectId?: string;
   fromRoomId?: string;
   toRoomId?: string;
   [property: string]: unknown;

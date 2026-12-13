@@ -420,7 +420,7 @@
     const source=data.sourceMap||editorData;
     if(!source)throw new Error('Сначала загрузите карту редактора.');
     snapshot=snapshot||captureCampaignState();
-    mapRuntime={nodes:new Map(),floorSurfaces:[],roomOpenings:new Map(),roomsByFloor:new Map(),gates:new Map(),finalAccessGate:null,shortcuts:[],pending:[],items:[],loaded:false,sourceLabel,signature:devMapSignature(data)};
+    mapRuntime={nodes:new Map(),floorSurfaces:[],roomOpenings:new Map(),roomsByFloor:new Map(),gates:new Map(),finalAccessGate:null,shortcuts:[],pending:[],items:[],devObjects:new Map(),loaded:false,sourceLabel,signature:devMapSignature(data)};
     devMaterials=new Map();unlockedFloor=1;
     const occupied=[];const seenIds=new Set();
     data.rooms.forEach(node=>{
@@ -678,6 +678,19 @@
     }
   }
 
+  function setDevDoorState(entry,opened){
+    if(!entry||entry.object?.type!=='door')return false;
+    const object=entry.object;object.opened=opened;entry.used=opened;entry.label=opened?'ЗАКРЫТЬ ДВЕРЬ':'ОТКРЫТЬ ДВЕРЬ';
+    if(entry.mesh)entry.mesh.visible=!opened;
+    const collider=entry.mesh?.userData?.devCollider;
+    if(collider){
+      if(opened)wallColliders=wallColliders.filter(box=>box!==collider);
+      else if(!wallColliders.includes(collider))wallColliders.push(collider);
+      rebuildWallCollisionGrid();
+    }
+    return true;
+  }
+
   function spawnDevLiftObject(room,object){
     const scale=object.scale||{x:1,y:1,z:1},x=room.x+(object.x||0),z=room.z+(object.z||0),lowerY=room.y+(Number.isFinite(object.lowerY)?object.lowerY:0),upperY=Number.isFinite(object.upperY)?object.upperY:lowerY+17,width=Math.max(2,object.width||4.8);
     const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x555e61,metalness:0.72,roughness:0.52}),railMat=new THREE.MeshStandardMaterial({color:0xa8976b,metalness:0.68,roughness:0.48});
@@ -753,8 +766,9 @@
       }
       addDevObjectMesh(room,object,mesh,!!object.collidable);
       if(type==='chest'||type==='lever'||type==='item'||(type==='door'&&object.variant!=='locked-shortcut')){
-        worldInteractables.push({type:'devObject',object,mesh,roomId:room.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y+(object.y||0),used:false,
-          label:type==='chest'?'ОТКРЫТЬ СУНДУК':type==='lever'?'АКТИВИРОВАТЬ РЫЧАГ':type==='item'?'ПОДОБРАТЬ ПРЕДМЕТ':'ОТКРЫТЬ ДВЕРЬ'});
+        const interaction={type:'devObject',object,mesh,roomId:room.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y+(object.y||0),used:false,
+          label:type==='chest'?'ОТКРЫТЬ СУНДУК':type==='lever'?'АКТИВИРОВАТЬ РЫЧАГ':type==='item'?'ПОДОБРАТЬ ПРЕДМЕТ':'ОТКРЫТЬ ДВЕРЬ'};
+        worldInteractables.push(interaction);mapRuntime.devObjects.set(object.id,interaction);
       }
     });
   }
@@ -811,20 +825,16 @@
       }else if(type==='lever'){
         item.used=true;object.enabled=false;
         item.mesh?.traverse?.(child=>{if(child.material?.color)child.material.color.setHex(0x44bb66);});
-        notify('РЫЧАГ АКТИВИРОВАН · ТЕСТОВЫЙ ОБЪЕКТ');
+        const target=object.targetObjectId?mapRuntime.devObjects.get(object.targetObjectId):null;
+        if(target?.object?.type==='door'){
+          target.object.locked=false;setDevDoorState(target,true);notify('РЫЧАГ ОТКРЫЛ ДВЕРЬ · DEV');
+        }else notify('РЫЧАГ АКТИВИРОВАН · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='item'){
         item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;
         notify('ПРЕДМЕТ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='door'){
         if(object.locked===true&&!object.opened){notify('ДВЕРЬ ЗАПЕРТА · ТЕСТОВЫЙ ОБЪЕКТ');return true;}
-        object.opened=object.opened!==true;item.used=object.opened;item.label=object.opened?'ЗАКРЫТЬ ДВЕРЬ':'ОТКРЫТЬ ДВЕРЬ';
-        if(item.mesh)item.mesh.visible=!object.opened;
-        const collider=item.mesh?.userData?.devCollider;
-        if(collider){
-          if(object.opened)wallColliders=wallColliders.filter(box=>box!==collider);
-          else if(!wallColliders.includes(collider))wallColliders.push(collider);
-          rebuildWallCollisionGrid();
-        }
+        setDevDoorState(item,object.opened!==true);
         notify(object.opened?'ДВЕРЬ ОТКРЫТА · ТЕСТОВЫЙ ОБЪЕКТ':'ДВЕРЬ ЗАКРЫТА · ТЕСТОВЫЙ ОБЪЕКТ');
       }
       return true;

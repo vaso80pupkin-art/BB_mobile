@@ -591,6 +591,8 @@ function validationFormatTyped(input) {
                 if (object && object[key] !== undefined && !formatFinite(object[key]))
                     errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверную координату ${key}.`);
             });
+            if (object?.targetObjectId !== undefined && typeof object.targetObjectId !== 'string')
+                errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный targetObjectId.`);
             const scale = object && formatRecord(object.scale);
             ['x', 'y', 'z'].forEach(key => {
                 if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0))
@@ -1399,6 +1401,10 @@ function buildLevelObjectEditor(room,object){
   host.appendChild(field('Вариант/модель',inputText(object.variant,v=>object.variant=v)));
   host.appendChild(field('Тип врага (для enemy/boss)',inputText(object.enemyType,v=>object.enemyType=v)));
   host.appendChild(field('Количество',inputNumber(object.amount,v=>object.amount=Math.max(1,Math.floor(v)))));
+  if(object.type==='lever'||object.type==='door'){
+    host.appendChild(field('ID целевой двери/объекта',inputText(object.targetObjectId||'',v=>object.targetObjectId=v.trim())));
+    const linkHint=document.createElement('p');linkHint.className='ed-hint';linkHint.textContent='Необязательно. Для рычага укажите ID обычной двери из другой карточки объекта. Старые карты без этого поля продолжают работать.';host.appendChild(linkHint);
+  }
   const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
   const clone=btn('⧉ Клонировать объект','',()=>{roomObjects(room).push(cloneLevelObject(room,object));renderObjectEditor();});
   host.appendChild(clone);

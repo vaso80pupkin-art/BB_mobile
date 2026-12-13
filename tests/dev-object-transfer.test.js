@@ -7,6 +7,9 @@ const root = path.resolve(__dirname, '..');
 const sandbox = fs.readFileSync(path.join(root, 'js/dev/level-sandbox.js'), 'utf8');
 const interactables = fs.readFileSync(path.join(root, 'js/world/interactables.js'), 'utf8');
 const preview = fs.readFileSync(path.join(root, 'tools/level-editor/js/preview-3d.js'), 'utf8');
+const drawer = fs.readFileSync(path.join(root, 'tools/level-editor/js/drawer.js'), 'utf8');
+const formatValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-format.ts'), 'utf8');
+const editorTypes = fs.readFileSync(path.join(root, 'tools/level-editor/types/level-editor.d.ts'), 'utf8');
 
 test('dev runtime has dedicated branches for editor object visuals', () => {
   for (const branch of ["type==='chest'", "type==='lever'", "type==='door'", "type==='rope'", "type==='lift'"]) {
@@ -33,6 +36,16 @@ test('new editor objects use dev-only interaction handling', () => {
   assert.match(sandbox, /ПРЕДМЕТ ПОДОБРАН/);
   assert.match(interactables, /window\.devSandboxActive&&!window\.BB_ACTIVE_DUNGEON_PRESET/);
   assert.match(interactables, /devObject:nearbyWorldInteractable\.used/);
+  assert.match(sandbox, /mapRuntime\.devObjects\.set\(object\.id,interaction\)/);
+  assert.match(sandbox, /object\.targetObjectId\?mapRuntime\.devObjects\.get/);
+  assert.match(sandbox, /РЫЧАГ ОТКРЫЛ ДВЕРЬ/);
+});
+
+test('lever-door links are optional and validated without breaking old maps', () => {
+  assert.match(editorTypes, /targetObjectId\?: string/);
+  assert.match(drawer, /ID целевой двери\/объекта/);
+  assert.match(drawer, /Старые карты без этого поля продолжают работать/);
+  assert.match(formatValidation, /targetObjectId !== undefined/);
 });
 
 test('dev object transfer does not replace native campaign loaders', () => {

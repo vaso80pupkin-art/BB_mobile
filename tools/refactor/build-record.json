@@ -72,7 +72,7 @@
     "js/combat/actions.js": "ed1a1509da93a4ab97dbc3a57e59e232f5455d5f24deaa83d6c1ab360c36b9c3",
     "js/combat/targeting.js": "58f93d0089f50cd3d0a59183714c90ea8fe0e53e86d5a26af700e67818a5871a",
     "js/ui/world-prompts.js": "fbf4f8f6448dbb3b9f4298b490afd0fb6cbb442616742ff88d5f41df6c45d764",
-    "js/dev/level-sandbox.js": "c17822d8075647a3acebf646c031808335a84fa982cea74c8522cd1ac449c532",
+    "js/dev/level-sandbox.js": "c3bc2cd0f5217f2636f4aa98137c29ffada3ab9b7a05cd7d97be2664dca5bf91",
     "js/ui/tutorial.js": "84d958f6c98509a618750078e8b627e492cdd795afe1319ca7ce6d12a092d81a",
     "js/effects/enemy-limbs.js": "7d1397eb86c674940e98d4e3c66beb2da61da73deb33e9a653540b17d4309d33",
     "js/gameplay/enemy-ai.js": "3a227b324ea1843c2af93a1c170236dd47f6625b109f23c76e2dc4ba9531824f",
@@ -94,14 +94,14 @@
     "css/tutorial.css": "6159bd6cacde26390f116f9736ba5f702963f7f78238b397563c387097d5734c",
     "css/components.css": "3e532bde66779ccb89deca1c9f957353d1b898b9ab7c83b1c0e52be7b545a72b",
     "css/coordinate-debug.css": "bc2e5f04a8ea3ddbe2e5cdffa26d5575f11cf51b27c7f5cc324c333ccee1e0e3",
-    "tools/level-editor/js/model-helpers-runtime.js": "a3fc80cf87ca3a7cc8db8b2f24c10df8d61f0c557a619ae89cde44b8851e663d",
+    "tools/level-editor/js/model-helpers-runtime.js": "c425b735a499a2ae21d31fd072edb12a384973903e157a774b2891358829b725",
     "tools/level-editor/js/data-model.js": "84d1571de08f4ff4ead73c5926c19ca1ab73dc14d845903997d8ff68cabab144",
     "tools/level-editor/js/state.js": "1a72a5824bdab8be02586bb32accec05263eddc8565f6269af06e9c3e6f6b4d3",
     "tools/level-editor/js/render.js": "b5ca4183d00c9acdf34ac85725ffc4426e37bf6af1ac6bae0a5c728aff715102",
     "tools/level-editor/js/selection.js": "9bd60327cc776890e274fde80df1283b0fff780f9f70b05d23aac27fbaab1a1d",
     "tools/level-editor/js/filters.js": "9d69d2d9163896aba28021b0e87a69276b738484642d6e71a9a33552ba03beff",
     "tools/level-editor/js/drag.js": "8fd7eff5bf3707443b72279037771479a8d5e8531cb2963c73e5e06917a1f1f8",
-    "tools/level-editor/js/drawer.js": "7bfdcfd3a8b6480240f06a492407f120d07bd51c8ab0eaf53f049e048d01167c",
+    "tools/level-editor/js/drawer.js": "886822ab45f536d1a3ef8141f2b720867d21cd5e025e47da2deba1925a8c8406",
     "tools/level-editor/js/storage.js": "31b6a4c442515b6db0834440cf27b1d2615a468e3be84402d3376591d188a582",
     "tools/level-editor/js/game-data.js": "4adec4163e1e28670cb61f74aa0b584ef203fe7a939269f896da63c681271a1b",
     "tools/level-editor/js/validation.js": "de120ffc0938df05778f93149bbcb8af75a22858a6bb11583a17f7316a36a908",
@@ -110,8 +110,8 @@
     "tools/level-editor/js/bootstrap.js": "77db5499a32d6521ea09343f69f415d8b6165db535201953d7f6d970c1600fa6"
   },
   "output_sha256": {
-    "js/dist/game.js": "319ee524689aa3a9b516b80d6e78d3f48fce3f7ca31340082224e3293e51d2fe",
+    "js/dist/game.js": "9e35f0d805a3ed013afa05662fe0e783c9aaff1534f1292cdc6962ed0e0ed650",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
-    "tools/level-editor/editor.js": "37236ea17e23624e4c8a8293b5fc3c591fa3c878cb172a72a4f4b8fcfc572f5b"
+    "tools/level-editor/editor.js": "def752e0c898989458fefedb9adb951e43bc68f1d075f86ffad415c9b9a775c4"
   }
 }

@@ -54,6 +54,7 @@ function validationFormatTyped(input: unknown): string[] {
     (['x', 'y', 'z', 'rotation'] as const).forEach(key => {
       if (object && object[key] !== undefined && !formatFinite(object[key])) errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверную координату ${key}.`);
     });
+    if (object?.targetObjectId !== undefined && typeof object.targetObjectId !== 'string') errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный targetObjectId.`);
     const scale = object && formatRecord(object.scale);
     (['x', 'y', 'z'] as const).forEach(key => {
       if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0)) errors.push(`❌ Масштаб объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" по оси ${key} должен быть больше нуля.`);
