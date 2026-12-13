@@ -94,7 +94,7 @@
     "css/tutorial.css": "6159bd6cacde26390f116f9736ba5f702963f7f78238b397563c387097d5734c",
     "css/components.css": "3e532bde66779ccb89deca1c9f957353d1b898b9ab7c83b1c0e52be7b545a72b",
     "css/coordinate-debug.css": "bc2e5f04a8ea3ddbe2e5cdffa26d5575f11cf51b27c7f5cc324c333ccee1e0e3",
-    "tools/level-editor/js/model-helpers-runtime.js": "a47ca1a64b18e5ebec9f790de04b7c3e9b9f240b3d4636f6888160b167743671",
+    "tools/level-editor/js/model-helpers-runtime.js": "176508ad61926ae9b65e7ccdb04c27164c6e4df702e45503bb27692156ba7ea6",
     "tools/level-editor/js/data-model.js": "84d1571de08f4ff4ead73c5926c19ca1ab73dc14d845903997d8ff68cabab144",
     "tools/level-editor/js/state.js": "1a72a5824bdab8be02586bb32accec05263eddc8565f6269af06e9c3e6f6b4d3",
     "tools/level-editor/js/render.js": "b5ca4183d00c9acdf34ac85725ffc4426e37bf6af1ac6bae0a5c728aff715102",
@@ -104,7 +104,7 @@
     "tools/level-editor/js/drawer.js": "7bfdcfd3a8b6480240f06a492407f120d07bd51c8ab0eaf53f049e048d01167c",
     "tools/level-editor/js/storage.js": "31b6a4c442515b6db0834440cf27b1d2615a468e3be84402d3376591d188a582",
     "tools/level-editor/js/game-data.js": "4adec4163e1e28670cb61f74aa0b584ef203fe7a939269f896da63c681271a1b",
-    "tools/level-editor/js/validation.js": "8a55e6792edba0ecf092549ce91e89946123f164a96d8e5db8115a1fada1146b",
+    "tools/level-editor/js/validation.js": "71cfde6ac973ba9bc0bf95f235f1129a16a6badd199a0c3dc10fa56fae2b88e7",
     "tools/level-editor/js/preview-3d.js": "c96f67aa4941855b1b14d53aa3ca21809cb503dcd103366464d7cd173b8a9d85",
     "tools/level-editor/js/clipboard.js": "c047e733d50d4e81c171b64aa9a0c0c2b09e4a5274722901a40ecca2b0eaf21d",
     "tools/level-editor/js/bootstrap.js": "77db5499a32d6521ea09343f69f415d8b6165db535201953d7f6d970c1600fa6"
@@ -112,6 +112,6 @@
   "output_sha256": {
     "js/dist/game.js": "fbad1f0c0748cd9ce7db073feb8df2aefe03f43d4d3e3b7d3cb213ed865f65f4",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
-    "tools/level-editor/editor.js": "00a15e60ac33ded0bca57281949ad0d50a78e7fef627f4d5520c68e676febd02"
+    "tools/level-editor/editor.js": "10aa6ac4c09b760e78767223adea20e54f96b861e92e4f3f04668b1ff18698ec"
   }
 }
