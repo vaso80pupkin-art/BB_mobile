@@ -94,13 +94,13 @@
     "css/tutorial.css": "6159bd6cacde26390f116f9736ba5f702963f7f78238b397563c387097d5734c",
     "css/components.css": "3e532bde66779ccb89deca1c9f957353d1b898b9ab7c83b1c0e52be7b545a72b",
     "css/coordinate-debug.css": "bc2e5f04a8ea3ddbe2e5cdffa26d5575f11cf51b27c7f5cc324c333ccee1e0e3",
-    "tools/level-editor/js/data-model.js": "81ebde40fbd3c27879b5626718348892e5955254afb967f135c395665dabb265",
+    "tools/level-editor/js/data-model.js": "ad9709e3cd7218b6f51c746e31c86286d8810fb11427469db6cf9e182dbab4d3",
     "tools/level-editor/js/state.js": "f411cd687d989ca4016e3550ebef187d336086cd357cf61fe1ecbac2e197d7d9",
     "tools/level-editor/js/render.js": "b185bef7df7cf25bbff70d2ae1a71585c6f62cba8471a7be75e2a94039d0f143",
     "tools/level-editor/js/selection.js": "9bd60327cc776890e274fde80df1283b0fff780f9f70b05d23aac27fbaab1a1d",
     "tools/level-editor/js/filters.js": "9d69d2d9163896aba28021b0e87a69276b738484642d6e71a9a33552ba03beff",
     "tools/level-editor/js/drag.js": "7f7770c8dd255c397d08ab23b00f9c03c6b8af53cf1b56366c934afe32868b72",
-    "tools/level-editor/js/drawer.js": "bc9f02e001dc8cbd4fc0d2f7e72a2f90d6a6a696f11d48a3ea26272fdd7b7741",
+    "tools/level-editor/js/drawer.js": "f7b66552a93e854de5855fe0df1bee387a4dfe8525dc32e6372a8ea88a2da397",
     "tools/level-editor/js/storage.js": "ee30fa5243f75703e7f0222f4a334f0a9e8c67ecec169e564e056423cd96af6c",
     "tools/level-editor/js/game-data.js": "c3fc71ba18024bb629bc079b753d9d0f12d78c0d68095aa97d426919827f6c0b",
     "tools/level-editor/js/validation.js": "a2c7e5a6958b1022c2b3b31091435e5e5b5f619c59ee4339b21fd2c9c83f4c0b",
@@ -111,6 +111,6 @@
   "output_sha256": {
     "js/dist/game.js": "4c5781d4b774bb6ce5086dd36db92c8d1a620c9b9faad4c1caed5f1ca4f57699",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
-    "tools/level-editor/editor.js": "2823bbcf1db070286d9afe83b050d19b553aa1696b381cede6954fcd6defb5a4"
+    "tools/level-editor/editor.js": "2936c20b46c48e142a712b48dcd4b48c5e882168ce8f415bcd137b83292e7238"
   }
 }

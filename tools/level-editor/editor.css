@@ -36,9 +36,15 @@ textarea{resize:vertical;min-height:46px}
 .room-grid button{border:1px solid #40515a;border-radius:2px;min-width:0;padding:0;cursor:pointer}
 .room-grid button.wall{background:#4b5558;box-shadow:inset 0 0 0 1px #202a2e}
 .room-grid button.floor{background:#b49d72;box-shadow:inset 0 0 0 1px #d8c69e}
+.room-grid button.door-cell{background:#4d8a5a;border-color:#d7efb1;box-shadow:inset 0 0 0 2px #b8e58c}
 .door-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:8px 0}
 .door-tools button{background:#172126;border:1px solid #40515a;color:#d5d9d4;padding:7px 4px;border-radius:4px;font:600 10px Inter;cursor:pointer}
 .door-tools button.door-open{background:#2c4a35;border-color:#a9d38f;color:#eaf7df}
+.exact-doors{margin:8px 0;padding:7px;background:#141d21;border:1px solid #34434b;border-radius:4px}
+.exact-door-row{display:flex;align-items:center;gap:3px;margin-top:4px}
+.exact-door-row>span{width:42px;color:#b9c5c2;font:600 10px Inter}
+.exact-door-row button{flex:1;min-width:0;padding:4px 0;background:#172126;border:1px solid #40515a;color:#aebbb8;border-radius:3px;font:600 10px Inter;cursor:pointer}
+.exact-door-row button.door-open{background:#2c4a35;border-color:#a9d38f;color:#eaf7df}
 .ed-two>*{flex:1;min-width:0}
 .ed-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .ed-btns button{flex:1;min-width:110px;background:#172126;border:1px solid #40515a;color:#d5d9d4;padding:8px;border-radius:4px;font:600 11.5px Inter;cursor:pointer}

@@ -39,6 +39,9 @@ function ensureRoomGeometry(room){
   room.grid=room.grid.map(row=>row.map(cell=>cell?1:0));
   if(!room.doors||typeof room.doors!=='object')room.doors={north:false,east:false,south:false,west:false};
   ['north','east','south','west'].forEach(side=>{room.doors[side]=!!room.doors[side];});
+  if(room.doorCells&&typeof room.doorCells==='object'){
+    ['north','east','south','west'].forEach(side=>{room.doorCells[side]=Array.isArray(room.doorCells[side])?[...new Set(room.doorCells[side].filter(index=>Number.isInteger(index)&&index>=0&&index<9))]:[];});
+  }
   return room;
 }
 

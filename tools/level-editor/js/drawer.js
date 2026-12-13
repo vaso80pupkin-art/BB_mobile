@@ -62,16 +62,20 @@ function buildLevelObjectsEditor(room){
 
 function buildRoomGeometryEditor(room){
   ensureRoomGeometry(room);
+  const sides=[['north','Север'],['east','Восток'],['south','Юг'],['west','Запад']];
   const section=document.createElement('section');section.className='ed-geometry';
   const heading=document.createElement('div');heading.className='ed-subtitle';heading.textContent='ВНУТРЕННЯЯ ГЕОМЕТРИЯ 9×9';section.appendChild(heading);
-  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Клик по клетке переключает пол/стену. Тёмные клетки — стены, светлые — пол. Положение комнаты в игре: 1 клетка = 2 мировые единицы.';section.appendChild(hint);
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Клик по клетке переключает пол/стену. Тёмные клетки — стены, светлые — пол. Зелёная клетка — точный дверной проём. Для канонической карты: 1 клетка = 6 мировых единиц.';section.appendChild(hint);
   const grid=document.createElement('div');grid.className='room-grid';
-  room.grid.forEach((row,z)=>row.forEach((cell,x)=>{const button=document.createElement('button');button.type='button';button.className=cell?'wall':'floor';button.title=`Клетка ${x},${z}`;button.addEventListener('click',()=>{room.grid[z][x]=room.grid[z][x]?0:1;renderObjectEditor();});grid.appendChild(button);}));
+  room.grid.forEach((row,z)=>row.forEach((cell,x)=>{const button=document.createElement('button');button.type='button';const door=(room.doorCells&&((z===0&&room.doorCells.north.includes(x))||(z===8&&room.doorCells.south.includes(x))||(x===0&&room.doorCells.west.includes(z))||(x===8&&room.doorCells.east.includes(z))));button.className=(cell?'wall':'floor')+(door?' door-cell':'');button.title=door?`Клетка ${x},${z} · дверной проём`:`Клетка ${x},${z}`;button.addEventListener('click',()=>{room.grid[z][x]=room.grid[z][x]?0:1;if(room.grid[z][x]&&room.doorCells)sides.forEach(([side])=>{const index=(side==='north'||side==='south')?x:z;room.doorCells[side]=room.doorCells[side].filter(value=>value!==index);});renderObjectEditor();});grid.appendChild(button);}));
   section.appendChild(grid);
   const doors=document.createElement('div');doors.className='door-tools';
-  [['north','Север'],['east','Восток'],['south','Юг'],['west','Запад']].forEach(([side,label])=>{const button=document.createElement('button');button.type='button';button.className=room.doors[side]?'door-open':'';button.textContent=(room.doors[side]?'Проём ':'Стена ')+label;button.addEventListener('click',()=>{room.doors[side]=!room.doors[side];renderObjectEditor();});doors.appendChild(button);});
+  sides.forEach(([side,label])=>{const button=document.createElement('button');button.type='button';button.className=room.doors[side]?'door-open':'';button.textContent=(room.doors[side]?'Проём ':'Стена ')+label;button.addEventListener('click',()=>{room.doors[side]=!room.doors[side];if(room.doorCells)room.doorCells[side]=room.doors[side]?[4]:[];renderObjectEditor();});doors.appendChild(button);});
   section.appendChild(doors);
-  section.appendChild(btn('⟲ Сбросить сетку','',()=>{room.grid=defaultRoomGrid();room.doors={north:false,east:false,south:false,west:false};renderObjectEditor();}));
+  const exact=document.createElement('div');exact.className='exact-doors';const exactTitle=document.createElement('div');exactTitle.className='ed-hint';exactTitle.textContent='Точные клетки проёма по стороне (0–8):';exact.appendChild(exactTitle);
+  sides.forEach(([side,label])=>{const row=document.createElement('div');row.className='exact-door-row';const name=document.createElement('span');name.textContent=label;row.appendChild(name);for(let index=0;index<9;index++){const cell=document.createElement('button');cell.type='button';const has=!!room.doorCells?.[side]?.includes(index);cell.className=has?'door-open':'';cell.textContent=index;cell.title=`${label}, клетка ${index}`;cell.addEventListener('click',()=>{if(!room.doorCells)room.doorCells={north:room.doors.north?[4]:[],east:room.doors.east?[4]:[],south:room.doors.south?[4]:[],west:room.doors.west?[4]:[]};const pos=room.doorCells[side].indexOf(index),x=(side==='north'||side==='south')?index:(side==='west'?0:8),z=(side==='west'||side==='east')?index:(side==='north'?0:8);if(pos>=0){room.doorCells[side].splice(pos,1);room.grid[z][x]=1;}else{room.doorCells[side].push(index);room.grid[z][x]=0;}room.doors[side]=room.doorCells[side].length>0;renderObjectEditor();});row.appendChild(cell);}exact.appendChild(row);});
+  section.appendChild(exact);
+  section.appendChild(btn('⟲ Сбросить сетку','',()=>{room.grid=defaultRoomGrid();room.doors={north:false,east:false,south:false,west:false};if(room.doorCells)room.doorCells={north:[],east:[],south:[],west:[]};renderObjectEditor();}));
   return section;
 }
 
