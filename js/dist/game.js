@@ -9880,7 +9880,9 @@ function checkDollProximity(){
           variant:String(object.variant||'default'),enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false
         })),
         roomSize:canonical?CANONICAL_ROOM_SIZE:ROOM_SIZE,doorWidth:canonical?CANONICAL_DOOR_WIDTH:DOOR_WIDTH,wallHeight:canonical?10.5:WALL_HEIGHT,
-        x,z,y:canonical?-135+room.c*CANONICAL_ROOM_SIZE+CANONICAL_ROOM_SIZE/2:x,
+        x:canonical?-135+room.c*CANONICAL_ROOM_SIZE+CANONICAL_ROOM_SIZE/2:x,
+        z:canonical?-54+room.r*CANONICAL_ROOM_SIZE+CANONICAL_ROOM_SIZE/2:z,
+        y:canonical?(group.stageIndex<2?[0,17][group.stageIndex]:LEVEL_Y[group.stageIndex]):LEVEL_Y[group.stageIndex],
         floorIndex:group.stageIndex,location:group.location,areaId:group.id,color:group.color,
         doorCells:room.doorCells&&typeof room.doorCells==='object'?{north:Array.isArray(room.doorCells.north)?room.doorCells.north.slice():[],east:Array.isArray(room.doorCells.east)?room.doorCells.east.slice():[],south:Array.isArray(room.doorCells.south)?room.doorCells.south.slice():[],west:Array.isArray(room.doorCells.west)?room.doorCells.west.slice():[]}:null,
         sourceRoom:room,connections:[],isShortcut:(room.kind||'')==='shortcut'};
