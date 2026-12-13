@@ -705,6 +705,30 @@ function objectId(room){
   const used=new Set(roomObjects(room).map(o=>o.id));let i=1,id;
   do{id='obj-'+i++;}while(used.has(id));return id;
 }
+function cloneLevelObject(room,object){
+  const copy=normalizeLevelObject(cloneEditorState(object));
+  copy.id=objectId(room);
+  copy.name=(object.name||'Объект')+' (копия)';
+  copy.x=Number(object.x||0)+1;
+  copy.z=Number(object.z||0)+1;
+  return copy;
+}
+function cloneRoomForEditor(room,roomSet,c,r){
+  const occupied=new Set(roomSet.map(candidate=>candidate.c+','+candidate.r));
+  let copyC=c==null?room.c+1:c,copyR=r==null?room.r:r;
+  if(c==null&&occupied.has(copyC+','+copyR)){copyC=room.c;copyR=room.r+1;}
+  while(occupied.has(copyC+','+copyR)){copyC++;if(copyC>20){copyC=-20;copyR++;}}
+  const copy={...cloneEditorState(room),id:newRoomId(),name:room.name+' (копия)',c:copyC,r:copyR};
+  copy.objects=roomObjects(room).map((object,index)=>normalizeLevelObject({...cloneEditorState(object),id:copy.id+'-object-'+index}));
+  if(copy.grid)copy.grid=copy.grid.map(row=>row.slice());
+  if(copy.doors)copy.doors=cloneEditorState(copy.doors);
+  if(copy.doorCells)copy.doorCells=cloneEditorState(copy.doorCells);
+  copy.objects.forEach(object=>{
+    if(object.fromRoomId===room.id)object.fromRoomId=copy.id;
+    if(object.toRoomId===room.id)object.toRoomId=copy.id;
+  });
+  return copy;
+}
 
 function buildLevelObjectEditor(room,object){
   const host=document.createElement('div');host.className='ed-object-card';
@@ -724,6 +748,8 @@ function buildLevelObjectEditor(room,object){
   host.appendChild(field('Тип врага (для enemy/boss)',inputText(object.enemyType,v=>object.enemyType=v)));
   host.appendChild(field('Количество',inputNumber(object.amount,v=>object.amount=Math.max(1,Math.floor(v)))));
   const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
+  const clone=btn('⧉ Клонировать объект','',()=>{roomObjects(room).push(cloneLevelObject(room,object));renderObjectEditor();});
+  host.appendChild(clone);
   const remove=btn('Удалить объект','danger',()=>{const list=roomObjects(room),index=list.indexOf(object);if(index>=0)list.splice(index,1);renderObjectEditor();});
   host.appendChild(remove);return host;
 }
@@ -733,7 +759,7 @@ function buildLevelObjectsEditor(room){
   const heading=document.createElement('div');heading.className='ed-subtitle';heading.textContent='ОБЪЕКТЫ LEVEL DESIGN';section.appendChild(heading);
   const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Координаты X/Z — от центра комнаты, Y — от пола. Масштаб можно менять отдельно по трём осям.';section.appendChild(hint);
   const list=document.createElement('div');roomObjects(room).forEach(object=>list.appendChild(buildLevelObjectEditor(room,object)));section.appendChild(list);
-  section.appendChild(btn('＋ Добавить объект','good',()=>{const object=normalizeLevelObject({id:objectId(room)});roomObjects(room).push(object);renderObjectEditor();}));
+  section.appendChild(btn('＋ Клонировать/добавить объект','good',()=>{const objects=roomObjects(room);const object=objects.length?cloneLevelObject(room,objects[objects.length-1]):normalizeLevelObject({id:objectId(room)});objects.push(object);renderObjectEditor();}));
   return section;
 }
 
@@ -793,7 +819,7 @@ function buildFloorEditor(f){
   host.appendChild(field('Этап',stageSel));
 
   const bts=document.createElement('div');bts.className='ed-btns';
-  bts.appendChild(btn('＋ Добавить комнату','good',()=>addRoom(f)));
+  bts.appendChild(btn('⧉ Клонировать комнату','good',()=>addRoom(f)));
   host.appendChild(bts);
 
   const info=document.createElement('p');info.className='ed-hint';
@@ -879,8 +905,8 @@ function buildRoomEditor(room,ctx){
   host.appendChild(addSel);
 
   const bts=document.createElement('div');bts.className='ed-btns';
-  bts.appendChild(btn('＋ Дублировать','',()=>{
-    const copy={id:newRoomId(),name:room.name+' (копия)',c:room.c+1,r:room.r,kind:room.kind,enemies:room.enemies,items:room.items,objects:roomObjects(room).map((object,index)=>normalizeLevelObject({...object,id:'copy-object-'+index}))};
+  bts.appendChild(btn('⧉ Клонировать комнату целиком','',()=>{
+    const copy=cloneRoomForEditor(room,roomSet);
     roomSet.push(copy);
     list.push([room.id,copy.id]);
     if(ctx.type==='floor')selectRoom(ctx.floor.id,copy.id);else selectWingRoom(ctx.wing.id,copy.id);
@@ -913,10 +939,12 @@ function addRoom(f){
   const used={};f.rooms.forEach(r=>{used[r.c+','+r.r]=true});
   let c=0,r=3;
   outer:for(let rr=0;rr<6;rr++){for(let cc=0;cc<6;cc++){if(!used[cc+','+rr]){c=cc;r=rr;break outer;}}}
-  const room={id:newRoomId(),name:'Новая комната',c:c,r:r,kind:'room',enemies:'—',items:'—'};
+  const source=f.rooms[0];
+  const room=source?cloneRoomForEditor(source,f.rooms,c,r):{id:newRoomId(),name:'Новая комната',c:c,r:r,kind:'room',enemies:'—',items:'—'};
   f.rooms.push(room);
+  if(source)f.edges.push([source.id,room.id]);
   selectRoom(f.id,room.id);
-  toast('Комната добавлена на «'+f.title+'»');
+  toast(source?'Комната клонирована на «'+f.title+'»':'Создана новая пустая комната на «'+f.title+'»');
 }
 
 /* ================= СОХРАНЕНИЕ ================= */

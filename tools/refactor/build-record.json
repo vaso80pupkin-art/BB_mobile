@@ -100,7 +100,7 @@
     "tools/level-editor/js/selection.js": "9bd60327cc776890e274fde80df1283b0fff780f9f70b05d23aac27fbaab1a1d",
     "tools/level-editor/js/filters.js": "9d69d2d9163896aba28021b0e87a69276b738484642d6e71a9a33552ba03beff",
     "tools/level-editor/js/drag.js": "7f7770c8dd255c397d08ab23b00f9c03c6b8af53cf1b56366c934afe32868b72",
-    "tools/level-editor/js/drawer.js": "f7b66552a93e854de5855fe0df1bee387a4dfe8525dc32e6372a8ea88a2da397",
+    "tools/level-editor/js/drawer.js": "3bec1031ceb8caa1b587f487bb1ec6b1354e687e00acc49b3967ac5b5fa32d1e",
     "tools/level-editor/js/storage.js": "ee30fa5243f75703e7f0222f4a334f0a9e8c67ecec169e564e056423cd96af6c",
     "tools/level-editor/js/game-data.js": "c3fc71ba18024bb629bc079b753d9d0f12d78c0d68095aa97d426919827f6c0b",
     "tools/level-editor/js/validation.js": "d54d82f93d9e886dd4851a0c5a324e0bb20d20d0cc530060ce8cd1937935b588",
@@ -111,6 +111,6 @@
   "output_sha256": {
     "js/dist/game.js": "fbad1f0c0748cd9ce7db073feb8df2aefe03f43d4d3e3b7d3cb213ed865f65f4",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
-    "tools/level-editor/editor.js": "5eabbf8a77d68e6762d544da740100e57e751114b4fb553daf32a73a758a9502"
+    "tools/level-editor/editor.js": "09b0975c526101405dc40830dd26eef48ef427280afabf75464ae5d0a3bd9579"
   }
 }
