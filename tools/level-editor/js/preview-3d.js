@@ -84,6 +84,26 @@ function buildLevelFromJSON(levelData) {
       levelGroup.add(lantern);
     }
 
+    // Вертикальные объекты канонической карты. Координаты редактора
+    // хранятся в игровых единицах, поэтому для компактного preview
+    // масштабируются вместе с комнатой 54 -> 12.
+    (room.objects || []).filter(object => object.enabled !== false && (object.type === 'stair' || (object.type === 'lift' && object.variant === 'canonical'))).forEach(object => {
+      const factor = room.size.w / 54, ox = room.position.x + (object.x || 0) * factor, oz = room.position.z + (object.z || 0) * factor;
+      const lower = room.position.y + (object.lowerY || 0) * factor, upper = room.position.y + (object.upperY || 17) * factor;
+      if (object.type === 'stair') {
+        const count = Math.ceil((object.run || 28) / 3), material = new THREE.MeshStandardMaterial({ color: 0x77727b });
+        for (let i = 0; i < count; i++) {
+          const step = new THREE.Mesh(new THREE.BoxGeometry((object.width || 4.8) * factor, 0.18, Math.max(0.25, (object.run || 28) * factor / count - 0.05)), material);
+          step.position.set(ox, lower + (i + 1) * (upper - lower) / count, oz + (i + 0.5) * (object.run || 28) * factor / count);
+          levelGroup.add(step);
+        }
+      } else {
+        const platformMaterial = new THREE.MeshStandardMaterial({ color: 0x8ec3d5, metalness: 0.5 });
+        [lower, upper].forEach(y => { const platform = new THREE.Mesh(new THREE.BoxGeometry((object.width || 4.8) * factor, 0.18, (object.width || 4.8) * factor), platformMaterial); platform.position.set(ox, y + 0.25, oz); levelGroup.add(platform); });
+        const liftGuide = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Math.max(0.2, upper - lower), 8), platformMaterial); liftGuide.position.set(ox, (lower + upper) / 2, oz); levelGroup.add(liftGuide);
+      }
+    });
+
     // Двери / Связи
     room.connections.forEach(conn => {
       const target = levelData.rooms.find(r => r.id === conn.target);

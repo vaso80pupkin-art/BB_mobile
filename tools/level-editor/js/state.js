@@ -16,8 +16,13 @@ function canonicalRoomHasOpening(a,b,side){
   if(side==='south')return a[8].some((cell,x)=>cell===0&&b[0][x]===0);
   return false;
 }
+function canonicalRoomAt(rooms,x,z,originX,originZ,roomSize){
+  const c=Math.floor((x-originX)/roomSize),r=Math.floor((z-originZ)/roomSize);
+  return rooms.find(room=>room.c===c&&room.r===r)||null;
+}
 function importCanonicalLayout(layout){
   if(!layout||layout.schema!=='bb-dungeon-layout/1'||!Array.isArray(layout.rooms)||layout.rooms.length<2)throw new Error('Неверный формат штатного layout.');
+  const originX=Number(layout.world?.origin_x)||-135,originZ=Number(layout.world?.origin_z)||-54,roomSize=Number(layout.world?.cell_size||6)*Number(layout.world?.room_size||9)||54;
   const floors=layout.rooms.slice(0,2).map((layer,layerIndex)=>{
     const rooms=layer.map((source,index)=>ensureRoomGeometry({id:'canonical-p'+(layerIndex+1)+'-'+index,name:'Канон P'+(layerIndex+1)+' · комната '+(index+1),c:Number(source.col)||0,r:Number(source.row)||0,kind:index===0&&layerIndex===0?'start':'room',enemies:'—',items:'—',grid:source.grid,doors:{north:false,east:false,south:false,west:false},doorCells:{north:[],east:[],south:[],west:[]},objects:[]}));
     const byPosition=new Map(rooms.map(room=>[room.c+','+room.r,room])),edges=[];
@@ -35,6 +40,28 @@ function importCanonicalLayout(layout){
       }
     });
     return {id:layerIndex?'f1':'base',title:'ШТАТНЫЙ КАНОН · ЭТАЖ '+(layerIndex+1),stage:layerIndex+1,stageName:'ИГРОВОЙ LAYOUT · РЕДАКТИРУЕМАЯ КОПИЯ',cx:800,cy:1280-layerIndex*240,color:layerIndex?'#4b754f':'#376376',edge:layerIndex?'#acd492':'#8ec3d5',description:'Импортированная копия реальной клеточной геометрии Паучьего замка. Штатные P1/P2 не изменяются.',rooms,edges};
+  });
+  // Вертикальные элементы штатной карты становятся обычными объектами редактора:
+  // их можно двигать, масштабировать, выключать и сохранять вместе с комнатой.
+  const lowerRooms=floors[0].rooms;
+  (layout.staircases||[]).forEach((stair,index)=>{
+    const room=canonicalRoomAt(lowerRooms,Number(stair.x),Number(stair.z),originX,originZ,roomSize);
+    if(!room)return;
+    const centerX=originX+room.c*roomSize+roomSize/2,centerZ=originZ+room.r*roomSize+roomSize/2;
+    room.objects.push({id:String(stair.id||'canonical-stair-'+index),type:'stair',name:'Штатная каменная лестница · '+(stair.id||index+1),x:Number(stair.x)-centerX,y:Number(stair.lower_y)||0,z:Number(stair.z)-centerZ,rotation:stair.axis==='x'?90:0,scale:{x:1,y:1,z:1},variant:'stone',run:Number(stair.run)||28,width:Number(stair.width)||4.8,lowerY:Number(stair.lower_y)||0,upperY:Number(stair.upper_y)||17,axis:stair.axis||'z',collidable:true,enabled:true});
+  });
+  if(layout.lift&&Number.isFinite(Number(layout.lift.x))&&Number.isFinite(Number(layout.lift.z))){
+    const lift=layout.lift,room=canonicalRoomAt(lowerRooms,Number(lift.x),Number(lift.z),originX,originZ,roomSize);
+    if(room){
+      const centerX=originX+room.c*roomSize+roomSize/2,centerZ=originZ+room.r*roomSize+roomSize/2;
+      room.objects.push({id:'canonical-lift',type:'lift',name:'Штатный лифт Паучьего замка',x:Number(lift.x)-centerX,y:Number(lift.lower_y)||0,z:Number(lift.z)-centerZ,rotation:0,scale:{x:1,y:1,z:1},variant:'canonical',lowerY:Number(lift.lower_y)||0,upperY:Number(lift.upper_y)||17,width:4.8,collidable:true,enabled:true});
+    }
+  }
+  (layout.shortcuts||[]).forEach((shortcut,index)=>{
+    const floorIndex=Number(shortcut.floor)===1?1:0,floor=floors[floorIndex],room=floor&&floor.rooms.find(candidate=>candidate.c===Math.floor((Number(shortcut.world_x)-originX)/roomSize)&&candidate.r===Math.floor((Number(shortcut.world_z)-originZ)/roomSize));
+    if(!room)return;
+    const sourceRooms=layout.rooms[floorIndex]||[],from=sourceRooms[Number(shortcut.rooms?.[0])],to=sourceRooms[Number(shortcut.rooms?.[1])];
+    room.objects.push({id:String(shortcut.id||'canonical-shortcut-'+index),type:'door',name:'Штатный запертый шорткат',x:Number(shortcut.world_x)-(originX+room.c*roomSize+roomSize/2),y:0,z:Number(shortcut.world_z)-(originZ+room.r*roomSize+roomSize/2),rotation:0,scale:{x:1,y:1,z:1},variant:'locked-shortcut',locked:shortcut.locked!==false,opensFrom:shortcut.opens_from||'far_side',fromRoomId:from&&'canonical-p'+(floorIndex+1)+'-'+sourceRooms.indexOf(from),toRoomId:to&&'canonical-p'+(floorIndex+1)+'-'+sourceRooms.indexOf(to),collidable:true,enabled:true});
   });
   return {version:1,sourceLayout:'spider-castle-canonical',stageButtons:cloneEditorState(defaultState().stageButtons),kindButtons:cloneEditorState(defaultState().kindButtons),floors,wings:[]};
 }

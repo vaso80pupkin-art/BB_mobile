@@ -141,7 +141,8 @@
           x:Number.isFinite(object.x)?object.x:0,y:Number.isFinite(object.y)?object.y:0,z:Number.isFinite(object.z)?object.z:0,
           rotation:Number.isFinite(object.rotation)?object.rotation:0,
           scale:{x:Number.isFinite(object.scale?.x)?object.scale.x:1,y:Number.isFinite(object.scale?.y)?object.scale.y:1,z:Number.isFinite(object.scale?.z)?object.scale.z:1},
-          variant:String(object.variant||'default'),enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false
+          variant:String(object.variant||'default'),enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
+          run:Number.isFinite(object.run)?object.run:28,width:Number.isFinite(object.width)?object.width:4.8,lowerY:Number.isFinite(object.lowerY)?object.lowerY:0,upperY:Number.isFinite(object.upperY)?object.upperY:17,axis:String(object.axis||'z'),locked:object.locked!==false,opensFrom:String(object.opensFrom||''),fromRoomId:String(object.fromRoomId||''),toRoomId:String(object.toRoomId||'')
         })),
         roomSize:canonical?CANONICAL_ROOM_SIZE:ROOM_SIZE,doorWidth:canonical?CANONICAL_DOOR_WIDTH:DOOR_WIDTH,wallHeight:canonical?10.5:WALL_HEIGHT,
         x:canonical?-135+room.c*CANONICAL_ROOM_SIZE+CANONICAL_ROOM_SIZE/2:x,
@@ -675,6 +676,33 @@
     }
   }
 
+  function spawnDevLiftObject(room,object){
+    const scale=object.scale||{x:1,y:1,z:1},x=room.x+(object.x||0),z=room.z+(object.z||0),lowerY=room.y+(Number.isFinite(object.lowerY)?object.lowerY:0),upperY=Number.isFinite(object.upperY)?object.upperY:lowerY+17,width=Math.max(2,object.width||4.8);
+    const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x555e61,metalness:0.72,roughness:0.52}),railMat=new THREE.MeshStandardMaterial({color:0xa8976b,metalness:0.68,roughness:0.48});
+    for(const sx of [-1,1])for(const sz of [-1,1])addGuideRod(group,{x:x+sx*width/2,y:lowerY,z:z+sz*width/2},{x:x+sx*width/2,y:upperY,z:z+sz*width/2},0.14,0x9aa5a9);
+    [lowerY,upperY].forEach(y=>{
+      const platform=new THREE.Mesh(new THREE.BoxGeometry(width,0.32,width),metal);platform.position.set(x,y+0.55,z);platform.scale.set(scale.x||1,scale.y||1,scale.z||1);platform.castShadow=true;group.add(platform);
+      for(const sx of [-1,1])for(const sz of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(0.16,2.6,0.16),railMat);rail.position.set(x+sx*width/2,y+1.85,z+sz*width/2);group.add(rail);}
+    });
+    group.userData={devSandbox:true,devObjectId:object.id,devRoomId:room.id};scene.add(group);envObjects.push({mesh:group});
+    const target=[...mapRuntime.nodes.values()].filter(candidate=>candidate.floorIndex===room.floorIndex+1).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+    if(target)worldInteractables.push({type:'devTravel',devKind:'lift',x,z,y:lowerY,floorIndex:room.floorIndex,targetId:target.id,label:'ЛИФТ'});
+  }
+
+  function spawnDevStairObject(room,object){
+    const scale=object.scale||{x:1,y:1,z:1},x=room.x+(object.x||0),z=room.z+(object.z||0),lowerY=room.y+(Number.isFinite(object.lowerY)?object.lowerY:0),upperY=Number.isFinite(object.upperY)?object.upperY:lowerY+17,run=Math.max(2,object.run||28),width=Math.max(1,object.width||4.8),axis=object.axis||'z';
+    if(typeof addWalkableStaircase==='function'){
+      addWalkableStaircase(x,z,lowerY,upperY,run,width,object.variant==='rope'?'rope':'stone');
+      const last=stairs[stairs.length-1];if(last){last.devObjectId=object.id;last.devScale=scale;last.axis=axis;last.rotationY=axis==='x'?Math.PI/2:0;}
+    }else{
+      const material=new THREE.MeshStandardMaterial({color:0x3d3a40,roughness:0.9}),group=new THREE.Group(),count=Math.ceil(run/1.05);
+      for(let i=0;i<count;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(width,0.22,Math.max(0.45,run/count-0.08)),material);step.position.set(0,(i+1)*(upperY-lowerY)/count-0.1,(i+0.5)*run/count);group.add(step);}
+      group.position.set(x,lowerY,z);group.rotation.y=axis==='x'?Math.PI/2:0;group.scale.set(scale.x||1,scale.y||1,scale.z||1);scene.add(group);envObjects.push({mesh:group});
+    }
+    const target=[...mapRuntime.nodes.values()].filter(candidate=>candidate.floorIndex===room.floorIndex+1).sort((a,b)=>Math.hypot(a.x-x,a.z-(z+run))-Math.hypot(b.x-x,b.z-(z+run)))[0];
+    if(target)worldInteractables.push({type:'devTravel',devKind:'stair',x:x+(axis==='x'?run:0),z:z+(axis==='z'?run:0),y:lowerY,floorIndex:room.floorIndex,targetId:target.id,label:'ЛЕСТНИЦА'});
+  }
+
   function spawnDevLevelObjects(room){
     (room.objects||[]).filter(object=>object&&object.enabled!==false).forEach(object=>{
       const type=String(object.type||'decoration'),amount=Math.max(1,Math.min(24,Number(object.amount)||1));
@@ -688,6 +716,8 @@
         }return;
       }
       if(type==='lantern'){spawnLantern(room.x+(object.x||0),room.z+(object.z||0),false,room.y+(object.y||0));return;}
+      if(type==='stair'){spawnDevStairObject(room,object);return;}
+      if(type==='lift'&&object.variant==='canonical'){spawnDevLiftObject(room,object);return;}
       let mesh,material;
       if(type==='blood-puddle'){
         material=new THREE.MeshStandardMaterial({color:0x260b0d,roughness:0.3,metalness:0.1,transparent:true,opacity:0.78,depthWrite:false});mesh=new THREE.Mesh(new THREE.CircleGeometry(1.5,24),material);mesh.rotation.x=-Math.PI/2;
@@ -701,6 +731,9 @@
         material=new THREE.MeshStandardMaterial({color:0x5a3f28,roughness:0.9});mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),material);mesh.position.y=0.75;
       }else if(type==='item'){
         material=new THREE.MeshStandardMaterial({color:0xd4ad4f,emissive:0x6a3c08,emissiveIntensity:0.35,metalness:0.4,roughness:0.35});mesh=new THREE.Mesh(new THREE.OctahedronGeometry(0.6,0),material);mesh.position.y=0.8;
+      }else if(type==='door'&&object.variant==='locked-shortcut'){
+        material=new THREE.MeshStandardMaterial({color:0x6d9c65,metalness:0.35,roughness:0.7});mesh=new THREE.Mesh(new THREE.BoxGeometry(5.6,4.6,0.35),material);mesh.position.y=2.3;
+        const target=mapRuntime.nodes.get(object.toRoomId)||mapRuntime.nodes.get(object.fromRoomId);if(target)worldInteractables.push({type:'devShortcut',x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y,fromId:room.id,toId:target.id,label:'ШОРТКАТ'});
       }else{
         material=new THREE.MeshStandardMaterial({color:0x6c7170,roughness:0.85});mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
       }
