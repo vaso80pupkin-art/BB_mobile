@@ -23,5 +23,29 @@ function validationTopologyTyped(rooms: TopologyRoom[], edges: TopologyEdge[]): 
     const hasConnection = edges.some(edge => edge[0] === room.id || edge[1] === room.id);
     if (!hasConnection) result.warnings.push(`⚠️ Секретная комната "${room.name}" полностью оторвана от карты.`);
   });
+  const adjacency = new Map<string, Set<string>>();
+  rooms.forEach(room => adjacency.set(room.id, new Set()));
+  edges.forEach(edge => {
+    if (!adjacency.has(edge[0]) || !adjacency.has(edge[1])) return;
+    adjacency.get(edge[0])?.add(edge[1]);
+    adjacency.get(edge[1])?.add(edge[0]);
+  });
+  const starts = rooms.filter(room => room.kind === 'start').map(room => room.id);
+  if (!starts.length && rooms.length) {
+    result.warnings.push('⚠️ На карте не указана стартовая комната, поэтому достижимость маршрута не проверена.');
+  } else {
+    const reachable = new Set<string>();
+    const queue = [...starts];
+    while (queue.length) {
+      const roomId = queue.shift() as string;
+      if (reachable.has(roomId)) continue;
+      reachable.add(roomId);
+      adjacency.get(roomId)?.forEach(nextId => { if (!reachable.has(nextId)) queue.push(nextId); });
+    }
+    rooms.forEach(room => {
+      if (reachable.has(room.id) || room.kind === 'secret' || room.kind === 'secret-dead') return;
+      result.errors.push(`❌ Комната "${room.name}" (${String((room as TopologyRoom & { floorName?: string }).floorName || '')}) недостижима от стартовой комнаты.`);
+    });
+  }
   return result;
 }

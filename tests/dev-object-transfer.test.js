@@ -10,6 +10,7 @@ const preview = fs.readFileSync(path.join(root, 'tools/level-editor/js/preview-3
 const drawer = fs.readFileSync(path.join(root, 'tools/level-editor/js/drawer.js'), 'utf8');
 const formatValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-format.ts'), 'utf8');
 const linkValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-links.ts'), 'utf8');
+const topologyValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-topology.ts'), 'utf8');
 const editorTypes = fs.readFileSync(path.join(root, 'tools/level-editor/types/level-editor.d.ts'), 'utf8');
 
 test('dev runtime has dedicated branches for editor object visuals', () => {
@@ -84,6 +85,13 @@ test('dev object transfer does not replace native campaign loaders', () => {
   assert.match(sandbox, /function exitSandbox\(reloadCampaign=true\)/);
   assert.match(sandbox, /restoreCanonicalDungeonPreset/);
   assert.match(sandbox, /P1–P5/);
+});
+
+test('level validation reports rooms unreachable from a start room', () => {
+  assert.match(topologyValidation, /const adjacency = new Map/);
+  assert.match(topologyValidation, /room\.kind === 'start'/);
+  assert.match(topologyValidation, /недостижима от стартовой комнаты/);
+  assert.match(topologyValidation, /На карте не указана стартовая комната/);
 });
 
 test('3D preview labels every editor object, including vertical objects', () => {

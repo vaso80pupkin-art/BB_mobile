@@ -94,7 +94,7 @@
     "css/tutorial.css": "6159bd6cacde26390f116f9736ba5f702963f7f78238b397563c387097d5734c",
     "css/components.css": "3e532bde66779ccb89deca1c9f957353d1b898b9ab7c83b1c0e52be7b545a72b",
     "css/coordinate-debug.css": "bc2e5f04a8ea3ddbe2e5cdffa26d5575f11cf51b27c7f5cc324c333ccee1e0e3",
-    "tools/level-editor/js/model-helpers-runtime.js": "1961fb76f51861b871a3d691bd6b94906a4be237101856d112607f1ea42e2445",
+    "tools/level-editor/js/model-helpers-runtime.js": "28224c7eb590d87e9bd3ab5cda48039c036b3eb0b7b9885dc74e482a2838173b",
     "tools/level-editor/js/data-model.js": "84d1571de08f4ff4ead73c5926c19ca1ab73dc14d845903997d8ff68cabab144",
     "tools/level-editor/js/state.js": "1a72a5824bdab8be02586bb32accec05263eddc8565f6269af06e9c3e6f6b4d3",
     "tools/level-editor/js/render.js": "b5ca4183d00c9acdf34ac85725ffc4426e37bf6af1ac6bae0a5c728aff715102",
@@ -112,6 +112,6 @@
   "output_sha256": {
     "js/dist/game.js": "3e1b851c5267200cd97ea7b34b3471bc35e2bcdacdb71c2fcde2e09a9a54b37f",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
-    "tools/level-editor/editor.js": "03b0eb3b6ece0f45d8aaee3c378519e96b63e3dfc2b5977679d8f6622f0429a1"
+    "tools/level-editor/editor.js": "fb9ad14f9e2f0034739599325743f4afd8b2af7d09b4feb776a71d96ea3b3b0c"
   }
 }
