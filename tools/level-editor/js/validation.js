@@ -1,4 +1,13 @@
 const DOOR_SIDES=['north','east','south','west'];
+let validationIssueRooms=new Map(),validationIssueCells=new Map(),validationIssueObjects=new Set();
+function resetValidationHighlights(){validationIssueRooms=new Map();validationIssueCells=new Map();validationIssueObjects=new Set();}
+function markValidationIssue(room,level,cells,object){
+  if(!room?.id)return;
+  const current=validationIssueRooms.get(room.id);
+  if(current!=='error')validationIssueRooms.set(room.id,level==='error'?'error':'warning');
+  if(object?.id)validationIssueObjects.add(object.id);
+  if(cells?.length){const set=validationIssueCells.get(room.id)||new Set();cells.forEach(cell=>set.add(cell));validationIssueCells.set(room.id,set);}
+}
 function adjacentDoorSides(a,b){
   if(a.c+1===b.c&&a.r===b.r)return ['east','west'];
   if(a.c-1===b.c&&a.r===b.r)return ['west','east'];
@@ -57,12 +66,17 @@ function validateRoomObjectIntersections(room,errors,warnings,canonical){
     if((box.minX< -box.size/2-.05||box.maxX>box.size/2+.05||box.minZ< -box.size/2-.05||box.maxZ>box.size/2+.05)&&!allowBoundary){
       const message=`${collidable?'❌':'⚠️'} Объект "${label}" в комнате "${room.name}" выходит за пределы комнаты.`;
       (collidable?errors:warnings).push(message);
+      markValidationIssue(room,collidable?'error':'warning',[],object);
     }
     if(wallHits.length&&!allowBoundary){
       const message=`${collidable?'❌':'⚠️'} Объект "${label}" в комнате "${room.name}" пересекается со стеной (клетки ${wallHits.slice(0,4).join(', ')}${wallHits.length>4?'…':''}).`;
       (collidable?errors:warnings).push(message);
+      markValidationIssue(room,collidable?'error':'warning',wallHits,object);
     }
-    if(openingHits.length&&collidable&&!allowBoundary)errors.push(`❌ Коллизионный объект "${label}" в комнате "${room.name}" перекрывает дверной проход (клетки ${openingHits.slice(0,4).join(', ')}${openingHits.length>4?'…':''}).`);
+    if(openingHits.length&&collidable&&!allowBoundary){
+      errors.push(`❌ Коллизионный объект "${label}" в комнате "${room.name}" перекрывает дверной проход (клетки ${openingHits.slice(0,4).join(', ')}${openingHits.length>4?'…':''}).`);
+      markValidationIssue(room,'error',openingHits,object);
+    }
   });
 }
 function validateRoomDoorState(room,errors,warnings){
@@ -101,6 +115,7 @@ function validateDoorConnections(rooms,edges,errors,warnings){
 function validateMap() {
   const errors = [];
   const warnings = [];
+  resetValidationHighlights();
   const allRooms = [];
   const allEdges = [];
 
@@ -172,6 +187,7 @@ function validateMap() {
   html += '<button class="validation-close" data-validation-close="true">Закрыть</button>';
   outputDiv.innerHTML = html;
   document.body.appendChild(outputDiv);
+  refreshValidationHighlights();
 }
 
 // 3. THREE.JS 3D ПРЕВЬЮ

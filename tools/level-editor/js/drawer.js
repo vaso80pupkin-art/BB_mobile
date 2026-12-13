@@ -55,7 +55,7 @@ function cloneRoomForEditor(room,roomSet,c,r){
 }
 
 function buildLevelObjectEditor(room,object){
-  const host=document.createElement('div');host.className='ed-object-card';
+  const host=document.createElement('div');host.className='ed-object-card';host.dataset.validationObjectId=object.id||'';
   const title=document.createElement('strong');title.textContent=object.name||'Объект';host.appendChild(title);
   const type=document.createElement('select');
   LEVEL_OBJECT_TYPES.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;type.appendChild(option);});
@@ -93,8 +93,8 @@ function buildRoomGeometryEditor(room){
   const section=document.createElement('section');section.className='ed-geometry';
   const heading=document.createElement('div');heading.className='ed-subtitle';heading.textContent='ВНУТРЕННЯЯ ГЕОМЕТРИЯ 9×9';section.appendChild(heading);
   const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Клик по клетке переключает пол/стену. Тёмные клетки — стены, светлые — пол. Зелёная клетка — точный дверной проём. Для канонической карты: 1 клетка = 6 мировых единиц.';section.appendChild(hint);
-  const grid=document.createElement('div');grid.className='room-grid';
-  room.grid.forEach((row,z)=>row.forEach((cell,x)=>{const button=document.createElement('button');button.type='button';const door=(room.doorCells&&((z===0&&room.doorCells.north.includes(x))||(z===8&&room.doorCells.south.includes(x))||(x===0&&room.doorCells.west.includes(z))||(x===8&&room.doorCells.east.includes(z))));button.className=(cell?'wall':'floor')+(door?' door-cell':'');button.title=door?`Клетка ${x},${z} · дверной проём`:`Клетка ${x},${z}`;button.addEventListener('click',()=>{room.grid[z][x]=room.grid[z][x]?0:1;if(room.grid[z][x]&&room.doorCells)sides.forEach(([side])=>{const index=(side==='north'||side==='south')?x:z;room.doorCells[side]=room.doorCells[side].filter(value=>value!==index);});renderObjectEditor();});grid.appendChild(button);}));
+  const grid=document.createElement('div');grid.className='room-grid';grid.dataset.validationRoomId=room.id;
+  room.grid.forEach((row,z)=>row.forEach((cell,x)=>{const button=document.createElement('button');button.type='button';button.dataset.gridX=x;button.dataset.gridZ=z;const door=(room.doorCells&&((z===0&&room.doorCells.north.includes(x))||(z===8&&room.doorCells.south.includes(x))||(x===0&&room.doorCells.west.includes(z))||(x===8&&room.doorCells.east.includes(z))));button.className=(cell?'wall':'floor')+(door?' door-cell':'');button.title=door?`Клетка ${x},${z} · дверной проём`:`Клетка ${x},${z}`;button.addEventListener('click',()=>{room.grid[z][x]=room.grid[z][x]?0:1;if(room.grid[z][x]&&room.doorCells)sides.forEach(([side])=>{const index=(side==='north'||side==='south')?x:z;room.doorCells[side]=room.doorCells[side].filter(value=>value!==index);});renderObjectEditor();});grid.appendChild(button);}));
   section.appendChild(grid);
   const doors=document.createElement('div');doors.className='door-tools';
   sides.forEach(([side,label])=>{const button=document.createElement('button');button.type='button';button.className=room.doors[side]?'door-open':'';button.textContent=(room.doors[side]?'Проём ':'Стена ')+label;button.addEventListener('click',()=>{room.doors[side]=!room.doors[side];if(room.doorCells)room.doorCells[side]=room.doors[side]?[4]:[];renderObjectEditor();});doors.appendChild(button);});

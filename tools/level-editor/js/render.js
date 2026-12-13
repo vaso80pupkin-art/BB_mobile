@@ -7,6 +7,21 @@ function render(){
   drawFinal();
   applyFilters();
   restoreSelection();
+  if(typeof refreshValidationHighlights==='function')refreshValidationHighlights();
+}
+
+function refreshValidationHighlights(){
+  document.querySelectorAll('[data-id].room,[data-id].wing-room').forEach(node=>{
+    const level=validationIssueRooms?.get(node.dataset.id);
+    node.classList.toggle('validation-room-error',level==='error');
+    node.classList.toggle('validation-room-warning',level==='warning');
+  });
+  document.querySelectorAll('[data-validation-object-id]').forEach(node=>node.classList.toggle('validation-object-error',validationIssueObjects?.has(node.dataset.validationObjectId)));
+  document.querySelectorAll('[data-grid-x][data-grid-z]').forEach(node=>{
+    const roomId=node.closest('[data-validation-room-id]')?.dataset.validationRoomId;
+    const key=node.dataset.gridX+','+node.dataset.gridZ;
+    node.classList.toggle('validation-cell-error',!!roomId&&validationIssueCells?.get(roomId)?.has(key));
+  });
 }
 
 function drawLegend(){

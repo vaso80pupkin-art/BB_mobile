@@ -129,3 +129,10 @@ body.embedded-mode #editor{position:fixed;z-index:80}
 .validation-errors{color:#f87171;margin-bottom:12px}
 .validation-warnings{color:#fbbf24}
 .validation-close{margin-top:15px;width:100%;padding:8px;background:#344147;color:#fff;border:1px solid #d5bd87;border-radius:4px;cursor:pointer}
+
+/* ---- validation highlights ---- */
+.validation-room-error polygon{stroke:#ff5b5b!important;stroke-width:4!important;filter:drop-shadow(0 0 7px #ff3434)}
+.validation-room-warning polygon{stroke:#f5c451!important;stroke-width:3!important;filter:drop-shadow(0 0 6px #e5a51d)}
+.validation-cell-error{outline:3px solid #ff4545!important;outline-offset:-3px;animation:validation-pulse 1.2s ease-in-out infinite}
+.validation-object-error{border-color:#ff5b5b!important;box-shadow:0 0 0 2px #ff5b5b66,0 0 18px #ff343455}
+@keyframes validation-pulse{50%{filter:brightness(1.45)}}

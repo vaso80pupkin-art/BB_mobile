@@ -411,6 +411,21 @@ function render(){
   drawFinal();
   applyFilters();
   restoreSelection();
+  if(typeof refreshValidationHighlights==='function')refreshValidationHighlights();
+}
+
+function refreshValidationHighlights(){
+  document.querySelectorAll('[data-id].room,[data-id].wing-room').forEach(node=>{
+    const level=validationIssueRooms?.get(node.dataset.id);
+    node.classList.toggle('validation-room-error',level==='error');
+    node.classList.toggle('validation-room-warning',level==='warning');
+  });
+  document.querySelectorAll('[data-validation-object-id]').forEach(node=>node.classList.toggle('validation-object-error',validationIssueObjects?.has(node.dataset.validationObjectId)));
+  document.querySelectorAll('[data-grid-x][data-grid-z]').forEach(node=>{
+    const roomId=node.closest('[data-validation-room-id]')?.dataset.validationRoomId;
+    const key=node.dataset.gridX+','+node.dataset.gridZ;
+    node.classList.toggle('validation-cell-error',!!roomId&&validationIssueCells?.get(roomId)?.has(key));
+  });
 }
 
 function drawLegend(){
@@ -795,7 +810,7 @@ function cloneRoomForEditor(room,roomSet,c,r){
 }
 
 function buildLevelObjectEditor(room,object){
-  const host=document.createElement('div');host.className='ed-object-card';
+  const host=document.createElement('div');host.className='ed-object-card';host.dataset.validationObjectId=object.id||'';
   const title=document.createElement('strong');title.textContent=object.name||'Объект';host.appendChild(title);
   const type=document.createElement('select');
   LEVEL_OBJECT_TYPES.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;type.appendChild(option);});
@@ -833,8 +848,8 @@ function buildRoomGeometryEditor(room){
   const section=document.createElement('section');section.className='ed-geometry';
   const heading=document.createElement('div');heading.className='ed-subtitle';heading.textContent='ВНУТРЕННЯЯ ГЕОМЕТРИЯ 9×9';section.appendChild(heading);
   const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Клик по клетке переключает пол/стену. Тёмные клетки — стены, светлые — пол. Зелёная клетка — точный дверной проём. Для канонической карты: 1 клетка = 6 мировых единиц.';section.appendChild(hint);
-  const grid=document.createElement('div');grid.className='room-grid';
-  room.grid.forEach((row,z)=>row.forEach((cell,x)=>{const button=document.createElement('button');button.type='button';const door=(room.doorCells&&((z===0&&room.doorCells.north.includes(x))||(z===8&&room.doorCells.south.includes(x))||(x===0&&room.doorCells.west.includes(z))||(x===8&&room.doorCells.east.includes(z))));button.className=(cell?'wall':'floor')+(door?' door-cell':'');button.title=door?`Клетка ${x},${z} · дверной проём`:`Клетка ${x},${z}`;button.addEventListener('click',()=>{room.grid[z][x]=room.grid[z][x]?0:1;if(room.grid[z][x]&&room.doorCells)sides.forEach(([side])=>{const index=(side==='north'||side==='south')?x:z;room.doorCells[side]=room.doorCells[side].filter(value=>value!==index);});renderObjectEditor();});grid.appendChild(button);}));
+  const grid=document.createElement('div');grid.className='room-grid';grid.dataset.validationRoomId=room.id;
+  room.grid.forEach((row,z)=>row.forEach((cell,x)=>{const button=document.createElement('button');button.type='button';button.dataset.gridX=x;button.dataset.gridZ=z;const door=(room.doorCells&&((z===0&&room.doorCells.north.includes(x))||(z===8&&room.doorCells.south.includes(x))||(x===0&&room.doorCells.west.includes(z))||(x===8&&room.doorCells.east.includes(z))));button.className=(cell?'wall':'floor')+(door?' door-cell':'');button.title=door?`Клетка ${x},${z} · дверной проём`:`Клетка ${x},${z}`;button.addEventListener('click',()=>{room.grid[z][x]=room.grid[z][x]?0:1;if(room.grid[z][x]&&room.doorCells)sides.forEach(([side])=>{const index=(side==='north'||side==='south')?x:z;room.doorCells[side]=room.doorCells[side].filter(value=>value!==index);});renderObjectEditor();});grid.appendChild(button);}));
   section.appendChild(grid);
   const doors=document.createElement('div');doors.className='door-tools';
   sides.forEach(([side,label])=>{const button=document.createElement('button');button.type='button';button.className=room.doors[side]?'door-open':'';button.textContent=(room.doors[side]?'Проём ':'Стена ')+label;button.addEventListener('click',()=>{room.doors[side]=!room.doors[side];if(room.doorCells)room.doorCells[side]=room.doors[side]?[4]:[];renderObjectEditor();});doors.appendChild(button);});
@@ -1194,6 +1209,15 @@ function generateThreeJSData() {
 
 /* --- tools/level-editor/js/validation.js --- */
 const DOOR_SIDES=['north','east','south','west'];
+let validationIssueRooms=new Map(),validationIssueCells=new Map(),validationIssueObjects=new Set();
+function resetValidationHighlights(){validationIssueRooms=new Map();validationIssueCells=new Map();validationIssueObjects=new Set();}
+function markValidationIssue(room,level,cells,object){
+  if(!room?.id)return;
+  const current=validationIssueRooms.get(room.id);
+  if(current!=='error')validationIssueRooms.set(room.id,level==='error'?'error':'warning');
+  if(object?.id)validationIssueObjects.add(object.id);
+  if(cells?.length){const set=validationIssueCells.get(room.id)||new Set();cells.forEach(cell=>set.add(cell));validationIssueCells.set(room.id,set);}
+}
 function adjacentDoorSides(a,b){
   if(a.c+1===b.c&&a.r===b.r)return ['east','west'];
   if(a.c-1===b.c&&a.r===b.r)return ['west','east'];
@@ -1252,12 +1276,17 @@ function validateRoomObjectIntersections(room,errors,warnings,canonical){
     if((box.minX< -box.size/2-.05||box.maxX>box.size/2+.05||box.minZ< -box.size/2-.05||box.maxZ>box.size/2+.05)&&!allowBoundary){
       const message=`${collidable?'❌':'⚠️'} Объект "${label}" в комнате "${room.name}" выходит за пределы комнаты.`;
       (collidable?errors:warnings).push(message);
+      markValidationIssue(room,collidable?'error':'warning',[],object);
     }
     if(wallHits.length&&!allowBoundary){
       const message=`${collidable?'❌':'⚠️'} Объект "${label}" в комнате "${room.name}" пересекается со стеной (клетки ${wallHits.slice(0,4).join(', ')}${wallHits.length>4?'…':''}).`;
       (collidable?errors:warnings).push(message);
+      markValidationIssue(room,collidable?'error':'warning',wallHits,object);
     }
-    if(openingHits.length&&collidable&&!allowBoundary)errors.push(`❌ Коллизионный объект "${label}" в комнате "${room.name}" перекрывает дверной проход (клетки ${openingHits.slice(0,4).join(', ')}${openingHits.length>4?'…':''}).`);
+    if(openingHits.length&&collidable&&!allowBoundary){
+      errors.push(`❌ Коллизионный объект "${label}" в комнате "${room.name}" перекрывает дверной проход (клетки ${openingHits.slice(0,4).join(', ')}${openingHits.length>4?'…':''}).`);
+      markValidationIssue(room,'error',openingHits,object);
+    }
   });
 }
 function validateRoomDoorState(room,errors,warnings){
@@ -1296,6 +1325,7 @@ function validateDoorConnections(rooms,edges,errors,warnings){
 function validateMap() {
   const errors = [];
   const warnings = [];
+  resetValidationHighlights();
   const allRooms = [];
   const allEdges = [];
 
@@ -1367,6 +1397,7 @@ function validateMap() {
   html += '<button class="validation-close" data-validation-close="true">Закрыть</button>';
   outputDiv.innerHTML = html;
   document.body.appendChild(outputDiv);
+  refreshValidationHighlights();
 }
 
 // 3. THREE.JS 3D ПРЕВЬЮ
