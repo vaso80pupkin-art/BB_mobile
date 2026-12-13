@@ -11,6 +11,8 @@ const drawer = fs.readFileSync(path.join(root, 'tools/level-editor/js/drawer.js'
 const formatValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-format.ts'), 'utf8');
 const linkValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-links.ts'), 'utf8');
 const topologyValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-topology.ts'), 'utf8');
+const playabilityValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-playability.ts'), 'utf8');
+const validationRuntime = fs.readFileSync(path.join(root, 'tools/level-editor/js/validation.js'), 'utf8');
 const editorTypes = fs.readFileSync(path.join(root, 'tools/level-editor/types/level-editor.d.ts'), 'utf8');
 
 test('dev runtime has dedicated branches for editor object visuals', () => {
@@ -103,6 +105,15 @@ test('level validation reports rooms unreachable from a start room', () => {
   assert.match(topologyValidation, /room\.kind === 'start'/);
   assert.match(topologyValidation, /недостижима от стартовой комнаты/);
   assert.match(topologyValidation, /На карте не указана стартовая комната/);
+});
+
+test('playability validation reports dead ends and permanently locked objects', () => {
+  assert.match(playabilityValidation, /function validationPlayabilityTyped/);
+  assert.match(playabilityValidation, /Возможный тупик/);
+  assert.match(playabilityValidation, /навсегда заблокирован/);
+  assert.match(playabilityValidation, /prerequisites не могут быть завершены/);
+  assert.match(playabilityValidation, /PLAYABILITY_ALLOWED_DEAD_END_KINDS/);
+  assert.match(validationRuntime, /const playability=validationPlayabilityTyped\(allRooms,allEdges\)/);
 });
 
 test('3D preview labels every editor object, including vertical objects', () => {

@@ -68,6 +68,10 @@ function validateMap() {
   const topology=validationTopologyTyped(allRooms,allEdges);
   errors.push(...topology.errors);warnings.push(...topology.warnings);
 
+  // Проверка 3.5: автоматическая проходимость, тупики и заблокированные события.
+  const playability=validationPlayabilityTyped(allRooms,allEdges);
+  errors.push(...playability.errors);warnings.push(...playability.warnings);
+
   // Проверка 4: геометрия, двери и объекты.
   allRooms.forEach(room=>{
     errors.push(...validationFormatTyped(room));
