@@ -47,6 +47,10 @@ test('new editor objects use dev-only interaction handling', () => {
   assert.match(sandbox, /function resetDevEventProgress\(\)/);
   assert.match(sandbox, /devMapResetEvents/);
   assert.match(sandbox, /СОБЫТИЯ DEV СБРОШЕНЫ · КАРТА ПЕРЕЗАПУЩЕНА/);
+  assert.match(sandbox, /function teleportDevToTarget\(targetId\)/);
+  assert.match(sandbox, /function populateDevTestTargets\(\)/);
+  assert.match(sandbox, /devTestTeleport/);
+  assert.match(sandbox, /ТЕЛЕПОРТ К ЦЕЛИ/);
 });
 
 test('lever-door links are optional and validated without breaking old maps', () => {

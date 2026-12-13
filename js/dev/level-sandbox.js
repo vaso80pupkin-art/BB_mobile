@@ -945,6 +945,29 @@
     const title=room?room.name:'Переход';$('locName').textContent='DEV MAP · '+(room?room.areaId.toUpperCase():'')+' · '+title;
     if(show){$('locName').classList.remove('show');void $('locName').offsetWidth;$('locName').classList.add('show');}
   }
+  function teleportDevToTarget(targetId){
+    if(!window.devSandboxActive||!mapRuntime?.loaded||!hunter){notify?.('СНАЧАЛА ЗАПУСТИТЕ DEV-КАРТУ');return false;}
+    const value=String(targetId||''),separator=value.indexOf(':'),kind=separator>=0?value.slice(0,separator):'',id=separator>=0?value.slice(separator+1):value;
+    let target=kind==='room'?mapRuntime.nodes.get(id):kind==='object'?mapRuntime.devObjects.get(id):null;
+    if(!target){statusMessage='Цель телепортации не найдена: '+id;renderSandboxSettings();return false;}
+    const x=Number(target.x),z=Number(target.z),y=Number(target.y)||0;
+    if(![x,y,z].every(Number.isFinite))return false;
+    hunter.position.set(x,y,z);hunter.rotation.set(0,Math.PI,0);currentFloorIndex=target.floorIndex??findDevFloorIndex(y);
+    player.isDead=false;player.respawnPoint={x,y,z,loc:0,floor:currentFloorIndex,floorIndex:currentFloorIndex,roomId:kind==='room'?target.id:target.roomId};
+    camera.position.set(x,y+Math.max(6,cameraHeight),z+cameraDistance);camera.lookAt(x,y+2.4,z);
+    updateDevSandboxLocationLabel(true);$('settingsMenu')?.classList.remove('active');
+    notify(kind==='room'?'ТЕЛЕПОРТ К КОМНАТЕ · DEV':'ТЕЛЕПОРТ К ОБЪЕКТУ · DEV');return true;
+  }
+  function populateDevTestTargets(){
+    const select=$('devTestTarget');if(!select)return;
+    const previous=select.value;select.innerHTML='';
+    const empty=document.createElement('option');empty.value='';empty.textContent='Выберите комнату или объект…';select.appendChild(empty);
+    if(mapRuntime?.loaded){
+      [...mapRuntime.nodes.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru')).forEach(room=>{const option=document.createElement('option');option.value='room:'+room.id;option.textContent='Комната · '+(room.name||room.id);select.appendChild(option);});
+      [...mapRuntime.devObjects.entries()].sort((a,b)=>String(a[1].label||a[0]).localeCompare(String(b[1].label||b[0]),'ru')).forEach(([id,object])=>{const option=document.createElement('option');option.value='object:'+id;option.textContent='Объект · '+(object.object?.name||object.label||id)+' · '+id;select.appendChild(option);});
+    }
+    if([...select.options].some(option=>option.value===previous))select.value=previous;
+  }
   function drawDevSandboxMinimap(ctx,canvas){
     if(!mapRuntime||!hunter)return false;
     const w=canvas.width,h=canvas.height,all=[...mapRuntime.nodes.values()],scale=Math.min((w-24)/Math.max(1,stageBounds.maxX-stageBounds.minX),(h-30)/Math.max(1,stageBounds.maxZ-stageBounds.minZ));
@@ -1019,10 +1042,11 @@
     const activePreset=Number(window.BB_ACTIVE_DUNGEON_PRESET)||0;
     const existing=c.querySelector&&c.querySelector('#devMapStatus');
     if(!existing){
-      c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus" role="status" aria-live="polite"></p><div class="dev-map-title dev-map-title-spaced">ШТАТНЫЕ ПРЕСЕТЫ ПАУЧЬЕГО ЗАМКА</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · ИГРОВОЙ КАНОН</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · ИГРОВОЙ МАРШРУТ</button></div><p class="dev-map-note">P1/P2 — встроенные runtime-карты Паучьего замка. Они не перезаписываются редактором.</p><div class="dev-map-title dev-map-title-spaced">РЕДАКТОРСКИЕ СЛОТЫ P1–P5</div><p class="dev-map-note">Редактор карты открывается внутри игры. Каждый редакторский слот хранится отдельно и запускается как тестовая 3D-карта; редакторские данные не изменяют штатные runtime-файлы P1/P2.</p><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="3">P3 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="4">P4 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="5">P5 · РЕДАКТОР</button></div><div class="dev-map-actions"><button type="button" id="devMapEditorToggle" class="primary">ОТКРЫТЬ РЕДАКТОР КАРТЫ</button><button type="button" id="devMapEditorApply">ПРИМЕНИТЬ РЕДАКТОРСКИЙ P1</button></div><div id="devMapEditorWrap" class="dev-map-editor-frame-wrap" hidden><iframe id="devMapEditorFrame" title="Встроенный редактор карт Bloodborne" loading="lazy" referrerpolicy="same-origin"></iframe></div><div class="dev-map-actions dev-map-actions-spaced"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ · F9</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button><button type="button" id="devMapResetEvents">СБРОСИТЬ СОБЫТИЯ И ПЕРЕЗАПУСТИТЬ DEV</button></div><details class="dev-map-legacy"><summary>Legacy-адаптер · импорт старых данных</summary><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button></div><p class="dev-map-note">Для совместимости читается bb-map-editor-v1 или assets/maps/editor/level.json; новые карты сохраняются раздельно по слотам P1–P5.</p></details></section>';
+      c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus" role="status" aria-live="polite"></p><div class="dev-map-title dev-map-title-spaced">ШТАТНЫЕ ПРЕСЕТЫ ПАУЧЬЕГО ЗАМКА</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · ИГРОВОЙ КАНОН</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · ИГРОВОЙ МАРШРУТ</button></div><p class="dev-map-note">P1/P2 — встроенные runtime-карты Паучьего замка. Они не перезаписываются редактором.</p><div class="dev-map-title dev-map-title-spaced">РЕДАКТОРСКИЕ СЛОТЫ P1–P5</div><p class="dev-map-note">Редактор карты открывается внутри игры. Каждый редакторский слот хранится отдельно и запускается как тестовая 3D-карта; редакторские данные не изменяют штатные runtime-файлы P1/P2.</p><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="3">P3 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="4">P4 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="5">P5 · РЕДАКТОР</button></div><div class="dev-map-actions"><button type="button" id="devMapEditorToggle" class="primary">ОТКРЫТЬ РЕДАКТОР КАРТЫ</button><button type="button" id="devMapEditorApply">ПРИМЕНИТЬ РЕДАКТОРСКИЙ P1</button></div><div id="devMapEditorWrap" class="dev-map-editor-frame-wrap" hidden><iframe id="devMapEditorFrame" title="Встроенный редактор карт Bloodborne" loading="lazy" referrerpolicy="same-origin"></iframe></div><div class="dev-map-title dev-map-title-spaced">БЫСТРОЕ ТЕСТИРОВАНИЕ</div><p class="dev-map-note">Телепортируйтесь к комнате или dev-объекту, чтобы проверять геометрию и цепочки событий без долгого перехода по карте.</p><div class="dev-map-actions"><select id="devTestTarget" aria-label="Цель телепортации"></select><button type="button" id="devTestTeleport" class="primary">ТЕЛЕПОРТ К ЦЕЛИ</button></div><div class="dev-map-actions dev-map-actions-spaced"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ · F9</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button><button type="button" id="devMapResetEvents">СБРОСИТЬ СОБЫТИЯ И ПЕРЕЗАПУСТИТЬ DEV</button></div><details class="dev-map-legacy"><summary>Legacy-адаптер · импорт старых данных</summary><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button></div><p class="dev-map-note">Для совместимости читается bb-map-editor-v1 или assets/maps/editor/level.json; новые карты сохраняются раздельно по слотам P1–P5.</p></details></section>';
       document.querySelector('.settings-panel')?.classList.add('dev-editor-expanded');
       c.querySelectorAll('[data-dev-dungeon-preset]').forEach(button=>button.addEventListener('click',()=>selectDungeonPreset(button.dataset.devDungeonPreset)));
       $('devDungeonExit')?.addEventListener('click',()=>exitSandbox(true));
+      $('devTestTeleport')?.addEventListener('click',()=>teleportDevToTarget($('devTestTarget')?.value));
       $('devMapClearProgress')?.addEventListener('click',clearDevRoomProgress);
       $('devMapResetEvents')?.addEventListener('click',resetDevEventProgress);
       $('devMapLoad')?.addEventListener('click',async()=>{try{statusMessage='Загружаю legacy-карту…';renderSandboxSettings();await loadEditorMap();renderSandboxSettings();}catch(e){statusMessage='Ошибка загрузки: '+e.message;renderSandboxSettings();}});
@@ -1054,6 +1078,7 @@
     }
     const status=$('devMapStatus');if(status)status.textContent=statusMessage+(sourceLabel?' Источник: '+sourceLabel+'.':'');
     const apply=$('devMapEditorApply');if(apply)apply.textContent='ПРИМЕНИТЬ РЕДАКТОРСКИЙ P'+selectedEditorSlot;
+    populateDevTestTargets();
   }
   function hexBytes(hex){
     const bytes=new Uint8Array(hex.length/2);
@@ -1157,6 +1182,7 @@
   window.renderSandboxSettings=renderSandboxSettings;
   window.clearDevRoomProgress=clearDevRoomProgress;
   window.resetDevEventProgress=resetDevEventProgress;
+  window.teleportDevToTarget=teleportDevToTarget;
   window.initializeLevelSandboxUI=initializeLevelSandboxUI;
   window.resetDevSandboxTracking=()=>{mapRuntime=null;devMaterials=new Map();devSharedBoxGeometry=null;devSharedFloorGeometry=null;window.devSandboxActive=false;};
 })();
