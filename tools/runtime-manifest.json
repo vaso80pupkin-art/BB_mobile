@@ -2,6 +2,7 @@
   "version": "spiral-stage-20261211-2",
   "asset_version": "menu-compact-20261209-2",
   "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет. Меняйте asset_version только при изменении файлов ассетов, чтобы обновления кода не сбрасывали их кэш.",
+  "typescript_configs": ["tsconfig.level-editor-runtime.json"],
   "scripts": [
     "js/core/asset-paths.js",
     "js/data/dungeon-layout.js",
@@ -103,6 +104,7 @@
     "editor": "tools/level-editor/editor.js"
   },
   "editor_scripts": [
+    "tools/level-editor/js/model-helpers-runtime.js",
     "tools/level-editor/js/data-model.js",
     "tools/level-editor/js/state.js",
     "tools/level-editor/js/render.js",

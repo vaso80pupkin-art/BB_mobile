@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "none",
+    "rootDir": ".",
+    "outFile": "tools/level-editor/js/model-helpers-runtime.js",
+    "strict": true,
+    "ignoreDeprecations": "6.0",
+    "skipLibCheck": true,
+    "lib": ["ES2020", "DOM"]
+  },
+  "files": [
+    "tools/level-editor/types/level-editor.d.ts",
+    "tools/level-editor/types/model-helpers-runtime.ts"
+  ]
+}

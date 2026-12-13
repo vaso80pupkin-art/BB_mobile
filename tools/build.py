@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,8 @@ def build() -> None:
     version=config['version']
     asset_version=config.get('asset_version',version)
     records={}
+    for ts_config in config.get('typescript_configs',[]):
+        subprocess.run(['tsc','-p',str(ROOT/ts_config)],cwd=ROOT,check=True)
     for kind,extension,output in (
         ('scripts','js',config['outputs']['script']),
         ('styles','css',config['outputs']['style']),

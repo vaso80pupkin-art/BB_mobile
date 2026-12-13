@@ -16,34 +16,10 @@ const LEVEL_OBJECT_TYPES=[
   ['stair','Лестница'],['decoration','Декорация']
 ];
 const DEFAULT_LEVEL_OBJECT={type:'decoration',name:'Новый объект',x:0,y:0,z:0,rotation:0,scale:{x:1,y:1,z:1},variant:'default',enemyType:'',amount:1,collidable:false,enabled:true};
-function normalizeLevelObject(object,index=0){
-  const source=object&&typeof object==='object'?object:{};
-  const scale=source.scale&&typeof source.scale==='object'?source.scale:{};
-  return {
-    ...DEFAULT_LEVEL_OBJECT,...source,id:source.id||'object-'+index,
-    x:Number.isFinite(source.x)?source.x:0,y:Number.isFinite(source.y)?source.y:0,z:Number.isFinite(source.z)?source.z:0,
-    rotation:Number.isFinite(source.rotation)?source.rotation:0,
-    scale:{x:Number.isFinite(scale.x)?scale.x:1,y:Number.isFinite(scale.y)?scale.y:1,z:Number.isFinite(scale.z)?scale.z:1}
-  };
-}
-function roomObjects(room){
-  if(!Array.isArray(room.objects))room.objects=[];
-  room.objects=room.objects.map(normalizeLevelObject);
-  return room.objects;
-}
-function defaultRoomGrid(){
-  return Array.from({length:9},(_,z)=>Array.from({length:9},(_,x)=>(x===0||z===0||x===8||z===8)?1:0));
-}
-function ensureRoomGeometry(room){
-  if(!Array.isArray(room.grid)||room.grid.length!==9||room.grid.some(row=>!Array.isArray(row)||row.length!==9))room.grid=defaultRoomGrid();
-  room.grid=room.grid.map(row=>row.map(cell=>cell?1:0));
-  if(!room.doors||typeof room.doors!=='object')room.doors={north:false,east:false,south:false,west:false};
-  ['north','east','south','west'].forEach(side=>{room.doors[side]=!!room.doors[side];});
-  if(room.doorCells&&typeof room.doorCells==='object'){
-    ['north','east','south','west'].forEach(side=>{room.doorCells[side]=Array.isArray(room.doorCells[side])?[...new Set(room.doorCells[side].filter(index=>Number.isInteger(index)&&index>=0&&index<9))]:[];});
-  }
-  return room;
-}
+function normalizeLevelObject(object,index=0){return LevelEditorTypedModel.normalizeLevelObject(object,index);}
+function roomObjects(room){return LevelEditorTypedModel.roomObjects(room);}
+function defaultRoomGrid(){return LevelEditorTypedModel.defaultRoomGrid();}
+function ensureRoomGeometry(room){return LevelEditorTypedModel.ensureRoomGeometry(room);}
 
 const RAW={
  floors:[
