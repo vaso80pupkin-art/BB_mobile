@@ -52,6 +52,10 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(drawer, /canonical-lift, shortcut_f0 и shortcut_f1/);
   assert.match(drawer, /Несколько целей \(ID через запятую\)/);
   assert.match(drawer, /Требуемые объекты \(ID через запятую\)/);
+  assert.match(drawer, /function allEditorObjectEntries\(excludedObject\)/);
+  assert.match(drawer, /function buildRequirementsEditor\(room,object\)/);
+  assert.match(drawer, /Выбрать объект из карты/);
+  assert.match(drawer, /Удалить prerequisite/);
   assert.match(formatValidation, /targetObjectId !== undefined/);
   assert.match(formatValidation, /targetObjectIds !== undefined/);
   assert.match(formatValidation, /requiresObjectIds !== undefined/);

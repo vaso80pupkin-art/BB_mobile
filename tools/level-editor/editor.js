@@ -1481,6 +1481,40 @@ function cloneRoomForEditor(room,roomSet,c,r){
   return copy;
 }
 
+function allEditorObjectEntries(excludedObject){
+  const entries=[];const seen=new Set();
+  const addRoom=(room,groupName)=>roomObjects(room).forEach(object=>{
+    if(!object.id||object===excludedObject||seen.has(object.id))return;
+    seen.add(object.id);entries.push({id:object.id,name:object.name||object.type||object.id,roomName:room.name||room.id,groupName});
+  });
+  state.floors.forEach(f=>f.rooms.forEach(room=>addRoom(room,f.title||f.id)));
+  state.wings.forEach(w=>w.rooms.forEach(room=>addRoom(room,w.title||w.id)));
+  return entries.sort((a,b)=>(a.groupName+'/'+a.roomName+'/'+a.name).localeCompare(b.groupName+'/'+b.roomName+'/'+b.name,'ru'));
+}
+function buildRequirementsEditor(room,object){
+  const section=document.createElement('div');section.className='ed-requirements';
+  const values=()=>Array.isArray(object.requiresObjectIds)?object.requiresObjectIds:[];
+  const input=inputText(values().join(', '),value=>{object.requiresObjectIds=value.split(',').map(id=>id.trim()).filter(Boolean);});
+  section.appendChild(field('Требуемые объекты (ID через запятую)',input));
+  const chips=document.createElement('div');chips.className='chips';
+  const renderChips=()=>{
+    chips.innerHTML='';const current=values();
+    if(!current.length){const hint=document.createElement('span');hint.className='ed-hint';hint.textContent='Предыдущих событий нет — объект доступен сразу.';chips.appendChild(hint);return;}
+    current.forEach(id=>{const chip=document.createElement('span');chip.className='chip';chip.title=id;const label=document.createElement('b');const entry=allEditorObjectEntries(object).find(item=>item.id===id);label.textContent=entry?entry.name:id;chip.appendChild(label);const remove=document.createElement('i');remove.textContent='×';remove.title='Удалить prerequisite';remove.addEventListener('click',()=>{object.requiresObjectIds=values().filter(value=>value!==id);input.value=object.requiresObjectIds.join(', ');renderChips();renderSelect();});chip.appendChild(remove);chips.appendChild(chip);});
+  };
+  section.appendChild(chips);
+  const select=document.createElement('select');
+  const renderSelect=()=>{
+    select.innerHTML='';const empty=document.createElement('option');empty.value='';empty.textContent='＋ добавить предыдущее событие…';select.appendChild(empty);
+    const current=new Set(values());
+    allEditorObjectEntries(object).forEach(entry=>{if(current.has(entry.id))return;const option=document.createElement('option');option.value=entry.id;option.textContent=`${entry.name} · ${entry.roomName} · ${entry.id}`;select.appendChild(option);});
+  };
+  select.addEventListener('change',()=>{if(!select.value)return;object.requiresObjectIds=[...new Set([...values(),select.value])];input.value=object.requiresObjectIds.join(', ');renderChips();renderSelect();select.value='';});
+  section.appendChild(field('Выбрать объект из карты',select));
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Выберите событие из списка, чтобы добавить его в prerequisites. Можно также ввести ID вручную для старых или специальных объектов.';section.appendChild(hint);
+  renderChips();renderSelect();return section;
+}
+
 function buildLevelObjectEditor(room,object){
   const host=document.createElement('div');host.className='ed-object-card';host.dataset.validationObjectId=object.id||'';
   const title=document.createElement('strong');title.textContent=object.name||'Объект';host.appendChild(title);
@@ -1503,7 +1537,7 @@ function buildLevelObjectEditor(room,object){
     if(object.type==='lever')host.appendChild(field('Несколько целей (ID через запятую)',inputText((object.targetObjectIds||[]).join(', '),v=>{object.targetObjectIds=v.split(',').map(id=>id.trim()).filter(Boolean);})));
     const linkHint=document.createElement('p');linkHint.className='ed-hint';linkHint.textContent='Необязательно. Рычаг может управлять одной или несколькими обычными дверями, лифтами и locked-shortcut по ID объекта. Для canonical-карты доступны ID canonical-lift, shortcut_f0 и shortcut_f1. Старые карты без этого поля продолжают работать.';host.appendChild(linkHint);
   }
-  host.appendChild(field('Требуемые объекты (ID через запятую)',inputText((object.requiresObjectIds||[]).join(', '),v=>{object.requiresObjectIds=v.split(',').map(id=>id.trim()).filter(Boolean);})));
+  host.appendChild(buildRequirementsEditor(room,object));
   const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
   const clone=btn('⧉ Клонировать объект','',()=>{roomObjects(room).push(cloneLevelObject(room,object));renderObjectEditor();});
   host.appendChild(clone);
