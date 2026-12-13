@@ -44,6 +44,9 @@ test('new editor objects use dev-only interaction handling', () => {
   assert.match(sandbox, /mapRuntime\.devObjects\.set\(object\.id,interaction\)/);
   assert.match(sandbox, /const targetIds=\[object\.targetObjectId/);
   assert.match(sandbox, /ЦЕЛЬ РЫЧАГА РАЗБЛОКИРОВАНА/);
+  assert.match(sandbox, /function resetDevEventProgress\(\)/);
+  assert.match(sandbox, /devMapResetEvents/);
+  assert.match(sandbox, /СОБЫТИЯ DEV СБРОШЕНЫ · КАРТА ПЕРЕЗАПУЩЕНА/);
 });
 
 test('lever-door links are optional and validated without breaking old maps', () => {

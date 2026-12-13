@@ -61,6 +61,25 @@
       return false;
     }
   }
+  function resetDevEventProgress(){
+    if(!window.devSandboxActive||!mapRuntime?.loaded||!gameData){
+      statusMessage='Сначала запустите редакторскую карту в dev-режиме.';
+      const status=$('devMapStatus');if(status)status.textContent=statusMessage;
+      return false;
+    }
+    try{
+      localStorage.removeItem(DEV_PROGRESS_KEY);
+      buildLevelFromJSON(gameData);
+      statusMessage='События dev-карты сброшены: рычаги, двери, лифты, shortcut и prerequisites готовы к повторной проверке.';
+      const status=$('devMapStatus');if(status)status.textContent=statusMessage+(sourceLabel?' Источник: '+sourceLabel+'.':'');
+      if(typeof notify==='function')notify('СОБЫТИЯ DEV СБРОШЕНЫ · КАРТА ПЕРЕЗАПУЩЕНА');
+      return true;
+    }catch(error){
+      statusMessage='Не удалось сбросить события dev-карты: '+error.message;
+      const status=$('devMapStatus');if(status)status.textContent=statusMessage;
+      return false;
+    }
+  }
   function plainObject(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
   function validateEditorMap(input){
     if(!plainObject(input)||input.version!==1||!Array.isArray(input.floors)||!Array.isArray(input.wings))throw new Error('Ожидается JSON редактора MAP версии 1 с массивами floors и wings.');
@@ -1000,11 +1019,12 @@
     const activePreset=Number(window.BB_ACTIVE_DUNGEON_PRESET)||0;
     const existing=c.querySelector&&c.querySelector('#devMapStatus');
     if(!existing){
-      c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus" role="status" aria-live="polite"></p><div class="dev-map-title dev-map-title-spaced">ШТАТНЫЕ ПРЕСЕТЫ ПАУЧЬЕГО ЗАМКА</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · ИГРОВОЙ КАНОН</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · ИГРОВОЙ МАРШРУТ</button></div><p class="dev-map-note">P1/P2 — встроенные runtime-карты Паучьего замка. Они не перезаписываются редактором.</p><div class="dev-map-title dev-map-title-spaced">РЕДАКТОРСКИЕ СЛОТЫ P1–P5</div><p class="dev-map-note">Редактор карты открывается внутри игры. Каждый редакторский слот хранится отдельно и запускается как тестовая 3D-карта; редакторские данные не изменяют штатные runtime-файлы P1/P2.</p><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="3">P3 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="4">P4 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="5">P5 · РЕДАКТОР</button></div><div class="dev-map-actions"><button type="button" id="devMapEditorToggle" class="primary">ОТКРЫТЬ РЕДАКТОР КАРТЫ</button><button type="button" id="devMapEditorApply">ПРИМЕНИТЬ РЕДАКТОРСКИЙ P1</button></div><div id="devMapEditorWrap" class="dev-map-editor-frame-wrap" hidden><iframe id="devMapEditorFrame" title="Встроенный редактор карт Bloodborne" loading="lazy" referrerpolicy="same-origin"></iframe></div><div class="dev-map-actions dev-map-actions-spaced"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ · F9</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button></div><details class="dev-map-legacy"><summary>Legacy-адаптер · импорт старых данных</summary><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button></div><p class="dev-map-note">Для совместимости читается bb-map-editor-v1 или assets/maps/editor/level.json; новые карты сохраняются раздельно по слотам P1–P5.</p></details></section>';
+      c.innerHTML='<section class="dev-map-panel"><div class="dev-map-title">ТЕСТОВАЯ КАРТА · DEV</div><p class="dev-map-status" id="devMapStatus" role="status" aria-live="polite"></p><div class="dev-map-title dev-map-title-spaced">ШТАТНЫЕ ПРЕСЕТЫ ПАУЧЬЕГО ЗАМКА</div><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="1" class="'+(activePreset===1?'primary':'')+'">P1 · ИГРОВОЙ КАНОН</button><button type="button" data-dev-dungeon-preset="2" class="'+(activePreset===2?'primary':'')+'">P2 · ИГРОВОЙ МАРШРУТ</button></div><p class="dev-map-note">P1/P2 — встроенные runtime-карты Паучьего замка. Они не перезаписываются редактором.</p><div class="dev-map-title dev-map-title-spaced">РЕДАКТОРСКИЕ СЛОТЫ P1–P5</div><p class="dev-map-note">Редактор карты открывается внутри игры. Каждый редакторский слот хранится отдельно и запускается как тестовая 3D-карта; редакторские данные не изменяют штатные runtime-файлы P1/P2.</p><div class="dev-map-actions dev-world-presets"><button type="button" data-dev-dungeon-preset="3">P3 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="4">P4 · РЕДАКТОР</button><button type="button" data-dev-dungeon-preset="5">P5 · РЕДАКТОР</button></div><div class="dev-map-actions"><button type="button" id="devMapEditorToggle" class="primary">ОТКРЫТЬ РЕДАКТОР КАРТЫ</button><button type="button" id="devMapEditorApply">ПРИМЕНИТЬ РЕДАКТОРСКИЙ P1</button></div><div id="devMapEditorWrap" class="dev-map-editor-frame-wrap" hidden><iframe id="devMapEditorFrame" title="Встроенный редактор карт Bloodborne" loading="lazy" referrerpolicy="same-origin"></iframe></div><div class="dev-map-actions dev-map-actions-spaced"><button type="button" id="devDungeonExit" class="primary">ВЕРНУТЬСЯ В КАМПАНИЮ · F9</button><button type="button" id="devMapClearProgress">СБРОСИТЬ ЗАЧИСТКУ КОМНАТ</button><button type="button" id="devMapResetEvents">СБРОСИТЬ СОБЫТИЯ И ПЕРЕЗАПУСТИТЬ DEV</button></div><details class="dev-map-legacy"><summary>Legacy-адаптер · импорт старых данных</summary><div class="dev-map-actions"><button type="button" id="devMapLoad">ЗАГРУЗИТЬ LEGACY MAP</button><button type="button" id="devMapApply" class="primary">ПРИМЕНИТЬ LEGACY</button></div><p class="dev-map-note">Для совместимости читается bb-map-editor-v1 или assets/maps/editor/level.json; новые карты сохраняются раздельно по слотам P1–P5.</p></details></section>';
       document.querySelector('.settings-panel')?.classList.add('dev-editor-expanded');
       c.querySelectorAll('[data-dev-dungeon-preset]').forEach(button=>button.addEventListener('click',()=>selectDungeonPreset(button.dataset.devDungeonPreset)));
       $('devDungeonExit')?.addEventListener('click',()=>exitSandbox(true));
       $('devMapClearProgress')?.addEventListener('click',clearDevRoomProgress);
+      $('devMapResetEvents')?.addEventListener('click',resetDevEventProgress);
       $('devMapLoad')?.addEventListener('click',async()=>{try{statusMessage='Загружаю legacy-карту…';renderSandboxSettings();await loadEditorMap();renderSandboxSettings();}catch(e){statusMessage='Ошибка загрузки: '+e.message;renderSandboxSettings();}});
       $('devMapApply')?.addEventListener('click',()=>{try{if(!gameData)throw new Error('Сначала загрузите карту.');applyInProgress=true;buildLevelFromJSON(gameData);}catch(e){statusMessage='Ошибка сборки: '+e.message;console.error('[BB dev map]',e);renderSandboxSettings();}finally{applyInProgress=false;}});
       $('devMapEditorToggle')?.addEventListener('click',()=>{
@@ -1136,6 +1156,7 @@
   window.exitDevMapSandbox=()=>exitSandbox(true);
   window.renderSandboxSettings=renderSandboxSettings;
   window.clearDevRoomProgress=clearDevRoomProgress;
+  window.resetDevEventProgress=resetDevEventProgress;
   window.initializeLevelSandboxUI=initializeLevelSandboxUI;
   window.resetDevSandboxTracking=()=>{mapRuntime=null;devMaterials=new Map();devSharedBoxGeometry=null;devSharedFloorGeometry=null;window.devSandboxActive=false;};
 })();
