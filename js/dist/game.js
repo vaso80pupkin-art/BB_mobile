@@ -10295,19 +10295,33 @@ function checkDollProximity(){
         }
       }
       structure.userData.devSandbox=true;scene.add(structure);envObjects.push({mesh:structure});
+      const canonicalObject=kind==='lift'?(lower.objects||[]).find(object=>object.type==='lift')||null:null;
+      const objectId=canonicalObject?.id||'canonical-'+kind+'-'+lower.id+'-'+upper.id;
+      const existing=mapRuntime.devObjects.get(objectId);
+      const linked=[];
       [lower,upper].forEach((room,index)=>{
         const target=index===0?upper:lower;
         roomDecor(room,kind==='lift'?'L':'R',kind==='lift'?0xe7ece3:0xeacb86);
-        worldInteractables.push({type:'devTravel',devKind:kind,x:room.x,z:room.z,y:room.y,floorIndex:room.floorIndex,targetId:target.id,label:kind==='lift'?'ЛИФТ':'ВЕРЁВОЧНАЯ ЛЕСТНИЦА'});
+        if(existing&&index===0){linked.push(existing);return;}
+        const interaction={type:'devTravel',devKind:kind,object:canonicalObject||{id:objectId,type:kind,locked:false},objectId,x:room.x,z:room.z,y:room.y,floorIndex:room.floorIndex,targetId:target.id,locked:devObjectControlledByLever(objectId),label:kind==='lift'?'ЛИФТ':'ВЕРЁВОЧНАЯ ЛЕСТНИЦА'};
+        linked.push(interaction);worldInteractables.push(interaction);
       });
+      const eventTarget=existing||linked[0];
+      if(eventTarget){
+        eventTarget.linkedInteractions=linked;
+        mapRuntime.devObjects.set(objectId,eventTarget);
+      }
     });
   }
   function addShortcutInteractables(shortcuts){
     shortcuts.forEach(connection=>{
       const from=mapRuntime.nodes.get(connection.from),to=mapRuntime.nodes.get(connection.to);if(!from||!to)return;
       const sides=connectionDoorSides(from,to),point=doorPoint(from,sides.from);
-      const item={type:'devShortcut',x:point.x,z:point.z,y:from.y,fromId:from.id,toId:to.id,label:'ОДНОСТОРОННИЙ ШОРТКАТ'};
-      worldInteractables.push(item);mapRuntime.shortcuts.push(item);
+      const canonicalObject=(from.objects||[]).find(object=>object.type==='door'&&object.variant==='locked-shortcut'&&(!object.toRoomId||object.toRoomId===to.id))||null;
+      const objectId=canonicalObject?.id||'canonical-shortcut-'+connection.from+'-'+connection.to;
+      const item=mapRuntime.devObjects.get(objectId)||{type:'devShortcut',object:canonicalObject||{id:objectId,type:'door',variant:'locked-shortcut',locked:true},objectId,x:point.x,z:point.z,y:from.y,fromId:from.id,toId:to.id,locked:devObjectControlledByLever(objectId),label:'ОДНОСТОРОННИЙ ШОРТКАТ'};
+      if(!mapRuntime.devObjects.has(objectId))worldInteractables.push(item);
+      mapRuntime.devObjects.set(objectId,item);mapRuntime.shortcuts.push(item);
       const horizontal=sides.from==='north'||sides.from==='south';
       makeDevBox(point.x,from.y+2.2,point.z,horizontal?DOOR_WIDTH:0.18,4.4,horizontal?0.18:DOOR_WIDTH,0x6d9c65,'gate',false);
     });
@@ -10579,11 +10593,12 @@ function checkDollProximity(){
         item.used=true;object.enabled=false;
         item.mesh?.traverse?.(child=>{if(child.material?.color)child.material.color.setHex(0x44bb66);});
         const target=object.targetObjectId?mapRuntime.devObjects.get(object.targetObjectId):null;
-        if(target?.object?.type==='door'){
-          target.object.locked=false;setDevDoorState(target,true);notify('РЫЧАГ ОТКРЫЛ ДВЕРЬ · DEV');
-        }else if(target?.type==='devTravel'||target?.type==='devShortcut'){
+        if(target?.type==='devTravel'||target?.type==='devShortcut'){
           target.locked=false;if(target.object)target.object.locked=false;
+          (target.linkedInteractions||[]).forEach(linked=>{linked.locked=false;if(linked.object)linked.object.locked=false;});
           notify((target.devKind==='lift'?'ЛИФТ':'ШОРТКАТ')+' РАЗБЛОКИРОВАН · DEV');
+        }else if(target?.object?.type==='door'){
+          target.object.locked=false;setDevDoorState(target,true);notify('РЫЧАГ ОТКРЫЛ ДВЕРЬ · DEV');
         }else notify('РЫЧАГ АКТИВИРОВАН · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='item'){
         item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;

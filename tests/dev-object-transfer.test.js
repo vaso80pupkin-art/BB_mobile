@@ -54,6 +54,9 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(sandbox, /ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
   assert.match(sandbox, /ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
   assert.match(sandbox, /РАЗБЛОКИРОВАН · DEV/);
+  assert.match(sandbox, /canonical-'\+kind\+'-'\+lower\.id\+'-'\+upper\.id/);
+  assert.match(sandbox, /canonical-shortcut-'\+connection\.from\+'-'\+connection\.to/);
+  assert.match(sandbox, /linkedInteractions\|\|\[\]/);
 });
 
 test('dev object transfer does not replace native campaign loaders', () => {
