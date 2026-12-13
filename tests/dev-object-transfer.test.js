@@ -59,6 +59,8 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(linkValidation, /отсутствующий объект/);
   assert.match(linkValidation, /может управлять дверью или лифтом/);
   assert.match(linkValidation, /требует отсутствующий объект/);
+  assert.match(linkValidation, /Циклическая зависимость объектов/);
+  assert.match(linkValidation, /никогда не сможет быть разблокирован/);
   assert.match(sandbox, /ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
   assert.match(sandbox, /ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
   assert.match(sandbox, /ЦЕЛЬ РЫЧАГА РАЗБЛОКИРОВАНА · DEV/);

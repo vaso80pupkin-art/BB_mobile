@@ -62,5 +62,40 @@ function validationObjectLinksTyped(rooms: LinkValidationRoom[]): ObjectLinkVali
     });
   }));
 
+  const requirementGraph = new Map<string, string[]>();
+  objects.forEach(({ object }, objectId) => {
+    const requiredIds = (Array.isArray(object.requiresObjectIds) ? object.requiresObjectIds : [])
+      .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
+      .filter((requiredId, index, all) => !!requiredId && objects.has(requiredId) && all.indexOf(requiredId) === index);
+    requirementGraph.set(objectId, requiredIds);
+  });
+  const visited = new Set<string>();
+  const activePath = new Map<string, number>();
+  const reportedCycles = new Set<string>();
+  const visitRequirements = (objectId: string, path: string[]) => {
+    const activeIndex = activePath.get(objectId);
+    if (activeIndex !== undefined) {
+      const cycle = [...path.slice(activeIndex), objectId];
+      const cycleKey = [...cycle.slice(0, -1)].sort().join('|');
+      if (reportedCycles.has(cycleKey)) return;
+      reportedCycles.add(cycleKey);
+      const cycleNames = cycle.map(id => {
+        const entry = objects.get(id);
+        return entry ? (entry.object.name || id) : id;
+      });
+      const entry = objects.get(objectId);
+      const message = `❌ Циклическая зависимость объектов: ${cycleNames.join(' → ')}. Объект "${entry?.object.name || objectId}" никогда не сможет быть разблокирован.`;
+      result.errors.push(message);
+      result.issues.push({ roomId: entry?.room.id || '', objectId, message });
+      return;
+    }
+    if (visited.has(objectId)) return;
+    activePath.set(objectId, path.length);
+    (requirementGraph.get(objectId) || []).forEach(requiredId => visitRequirements(requiredId, [...path, objectId]));
+    activePath.delete(objectId);
+    visited.add(objectId);
+  };
+  objects.forEach((_, objectId) => visitRequirements(objectId, []));
+
   return result;
 }
