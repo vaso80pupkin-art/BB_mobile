@@ -4548,7 +4548,7 @@ function checkWorldInteractableProximity(){
   }
   if(nearbyWorldInteractable){
     if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof handleDevSandboxInteraction==='function'){
-      const labels={devTravel:nearbyWorldInteractable.label,devShortcut:nearbyWorldInteractable.label,devBossExit:nearbyWorldInteractable.label,devItem:'ПОДОБРАТЬ: '+nearbyWorldInteractable.label};
+      const labels={devTravel:nearbyWorldInteractable.label,devShortcut:nearbyWorldInteractable.label,devBossExit:nearbyWorldInteractable.label,devItem:'ПОДОБРАТЬ: '+nearbyWorldInteractable.label,devObject:nearbyWorldInteractable.used?'УЖЕ ИСПОЛЬЗОВАНО':nearbyWorldInteractable.label};
       prompt.textContent=labels[nearbyWorldInteractable.type]||'ИСПОЛЬЗОВАТЬ';
       prompt.classList.add('show');
       return;
@@ -10453,7 +10453,8 @@ function checkDollProximity(){
       }
       if(type==='lantern'){spawnLantern(room.x+(object.x||0),room.z+(object.z||0),false,room.y+(object.y||0));return;}
       if(type==='stair'){spawnDevStairObject(room,object);return;}
-      if(type==='lift'&&object.variant==='canonical'){spawnDevLiftObject(room,object);return;}
+      if(type==='lift'){spawnDevLiftObject(room,object);return;}
+      if(type==='rope'){spawnDevStairObject(room,{...object,type:'stair',variant:'rope'});return;}
       let mesh,material;
       if(type==='blood-puddle'){
         material=new THREE.MeshStandardMaterial({color:0x260b0d,roughness:0.3,metalness:0.1,transparent:true,opacity:0.78,depthWrite:false});mesh=new THREE.Mesh(new THREE.CircleGeometry(1.5,24),material);mesh.rotation.x=-Math.PI/2;
@@ -10467,13 +10468,28 @@ function checkDollProximity(){
         material=new THREE.MeshStandardMaterial({color:0x5a3f28,roughness:0.9});mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),material);mesh.position.y=0.75;
       }else if(type==='item'){
         material=new THREE.MeshStandardMaterial({color:0xd4ad4f,emissive:0x6a3c08,emissiveIntensity:0.35,metalness:0.4,roughness:0.35});mesh=new THREE.Mesh(new THREE.OctahedronGeometry(0.6,0),material);mesh.position.y=0.8;
+      }else if(type==='chest'){
+        material=new THREE.MeshStandardMaterial({color:0x8d6338,roughness:0.82,metalness:0.16});mesh=new THREE.Group();
+        const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.85,1.05),material);body.position.y=0.48;mesh.add(body);
+        const lid=new THREE.Mesh(new THREE.BoxGeometry(1.68,0.18,1.12),material);lid.position.y=0.98;mesh.add(lid);
+      }else if(type==='lever'){
+        const metal=new THREE.MeshStandardMaterial({color:0x534631,metalness:0.78,roughness:0.36}),brass=new THREE.MeshStandardMaterial({color:0x9b783f,metalness:0.82,roughness:0.3});mesh=new THREE.Group();
+        const base=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.34,0.25,10),metal);base.position.y=0.13;mesh.add(base);
+        const post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,0.92,8),metal);post.position.y=0.68;mesh.add(post);
+        const handle=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.72,0.18),brass);handle.position.set(0.22,0.88,0);handle.rotation.z=-0.48;mesh.add(handle);
       }else if(type==='door'&&object.variant==='locked-shortcut'){
         material=new THREE.MeshStandardMaterial({color:0x6d9c65,metalness:0.35,roughness:0.7});mesh=new THREE.Mesh(new THREE.BoxGeometry(5.6,4.6,0.35),material);mesh.position.y=2.3;
         const target=mapRuntime.nodes.get(object.toRoomId)||mapRuntime.nodes.get(object.fromRoomId);if(target)worldInteractables.push({type:'devShortcut',x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y,fromId:room.id,toId:target.id,label:'ШОРТКАТ'});
+      }else if(type==='door'){
+        material=new THREE.MeshStandardMaterial({color:0x765038,metalness:0.28,roughness:0.76});mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(2,object.width||5.4),Math.max(2,object.height||4.6),Math.max(0.24,object.depth||0.35)),material);mesh.position.y=Math.max(1,Number(object.height||4.6)/2);
       }else{
         material=new THREE.MeshStandardMaterial({color:0x6c7170,roughness:0.85});mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
       }
       addDevObjectMesh(room,object,mesh,!!object.collidable);
+      if(type==='chest'||type==='lever'||type==='item'){
+        worldInteractables.push({type:'devObject',object,mesh,roomId:room.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y+(object.y||0),used:false,
+          label:type==='chest'?'ОТКРЫТЬ СУНДУК':type==='lever'?'АКТИВИРОВАТЬ РЫЧАГ':'ПОДОБРАТЬ ПРЕДМЕТ'});
+      }
     });
   }
 
@@ -10518,6 +10534,23 @@ function checkDollProximity(){
       const gate=mapRuntime.gates.get(item.roomId);if(!gate||!gate.opened){notify('ДВЕРЬ ЗАПЕРТА — ПОБЕДИТЕ БОССА');return true;}
       if(item.final){notify('ТЕСТОВЫЙ МАРШРУТ ЗАВЕРШЁН · СЮЖЕТНАЯ КАМПАНИЯ НЕ ИЗМЕНЕНА');return true;}
       const target=mapRuntime.nodes.get(item.targetId);if(target){hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;player.respawnPoint={x:target.x,y:target.y,z:target.z,loc:0,floor:target.floorIndex,floorIndex:target.floorIndex,roomId:target.id};updateDevSandboxLocationLabel(true);notify('ПЕРЕХОД ОТКРЫТ: '+target.name);}return true;
+    }
+    if(item.type==='devObject'){
+      if(item.used)return true;
+      const object=item.object,type=String(object?.type||'');
+      if(type==='chest'){
+        item.used=true;object.enabled=false;
+        if(item.mesh?.children?.[1]){item.mesh.children[1].rotation.x=-0.72;item.mesh.children[1].position.y=1.18;}
+        notify('СУНДУК ОТКРЫТ · ТЕСТОВЫЙ ОБЪЕКТ');
+      }else if(type==='lever'){
+        item.used=true;object.enabled=false;
+        item.mesh?.traverse?.(child=>{if(child.material?.color)child.material.color.setHex(0x44bb66);});
+        notify('РЫЧАГ АКТИВИРОВАН · ТЕСТОВЫЙ ОБЪЕКТ');
+      }else if(type==='item'){
+        item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;
+        notify('ПРЕДМЕТ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');
+      }
+      return true;
     }
     if(item.type==='devItem'){
       if(item.item.type==='vial'){

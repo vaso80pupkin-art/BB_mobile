@@ -179,7 +179,7 @@ function checkWorldInteractableProximity(){
   }
   if(nearbyWorldInteractable){
     if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof handleDevSandboxInteraction==='function'){
-      const labels={devTravel:nearbyWorldInteractable.label,devShortcut:nearbyWorldInteractable.label,devBossExit:nearbyWorldInteractable.label,devItem:'ПОДОБРАТЬ: '+nearbyWorldInteractable.label};
+      const labels={devTravel:nearbyWorldInteractable.label,devShortcut:nearbyWorldInteractable.label,devBossExit:nearbyWorldInteractable.label,devItem:'ПОДОБРАТЬ: '+nearbyWorldInteractable.label,devObject:nearbyWorldInteractable.used?'УЖЕ ИСПОЛЬЗОВАНО':nearbyWorldInteractable.label};
       prompt.textContent=labels[nearbyWorldInteractable.type]||'ИСПОЛЬЗОВАТЬ';
       prompt.classList.add('show');
       return;

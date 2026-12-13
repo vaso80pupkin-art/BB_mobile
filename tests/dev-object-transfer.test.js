@@ -1,0 +1,40 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const sandbox = fs.readFileSync(path.join(root, 'js/dev/level-sandbox.js'), 'utf8');
+const interactables = fs.readFileSync(path.join(root, 'js/world/interactables.js'), 'utf8');
+const preview = fs.readFileSync(path.join(root, 'tools/level-editor/js/preview-3d.js'), 'utf8');
+
+test('dev runtime has dedicated branches for editor object visuals', () => {
+  for (const branch of ["type==='chest'", "type==='lever'", "type==='door'", "type==='rope'", "type==='lift'"]) {
+    assert.ok(sandbox.includes(branch), `missing dev object branch: ${branch}`);
+  }
+  assert.match(sandbox, /addDevObjectMesh\(room,object,mesh,!!object\.collidable\)/);
+  assert.match(sandbox, /devObjectId:object\.id/);
+});
+
+test('new editor objects use dev-only interaction handling', () => {
+  assert.match(sandbox, /if\(item\.type==='devObject'\)/);
+  assert.match(sandbox, /СУНДУК ОТКРЫТ/);
+  assert.match(sandbox, /РЫЧАГ АКТИВИРОВАН/);
+  assert.match(sandbox, /ПРЕДМЕТ ПОДОБРАН/);
+  assert.match(interactables, /window\.devSandboxActive&&!window\.BB_ACTIVE_DUNGEON_PRESET/);
+  assert.match(interactables, /devObject:nearbyWorldInteractable\.used/);
+});
+
+test('dev object transfer does not replace native campaign loaders', () => {
+  assert.match(sandbox, /function spawnDevLevelObjects\(room\)/);
+  assert.match(sandbox, /if\(!window\.devSandboxActive\|\|!mapRuntime\)return/);
+  assert.match(sandbox, /function exitSandbox\(reloadCampaign=true\)/);
+  assert.match(sandbox, /restoreCanonicalDungeonPreset/);
+  assert.match(sandbox, /P1–P5/);
+});
+
+test('3D preview labels every editor object, including vertical objects', () => {
+  assert.match(preview, /function addPreviewObjectLabel\(room,object,placement\)/);
+  assert.match(preview, /editorObjectLabel:true/);
+  assert.equal((preview.match(/addPreviewObjectLabel\(room,object,placement\)/g) || []).length, 3);
+});

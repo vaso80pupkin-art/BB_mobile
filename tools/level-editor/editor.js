@@ -1767,9 +1767,24 @@ let scene, camera, renderer, levelGroup, is3DAnimating = false;
 ;
 
 /* --- tools/level-editor/js/preview-3d.js --- */
+function addPreviewObjectLabel(room,object,placement){
+  if(typeof document==='undefined'||!THREE.SpriteMaterial)return;
+  const canvas=document.createElement('canvas');canvas.width=320;canvas.height=64;
+  const context=canvas.getContext('2d');if(!context)return;
+  context.clearRect(0,0,canvas.width,canvas.height);context.fillStyle='rgba(8,10,12,.86)';context.fillRect(2,2,316,60);
+  context.strokeStyle='#d6c590';context.lineWidth=2;context.strokeRect(2,2,316,60);
+  context.fillStyle='#f4ead0';context.font='bold 22px Arial';context.textAlign='center';context.textBaseline='middle';
+  const type=String(object.type||'object').toUpperCase(),id=String(object.id||'без-id');context.fillText(type+' · '+id,160,32);
+  const texture=new THREE.CanvasTexture(canvas);texture.needsUpdate=true;
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+  sprite.position.set(placement.x,room.position.y+((Number(object.y)||0)+2.4)*placement.factor,placement.z);
+  sprite.scale.set(4.4*placement.factor,.88*placement.factor,1);sprite.userData={editorObjectLabel:true,editorObjectId:object.id,editorObjectType:object.type};levelGroup.add(sprite);
+}
+
 function addPreviewObjectVisual(room,object){
   if(object.enabled===false||object.type==='stair'||(object.type==='lift'&&object.variant==='canonical'))return;
   const placement=previewObjectPlacement(room,object),visual=previewObjectVisualTyped(object),factor=placement.factor;
+  addPreviewObjectLabel(room,object,placement);
   const amount=Math.max(1,visual.amount),material=new THREE.MeshStandardMaterial({color:visual.color,roughness:.82,metalness:object.type==='lever'?.35:.02});
   for(let index=0;index<amount;index++){
     const spread=amount>1?(index-(amount-1)/2)*.8*factor:0;let geometry;
@@ -1877,6 +1892,7 @@ function buildLevelFromJSON(levelData) {
     (room.objects || []).filter(object => object.enabled !== false && (object.type === 'stair' || (object.type === 'lift' && object.variant === 'canonical'))).forEach(object => {
       const placement = previewObjectPlacement(room, object), factor = placement.factor;
       const {x: ox, z: oz, lower, upper} = placement;
+      addPreviewObjectLabel(room,object,placement);
       if (object.type === 'stair') {
         const count = Math.ceil((object.run || 28) / 3), material = new THREE.MeshStandardMaterial({ color: 0x77727b });
         for (let i = 0; i < count; i++) {
