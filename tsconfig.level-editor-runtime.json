@@ -11,6 +11,7 @@
   },
   "files": [
     "tools/level-editor/types/level-editor.d.ts",
-    "tools/level-editor/types/model-helpers-runtime.ts"
+    "tools/level-editor/types/model-helpers-runtime.ts",
+    "tools/level-editor/types/canonical-import.ts"
   ]
 }

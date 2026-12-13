@@ -56,6 +56,175 @@ const LevelEditorTypedModel = {
     defaultRoomGrid: runtimeDefaultRoomGrid,
     ensureRoomGeometry: runtimeEnsureRoomGeometry,
 };
+const DEFAULT_STAGE_BUTTONS = [
+    { key: 'all', label: 'Вся карта' }, { key: '1', label: 'Этап 1' },
+    { key: '2', label: 'Этап 2' }, { key: '3', label: 'Этап 3' },
+    { key: '4', label: 'Этап 4' }, { key: 'final', label: 'Финал' },
+];
+const DEFAULT_KIND_BUTTONS = [
+    { key: 'all', label: 'Все типы' }, { key: 'secret', label: 'Секреты' },
+    { key: 'shortcut', label: 'Шорткаты' }, { key: 'boss', label: 'Боссы' },
+];
+function canonicalMetrics(layout) {
+    const world = layout.world;
+    return {
+        originX: Number.isFinite(world.origin_x) ? world.origin_x : -135,
+        originZ: Number.isFinite(world.origin_z) ? world.origin_z : -54,
+        roomSize: (Number.isFinite(world.cell_size) ? world.cell_size : 6) *
+            (Number.isFinite(world.room_size) ? world.room_size : 9),
+    };
+}
+function canonicalRoomHasOpening(a, b, side) {
+    if (side === 'east')
+        return a.grid.some((row, z) => row[8] === 0 && b.grid[z]?.[0] === 0);
+    if (side === 'south')
+        return a.grid[8]?.some((cell, x) => cell === 0 && b.grid[0]?.[x] === 0) ?? false;
+    return false;
+}
+function canonicalRoomAt(rooms, x, z, metrics) {
+    const c = Math.floor((x - metrics.originX) / metrics.roomSize);
+    const r = Math.floor((z - metrics.originZ) / metrics.roomSize);
+    return rooms.find(room => room.col === c && room.row === r) ?? null;
+}
+function roomCenter(room, metrics) {
+    return {
+        x: metrics.originX + room.col * metrics.roomSize + metrics.roomSize / 2,
+        z: metrics.originZ + room.row * metrics.roomSize + metrics.roomSize / 2,
+    };
+}
+function editorRoomId(floorIndex, index) {
+    return `canonical-p${floorIndex + 1}-${index}`;
+}
+function editorObjectBase(object) {
+    return {
+        id: object.id || 'canonical-object', type: object.type || 'decoration',
+        name: object.name || 'Штатный объект', x: object.x || 0, y: object.y || 0, z: object.z || 0,
+        rotation: object.rotation || 0, scale: object.scale || { x: 1, y: 1, z: 1 },
+        variant: object.variant || 'default', enemyType: object.enemyType || '', amount: object.amount || 1,
+        collidable: object.collidable ?? false, enabled: object.enabled ?? true, ...object,
+    };
+}
+function staircaseToEditorObject(stair, room, metrics, index) {
+    const center = roomCenter(room, metrics);
+    return editorObjectBase({
+        id: stair.id || `canonical-stair-${index}`, type: 'stair',
+        name: `Штатная каменная лестница · ${stair.id || index + 1}`,
+        x: stair.x - center.x, y: stair.lower_y, z: stair.z - center.z,
+        rotation: stair.axis === 'x' ? 90 : 0, scale: { x: 1, y: 1, z: 1 }, variant: 'stone',
+        run: stair.run, width: stair.width, lowerY: stair.lower_y, upperY: stair.upper_y,
+        axis: stair.axis, collidable: true, enabled: true,
+    });
+}
+function liftToEditorObject(lift, room, metrics) {
+    const center = roomCenter(room, metrics);
+    return editorObjectBase({
+        id: 'canonical-lift', type: 'lift', name: 'Штатный лифт Паучьего замка',
+        x: lift.x - center.x, y: lift.lower_y, z: lift.z - center.z,
+        rotation: 0, scale: { x: 1, y: 1, z: 1 }, variant: 'canonical', width: 4.8,
+        lowerY: lift.lower_y, upperY: lift.upper_y, collidable: true, enabled: true,
+    });
+}
+function shortcutToEditorObject(shortcut, room, metrics, sourceRooms, floorIndex) {
+    const center = roomCenter(room, metrics);
+    const from = sourceRooms[shortcut.rooms[0]];
+    const to = sourceRooms[shortcut.rooms[1]];
+    return editorObjectBase({
+        id: shortcut.id || `canonical-shortcut-${shortcut.floor}`, type: 'door',
+        name: 'Штатный запертый шорткат', x: shortcut.world_x - center.x, y: 0,
+        z: shortcut.world_z - center.z, rotation: 0, scale: { x: 1, y: 1, z: 1 },
+        variant: 'locked-shortcut', locked: shortcut.locked, opensFrom: shortcut.opens_from,
+        fromRoomId: from ? editorRoomId(floorIndex, sourceRooms.indexOf(from)) : undefined,
+        toRoomId: to ? editorRoomId(floorIndex, sourceRooms.indexOf(to)) : undefined,
+        collidable: true, enabled: true,
+    });
+}
+function createEditorRoom(source, floorIndex, index) {
+    return {
+        id: editorRoomId(floorIndex, index), name: `Канон P${floorIndex + 1} · комната ${index + 1}`,
+        c: source.col, r: source.row, kind: index === 0 && floorIndex === 0 ? 'start' : 'room',
+        enemies: '—', items: '—', grid: source.grid.map(row => row.map(cell => cell ? 1 : 0)),
+        doors: { north: false, east: false, south: false, west: false },
+        doorCells: { north: [], east: [], south: [], west: [] }, objects: [],
+    };
+}
+function connectCanonicalRooms(sourceRooms, editorRooms) {
+    const byPosition = new Map(editorRooms.map(room => [`${room.c},${room.r}`, room]));
+    const sourceByPosition = new Map(sourceRooms.map(room => [`${room.col},${room.row}`, room]));
+    const edges = [];
+    editorRooms.forEach(room => {
+        const source = sourceByPosition.get(`${room.c},${room.r}`);
+        const eastSource = sourceByPosition.get(`${room.c + 1},${room.r}`);
+        const southSource = sourceByPosition.get(`${room.c},${room.r + 1}`);
+        const east = byPosition.get(`${room.c + 1},${room.r}`);
+        const south = byPosition.get(`${room.c},${room.r + 1}`);
+        if (source && eastSource && east && canonicalRoomHasOpening(source, eastSource, 'east')) {
+            room.doors.east = true;
+            east.doors.west = true;
+            for (let z = 0; z < 9; z++)
+                if (source.grid[z]?.[8] === 0 && eastSource.grid[z]?.[0] === 0) {
+                    room.doorCells.east.push(z);
+                    east.doorCells.west.push(z);
+                }
+            edges.push([room.id, east.id]);
+        }
+        if (source && southSource && south && canonicalRoomHasOpening(source, southSource, 'south')) {
+            room.doors.south = true;
+            south.doors.north = true;
+            for (let x = 0; x < 9; x++)
+                if (source.grid[8]?.[x] === 0 && southSource.grid[0]?.[x] === 0) {
+                    room.doorCells.south.push(x);
+                    south.doorCells.north.push(x);
+                }
+            edges.push([room.id, south.id]);
+        }
+    });
+    return edges;
+}
+function canonicalLayoutToEditorState(layout, stageButtons = DEFAULT_STAGE_BUTTONS, kindButtons = DEFAULT_KIND_BUTTONS) {
+    if (layout.schema !== 'bb-dungeon-layout/1' || !Array.isArray(layout.rooms) || layout.rooms.length < 2) {
+        throw new Error('Неверный формат штатного layout.');
+    }
+    const metrics = canonicalMetrics(layout);
+    const sourceLayers = layout.rooms.slice(0, 2);
+    const floors = sourceLayers.map((sourceRooms, floorIndex) => {
+        const rooms = sourceRooms.map((source, index) => createEditorRoom(source, floorIndex, index));
+        return {
+            id: floorIndex ? 'f1' : 'base', title: `ШТАТНЫЙ КАНОН · ЭТАЖ ${floorIndex + 1}`,
+            stage: floorIndex + 1, stageName: 'ИГРОВОЙ LAYOUT · РЕДАКТИРУЕМАЯ КОПИЯ',
+            cx: 800, cy: 1280 - floorIndex * 240, color: floorIndex ? '#4b754f' : '#376376',
+            edge: floorIndex ? '#acd492' : '#8ec3d5',
+            description: 'Импортированная копия реальной клеточной геометрии Паучьего замка. Штатные P1/P2 не изменяются.',
+            rooms, edges: connectCanonicalRooms(sourceRooms, rooms),
+        };
+    });
+    const addObject = (floorIndex, sourceRoom, object) => {
+        const room = floors[floorIndex].rooms.find(candidate => candidate.c === sourceRoom.col && candidate.r === sourceRoom.row);
+        if (room)
+            room.objects.push(object);
+    };
+    (layout.staircases || []).forEach((stair, index) => {
+        const sourceRoom = canonicalRoomAt(sourceLayers[0], stair.x, stair.z, metrics);
+        if (sourceRoom)
+            addObject(0, sourceRoom, staircaseToEditorObject(stair, sourceRoom, metrics, index));
+    });
+    if (layout.lift && Number.isFinite(layout.lift.x) && Number.isFinite(layout.lift.z)) {
+        const sourceRoom = canonicalRoomAt(sourceLayers[0], layout.lift.x, layout.lift.z, metrics);
+        if (sourceRoom)
+            addObject(0, sourceRoom, liftToEditorObject(layout.lift, sourceRoom, metrics));
+    }
+    (layout.shortcuts || []).forEach((shortcut, index) => {
+        const floorIndex = shortcut.floor === 1 ? 1 : 0;
+        const sourceRooms = sourceLayers[floorIndex];
+        const sourceRoom = sourceRooms && canonicalRoomAt(sourceRooms, shortcut.world_x, shortcut.world_z, metrics);
+        if (sourceRoom)
+            addObject(floorIndex, sourceRoom, shortcutToEditorObject(shortcut, sourceRoom, metrics, sourceRooms, floorIndex));
+    });
+    return {
+        version: 1, sourceLayout: 'spider-castle-canonical',
+        stageButtons: stageButtons.map(button => ({ ...button })), kindButtons: kindButtons.map(button => ({ ...button })),
+        floors, wings: [],
+    };
+}
 
 ;
 
@@ -310,59 +479,8 @@ function finishInputHistory(){
   if(historyStateJSON()===historyInputBaseline)discardLastHistorySnapshot(historyInputBaseline);
   historyInputBaseline=null;
 }
-function canonicalRoomHasOpening(a,b,side){
-  if(side==='east')return a.some((row,z)=>row[8]===0&&b[z][0]===0);
-  if(side==='south')return a[8].some((cell,x)=>cell===0&&b[0][x]===0);
-  return false;
-}
-function canonicalRoomAt(rooms,x,z,originX,originZ,roomSize){
-  const c=Math.floor((x-originX)/roomSize),r=Math.floor((z-originZ)/roomSize);
-  return rooms.find(room=>room.c===c&&room.r===r)||null;
-}
 function importCanonicalLayout(layout){
-  if(!layout||layout.schema!=='bb-dungeon-layout/1'||!Array.isArray(layout.rooms)||layout.rooms.length<2)throw new Error('Неверный формат штатного layout.');
-  const originX=Number(layout.world?.origin_x)||-135,originZ=Number(layout.world?.origin_z)||-54,roomSize=Number(layout.world?.cell_size||6)*Number(layout.world?.room_size||9)||54;
-  const floors=layout.rooms.slice(0,2).map((layer,layerIndex)=>{
-    const rooms=layer.map((source,index)=>ensureRoomGeometry({id:'canonical-p'+(layerIndex+1)+'-'+index,name:'Канон P'+(layerIndex+1)+' · комната '+(index+1),c:Number(source.col)||0,r:Number(source.row)||0,kind:index===0&&layerIndex===0?'start':'room',enemies:'—',items:'—',grid:source.grid,doors:{north:false,east:false,south:false,west:false},doorCells:{north:[],east:[],south:[],west:[]},objects:[]}));
-    const byPosition=new Map(rooms.map(room=>[room.c+','+room.r,room])),edges=[];
-    rooms.forEach(room=>{
-      const east=byPosition.get((room.c+1)+','+room.r),south=byPosition.get(room.c+','+(room.r+1));
-      if(east&&canonicalRoomHasOpening(room.grid,east.grid,'east')){
-        room.doors.east=true;east.doors.west=true;
-        for(let z=0;z<9;z++)if(room.grid[z][8]===0&&east.grid[z][0]===0){room.doorCells.east.push(z);east.doorCells.west.push(z);}
-        edges.push([room.id,east.id]);
-      }
-      if(south&&canonicalRoomHasOpening(room.grid,south.grid,'south')){
-        room.doors.south=true;south.doors.north=true;
-        for(let x=0;x<9;x++)if(room.grid[8][x]===0&&south.grid[0][x]===0){room.doorCells.south.push(x);south.doorCells.north.push(x);}
-        edges.push([room.id,south.id]);
-      }
-    });
-    return {id:layerIndex?'f1':'base',title:'ШТАТНЫЙ КАНОН · ЭТАЖ '+(layerIndex+1),stage:layerIndex+1,stageName:'ИГРОВОЙ LAYOUT · РЕДАКТИРУЕМАЯ КОПИЯ',cx:800,cy:1280-layerIndex*240,color:layerIndex?'#4b754f':'#376376',edge:layerIndex?'#acd492':'#8ec3d5',description:'Импортированная копия реальной клеточной геометрии Паучьего замка. Штатные P1/P2 не изменяются.',rooms,edges};
-  });
-  // Вертикальные элементы штатной карты становятся обычными объектами редактора:
-  // их можно двигать, масштабировать, выключать и сохранять вместе с комнатой.
-  const lowerRooms=floors[0].rooms;
-  (layout.staircases||[]).forEach((stair,index)=>{
-    const room=canonicalRoomAt(lowerRooms,Number(stair.x),Number(stair.z),originX,originZ,roomSize);
-    if(!room)return;
-    const centerX=originX+room.c*roomSize+roomSize/2,centerZ=originZ+room.r*roomSize+roomSize/2;
-    room.objects.push({id:String(stair.id||'canonical-stair-'+index),type:'stair',name:'Штатная каменная лестница · '+(stair.id||index+1),x:Number(stair.x)-centerX,y:Number(stair.lower_y)||0,z:Number(stair.z)-centerZ,rotation:stair.axis==='x'?90:0,scale:{x:1,y:1,z:1},variant:'stone',run:Number(stair.run)||28,width:Number(stair.width)||4.8,lowerY:Number(stair.lower_y)||0,upperY:Number(stair.upper_y)||17,axis:stair.axis||'z',collidable:true,enabled:true});
-  });
-  if(layout.lift&&Number.isFinite(Number(layout.lift.x))&&Number.isFinite(Number(layout.lift.z))){
-    const lift=layout.lift,room=canonicalRoomAt(lowerRooms,Number(lift.x),Number(lift.z),originX,originZ,roomSize);
-    if(room){
-      const centerX=originX+room.c*roomSize+roomSize/2,centerZ=originZ+room.r*roomSize+roomSize/2;
-      room.objects.push({id:'canonical-lift',type:'lift',name:'Штатный лифт Паучьего замка',x:Number(lift.x)-centerX,y:Number(lift.lower_y)||0,z:Number(lift.z)-centerZ,rotation:0,scale:{x:1,y:1,z:1},variant:'canonical',lowerY:Number(lift.lower_y)||0,upperY:Number(lift.upper_y)||17,width:4.8,collidable:true,enabled:true});
-    }
-  }
-  (layout.shortcuts||[]).forEach((shortcut,index)=>{
-    const floorIndex=Number(shortcut.floor)===1?1:0,floor=floors[floorIndex],room=floor&&floor.rooms.find(candidate=>candidate.c===Math.floor((Number(shortcut.world_x)-originX)/roomSize)&&candidate.r===Math.floor((Number(shortcut.world_z)-originZ)/roomSize));
-    if(!room)return;
-    const sourceRooms=layout.rooms[floorIndex]||[],from=sourceRooms[Number(shortcut.rooms?.[0])],to=sourceRooms[Number(shortcut.rooms?.[1])];
-    room.objects.push({id:String(shortcut.id||'canonical-shortcut-'+index),type:'door',name:'Штатный запертый шорткат',x:Number(shortcut.world_x)-(originX+room.c*roomSize+roomSize/2),y:0,z:Number(shortcut.world_z)-(originZ+room.r*roomSize+roomSize/2),rotation:0,scale:{x:1,y:1,z:1},variant:'locked-shortcut',locked:shortcut.locked!==false,opensFrom:shortcut.opens_from||'far_side',fromRoomId:from&&'canonical-p'+(floorIndex+1)+'-'+sourceRooms.indexOf(from),toRoomId:to&&'canonical-p'+(floorIndex+1)+'-'+sourceRooms.indexOf(to),collidable:true,enabled:true});
-  });
-  return {version:1,sourceLayout:'spider-castle-canonical',stageButtons:cloneEditorState(defaultState().stageButtons),kindButtons:cloneEditorState(defaultState().kindButtons),floors,wings:[]};
+  return canonicalLayoutToEditorState(layout,cloneEditorState(defaultState().stageButtons),cloneEditorState(defaultState().kindButtons));
 }
 async function importCanonicalLayoutFromGame(){
   if(!confirm('Загрузить копию штатной карты Паучьего замка? Текущая карта редактора будет заменена, штатный runtime не изменится.'))return;
