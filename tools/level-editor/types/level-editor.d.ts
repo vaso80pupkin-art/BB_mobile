@@ -105,12 +105,58 @@ export interface CanonicalLayoutWorld {
   room_cols?: number;
 }
 
+export interface CanonicalLayoutRoom {
+  room: number;
+  row: number;
+  col: number;
+  grid: number[][];
+}
+
+export interface CanonicalLayoutLayer {
+  index: number;
+  y: number;
+  grid: number[][];
+}
+
+export interface CanonicalStaircase {
+  id: string;
+  x: number;
+  z: number;
+  lower_y: number;
+  upper_y: number;
+  run: number;
+  width: number;
+  axis: 'x' | 'z';
+}
+
+export interface CanonicalLift {
+  x: number;
+  z: number;
+  lower_y: number;
+  upper_y: number;
+}
+
+export interface CanonicalShortcut {
+  id: string;
+  floor: number;
+  rooms: [number, number];
+  side: DoorSide;
+  locked: boolean;
+  opens_from: string;
+  axis: 'x' | 'z';
+  grid_x: number;
+  grid_z: number;
+  world_x: number;
+  world_z: number;
+}
+
 export interface CanonicalLayout {
   schema: 'bb-dungeon-layout/1';
   world: CanonicalLayoutWorld;
-  rooms: Array<Array<{ col: number; row: number; grid: number[][] }>>;
-  staircases?: Array<Record<string, unknown>>;
-  lift?: Record<string, unknown>;
-  shortcuts?: Array<Record<string, unknown>>;
+  rooms: Array<CanonicalLayoutRoom[]>;
+  layers?: CanonicalLayoutLayer[];
+  staircases?: CanonicalStaircase[];
+  lift?: CanonicalLift;
+  shortcuts?: CanonicalShortcut[];
   [property: string]: unknown;
 }
