@@ -80,6 +80,55 @@ function validationPlayabilityTyped(rooms: PlayabilityRoom[], edges: Playability
     });
   });
 
+  const simulatedReachable = new Set<string>(rooms.filter(room => room.kind === 'start').map(room => room.id));
+  const simulatedCompleted = new Set<string>();
+  const simulatedUnlocked = new Set<string>();
+  const edgeGateIds = (firstId: string, secondId: string): string[] => [...objectEntries.entries()]
+    .filter(([, entry]) => {
+      const object = entry.object;
+      if (object.type !== 'door' && object.variant !== 'locked-shortcut') return false;
+      return (object.fromRoomId === firstId && object.toRoomId === secondId) ||
+        (object.fromRoomId === secondId && object.toRoomId === firstId);
+    })
+    .map(([objectId]) => objectId);
+  const simulationCanUseObject = (object: PlayabilityObject): boolean => {
+    if (!playabilityRequirementIds(object).every(requiredId => simulatedCompleted.has(requiredId))) return false;
+    const lockedDoorOrTravel = object.locked === true && (object.type === 'door' || object.type === 'lift' || object.variant === 'locked-shortcut');
+    return !lockedDoorOrTravel || simulatedUnlocked.has(object.id);
+  };
+  let simulationChanged = true;
+  while (simulationChanged && simulatedReachable.size) {
+    simulationChanged = false;
+    objectEntries.forEach(({ room, object }) => {
+      if (!simulatedReachable.has(room.id) || simulatedCompleted.has(object.id) || !PLAYABILITY_EVENT_TYPES.has(String(object.type || ''))) return;
+      if (!simulationCanUseObject(object)) return;
+      simulatedCompleted.add(object.id);
+      if (object.type === 'lever') playabilityTargetIds(object).forEach(targetId => simulatedUnlocked.add(targetId));
+      simulationChanged = true;
+    });
+    edges.forEach(edge => {
+      const firstReachable = simulatedReachable.has(edge[0]);
+      const secondReachable = simulatedReachable.has(edge[1]);
+      if (firstReachable === secondReachable) return;
+      const targetId = firstReachable ? edge[1] : edge[0];
+      const gates = edgeGateIds(edge[0], edge[1]);
+      const gateOpen = gates.every(gateId => {
+        const gate = objectEntries.get(gateId)?.object;
+        return !gate || gate.locked !== true || simulatedUnlocked.has(gateId);
+      });
+      if (gateOpen && !simulatedReachable.has(targetId)) {
+        simulatedReachable.add(targetId);
+        simulationChanged = true;
+      }
+    });
+  }
+  if (simulatedReachable.size) {
+    rooms.forEach(room => {
+      if (simulatedReachable.has(room.id) || ['secret', 'secret-dead'].includes(String(room.kind || ''))) return;
+      result.errors.push(`❌ Полное прохождение останавливается: комната "${room.name}" не достигается после выполнения доступных событий.`);
+    });
+  }
+
   let changed = true;
   while (changed) {
     changed = false;
@@ -95,12 +144,14 @@ function validationPlayabilityTyped(rooms: PlayabilityRoom[], edges: Playability
     });
   }
 
+  const playableCompleted = simulatedReachable.size ? simulatedCompleted : completed;
+  const playableUnlocked = simulatedReachable.size ? simulatedUnlocked : unlockedByLever;
   objectEntries.forEach(({ room, object }) => {
-    if (!PLAYABILITY_EVENT_TYPES.has(String(object.type || '')) || completed.has(object.id)) return;
-    const unmet = playabilityRequirementIds(object).filter(requiredId => !completed.has(requiredId));
+    if (!PLAYABILITY_EVENT_TYPES.has(String(object.type || '')) || playableCompleted.has(object.id)) return;
+    const unmet = playabilityRequirementIds(object).filter(requiredId => !playableCompleted.has(requiredId));
     const isLockedDoorOrTravel = object.locked === true && (object.type === 'door' || object.type === 'lift' || object.variant === 'locked-shortcut');
     const controllers = possibleControllers.get(object.id) || [];
-    if (isLockedDoorOrTravel && !controllers.length) {
+    if (isLockedDoorOrTravel && !playableUnlocked.has(object.id) && !controllers.length) {
       result.errors.push(`❌ Объект ${playabilityObjectLabel(object, room)} навсегда заблокирован: нет рычага, который его открывает.`);
     } else if (unmet.length && unmet.every(requiredId => !objectEntries.has(requiredId) || !completed.has(requiredId))) {
       result.errors.push(`❌ Объект ${playabilityObjectLabel(object, room)} невозможно выполнить: prerequisites не могут быть завершены (${unmet.join(', ')}).`);
