@@ -53,27 +53,9 @@ function validateMap() {
     w.edges.forEach(e => allEdges.push(e));
   });
 
-  // Проверка 1: Изолированные комнаты (кроме стартовой)
-  allRooms.forEach(room => {
-    if (room.kind === 'start') return;
-    const hasConnection = allEdges.some(e => e[0] === room.id || e[1] === room.id);
-    if (!hasConnection) errors.push(`❌ Комната "${room.name}" (${room.floorName}) не имеет ни одной связи!`);
-  });
-
-  // Проверка 2: "Висячие" связи (ссылаются на несуществующую комнату)
-  const roomIds = new Set(allRooms.map(r => r.id));
-  allEdges.forEach(e => {
-    if (!roomIds.has(e[0])) errors.push(`❌ Связь ссылается на несуществующую комнату: ${e[0]}`);
-    if (!roomIds.has(e[1])) errors.push(`❌ Связь ссылается на несуществующую комнату: ${e[1]}`);
-  });
-
-  // Проверка 3: Секреты без пути
-  allRooms.forEach(room => {
-    if (room.kind === 'secret' || room.kind === 'secret-dead') {
-      const hasConnection = allEdges.some(e => e[0] === room.id || e[1] === room.id);
-      if (!hasConnection) warnings.push(`⚠️ Секретная комната "${room.name}" полностью оторвана от карты.`);
-    }
-  });
+  // Проверки 1–3: топология карты.
+  const topology=validationTopologyTyped(allRooms,allEdges);
+  errors.push(...topology.errors);warnings.push(...topology.warnings);
 
   // Проверка 4: геометрия, двери и объекты.
   allRooms.forEach(room=>{
