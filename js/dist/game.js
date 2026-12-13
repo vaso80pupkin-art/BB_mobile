@@ -10402,11 +10402,13 @@ function checkDollProximity(){
 
   function addDevObjectMesh(room,object,mesh,collidable=false){
     const scale=object.scale||{x:1,y:1,z:1};
-    mesh.position.set(room.x+(object.x||0),room.y+(object.y||0),room.z+(object.z||0));
+    const localPosition=mesh.position.clone();
+    mesh.position.set(room.x+(object.x||0)+localPosition.x,room.y+(object.y||0)+localPosition.y,room.z+(object.z||0)+localPosition.z);
     mesh.rotation.y=(Number(object.rotation)||0)*Math.PI/180;mesh.scale.set(scale.x||1,scale.y||1,scale.z||1);
     mesh.userData={...(mesh.userData||{}),devSandbox:true,devObjectId:object.id,devRoomId:room.id};scene.add(mesh);envObjects.push({mesh});
     if(collidable){
-      const w=Math.max(0.2,2*(scale.x||1)),h=Math.max(0.2,2*(scale.y||1)),d=Math.max(0.2,2*(scale.z||1));
+      const width=Math.max(0.2,Number(object.width)||2)*(scale.x||1),h=Math.max(0.2,Number(object.height)||2)*(scale.y||1),depth=Math.max(0.2,Number(object.depth)||2)*(scale.z||1),angle=mesh.rotation.y;
+      const w=Math.abs(Math.cos(angle))*width+Math.abs(Math.sin(angle))*depth,d=Math.abs(Math.sin(angle))*width+Math.abs(Math.cos(angle))*depth;
       const box={minX:mesh.position.x-w/2,maxX:mesh.position.x+w/2,minY:mesh.position.y,maxY:mesh.position.y+h,minZ:mesh.position.z-d/2,maxZ:mesh.position.z+d/2,cx:mesh.position.x,cy:mesh.position.y+h/2,cz:mesh.position.z,w,h,d,floorY:mesh.position.y,devSandbox:true};
       wallColliders.push(box);mesh.userData.devCollider=box;
     }
@@ -10486,9 +10488,9 @@ function checkDollProximity(){
         material=new THREE.MeshStandardMaterial({color:0x6c7170,roughness:0.85});mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
       }
       addDevObjectMesh(room,object,mesh,!!object.collidable);
-      if(type==='chest'||type==='lever'||type==='item'){
+      if(type==='chest'||type==='lever'||type==='item'||(type==='door'&&object.variant!=='locked-shortcut')){
         worldInteractables.push({type:'devObject',object,mesh,roomId:room.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y+(object.y||0),used:false,
-          label:type==='chest'?'ОТКРЫТЬ СУНДУК':type==='lever'?'АКТИВИРОВАТЬ РЫЧАГ':'ПОДОБРАТЬ ПРЕДМЕТ'});
+          label:type==='chest'?'ОТКРЫТЬ СУНДУК':type==='lever'?'АКТИВИРОВАТЬ РЫЧАГ':type==='item'?'ПОДОБРАТЬ ПРЕДМЕТ':'ОТКРЫТЬ ДВЕРЬ'});
       }
     });
   }
@@ -10536,8 +10538,8 @@ function checkDollProximity(){
       const target=mapRuntime.nodes.get(item.targetId);if(target){hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;player.respawnPoint={x:target.x,y:target.y,z:target.z,loc:0,floor:target.floorIndex,floorIndex:target.floorIndex,roomId:target.id};updateDevSandboxLocationLabel(true);notify('ПЕРЕХОД ОТКРЫТ: '+target.name);}return true;
     }
     if(item.type==='devObject'){
-      if(item.used)return true;
       const object=item.object,type=String(object?.type||'');
+      if(item.used&&type!=='door')return true;
       if(type==='chest'){
         item.used=true;object.enabled=false;
         if(item.mesh?.children?.[1]){item.mesh.children[1].rotation.x=-0.72;item.mesh.children[1].position.y=1.18;}
@@ -10549,6 +10551,17 @@ function checkDollProximity(){
       }else if(type==='item'){
         item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;
         notify('ПРЕДМЕТ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');
+      }else if(type==='door'){
+        if(object.locked===true&&!object.opened){notify('ДВЕРЬ ЗАПЕРТА · ТЕСТОВЫЙ ОБЪЕКТ');return true;}
+        object.opened=object.opened!==true;item.used=object.opened;item.label=object.opened?'ЗАКРЫТЬ ДВЕРЬ':'ОТКРЫТЬ ДВЕРЬ';
+        if(item.mesh)item.mesh.visible=!object.opened;
+        const collider=item.mesh?.userData?.devCollider;
+        if(collider){
+          if(object.opened)wallColliders=wallColliders.filter(box=>box!==collider);
+          else if(!wallColliders.includes(collider))wallColliders.push(collider);
+          rebuildWallCollisionGrid();
+        }
+        notify(object.opened?'ДВЕРЬ ОТКРЫТА · ТЕСТОВЫЙ ОБЪЕКТ':'ДВЕРЬ ЗАКРЫТА · ТЕСТОВЫЙ ОБЪЕКТ');
       }
       return true;
     }

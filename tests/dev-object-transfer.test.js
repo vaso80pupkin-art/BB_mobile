@@ -14,6 +14,16 @@ test('dev runtime has dedicated branches for editor object visuals', () => {
   }
   assert.match(sandbox, /addDevObjectMesh\(room,object,mesh,!!object\.collidable\)/);
   assert.match(sandbox, /devObjectId:object\.id/);
+  assert.match(sandbox, /const localPosition=mesh\.position\.clone\(\)/);
+  assert.match(sandbox, /Number\(object\.width\)\|\|2/);
+  assert.match(sandbox, /Number\(object\.height\)\|\|2/);
+  assert.match(sandbox, /Number\(object\.depth\)\|\|2/);
+  assert.match(sandbox, /Math\.abs\(Math\.cos\(angle\)\)\*width\+Math\.abs\(Math\.sin\(angle\)\)\*depth/);
+  assert.match(sandbox, /Math\.abs\(Math\.sin\(angle\)\)\*width\+Math\.abs\(Math\.cos\(angle\)\)\*depth/);
+  assert.match(sandbox, /type==='door'&&object\.variant!==\'locked-shortcut\'/);
+  assert.match(sandbox, /object\.locked===true&&!object\.opened/);
+  assert.match(sandbox, /wallColliders=wallColliders\.filter\(box=>box!==collider\)/);
+  assert.match(sandbox, /wallColliders\.push\(collider\)/);
 });
 
 test('new editor objects use dev-only interaction handling', () => {
