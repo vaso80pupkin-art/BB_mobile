@@ -345,8 +345,8 @@
   }
   function addDoorwayFrame(room,side,y,color){
     const horizontal=side==='north'||side==='south';
-    const size=roomSize(room),doorWidth=roomDoorWidth(room),fixed=horizontal?room.z+(side==='north'?-size/2:size/2):room.x+(side==='west'?-size/2:size/2);
-    const jambOffset=doorWidth/2+0.38, jambSize=0.46, pillarHeight=WALL_HEIGHT;
+    const size=roomSize(room),doorWidth=roomDoorWidth(room),pillarHeight=roomWallHeight(room),fixed=horizontal?room.z+(side==='north'?-size/2:size/2):room.x+(side==='west'?-size/2:size/2);
+    const jambOffset=doorWidth/2+0.38, jambSize=0.46;
     const frameColor=color||0x765038;
     if(horizontal){
       for(const sign of [-1,1])makeDevBox(room.x+sign*jambOffset,y+pillarHeight/2,fixed,jambSize,pillarHeight,0.9,frameColor,'frame',false);
@@ -398,11 +398,12 @@
       const endX=p.x-ux*trimEnd,endZ=p.z-uz*trimEnd;
       const midX=(startX+endX)/2,midZ=(startZ+endZ)/2;
       const doorWidth=Math.min(roomDoorWidth(a),roomDoorWidth(b));
+      const wallHeight=Math.min(roomWallHeight(a),roomWallHeight(b));
       addFloorSurface(midX,midZ,alongX?usableLength:doorWidth,alongX?doorWidth:usableLength,a.y,color);
       if(Math.abs(p.x-q.x)>0.1){
-        for(const side of [-1,1])wallPiece('x',midX,midZ+side*(doorWidth/2+0.38),usableLength,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
+        for(const side of [-1,1])wallPiece('x',midX,midZ+side*(doorWidth/2+0.38),usableLength,wallHeight,a.y+wallHeight/2,color,0.5);
       }else{
-        for(const side of [-1,1])wallPiece('z',midZ,midX+side*(doorWidth/2+0.38),usableLength,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
+        for(const side of [-1,1])wallPiece('z',midZ,midX+side*(doorWidth/2+0.38),usableLength,wallHeight,a.y+wallHeight/2,color,0.5);
       }
     });
   }
