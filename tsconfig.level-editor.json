@@ -12,6 +12,7 @@
     "tools/level-editor/types/level-editor.d.ts",
     "tools/level-editor/types/model-helpers.ts",
     "tools/level-editor/types/canonical-import.ts",
-    "tools/level-editor/types/game-data.ts"
+    "tools/level-editor/types/game-data.ts",
+    "tools/level-editor/types/validation-geometry.ts"
   ]
 }
