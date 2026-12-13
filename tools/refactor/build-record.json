@@ -94,7 +94,7 @@
     "css/tutorial.css": "6159bd6cacde26390f116f9736ba5f702963f7f78238b397563c387097d5734c",
     "css/components.css": "3e532bde66779ccb89deca1c9f957353d1b898b9ab7c83b1c0e52be7b545a72b",
     "css/coordinate-debug.css": "bc2e5f04a8ea3ddbe2e5cdffa26d5575f11cf51b27c7f5cc324c333ccee1e0e3",
-    "tools/level-editor/js/model-helpers-runtime.js": "be27d346000e7b87ede0d820aaa1054fb6da226548cd49a6937fe157530a7cf9",
+    "tools/level-editor/js/model-helpers-runtime.js": "a3fc80cf87ca3a7cc8db8b2f24c10df8d61f0c557a619ae89cde44b8851e663d",
     "tools/level-editor/js/data-model.js": "84d1571de08f4ff4ead73c5926c19ca1ab73dc14d845903997d8ff68cabab144",
     "tools/level-editor/js/state.js": "1a72a5824bdab8be02586bb32accec05263eddc8565f6269af06e9c3e6f6b4d3",
     "tools/level-editor/js/render.js": "b5ca4183d00c9acdf34ac85725ffc4426e37bf6af1ac6bae0a5c728aff715102",
@@ -105,13 +105,13 @@
     "tools/level-editor/js/storage.js": "31b6a4c442515b6db0834440cf27b1d2615a468e3be84402d3376591d188a582",
     "tools/level-editor/js/game-data.js": "4adec4163e1e28670cb61f74aa0b584ef203fe7a939269f896da63c681271a1b",
     "tools/level-editor/js/validation.js": "de120ffc0938df05778f93149bbcb8af75a22858a6bb11583a17f7316a36a908",
-    "tools/level-editor/js/preview-3d.js": "78df2c7b2c79a12cea1893d45a6c0d3b10decaa5599b49a99cc6d3a1042d72ee",
+    "tools/level-editor/js/preview-3d.js": "d3c2b8201bc23a7af103d8431a72b19a917b1c5388f3b49653297404fb2abaf8",
     "tools/level-editor/js/clipboard.js": "c047e733d50d4e81c171b64aa9a0c0c2b09e4a5274722901a40ecca2b0eaf21d",
     "tools/level-editor/js/bootstrap.js": "77db5499a32d6521ea09343f69f415d8b6165db535201953d7f6d970c1600fa6"
   },
   "output_sha256": {
     "js/dist/game.js": "fbad1f0c0748cd9ce7db073feb8df2aefe03f43d4d3e3b7d3cb213ed865f65f4",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
-    "tools/level-editor/editor.js": "57523960a8c9adbd1f4ac6f7c3711a36d61e41f67aa69add87b703e8c7a66b7a"
+    "tools/level-editor/editor.js": "f80c9c82a247d5a9d3a382fd86a597c10414169a987739daaabff34dd9282d4b"
   }
 }

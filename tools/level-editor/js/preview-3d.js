@@ -1,3 +1,21 @@
+function addPreviewObjectVisual(room,object){
+  if(object.enabled===false||object.type==='stair'||(object.type==='lift'&&object.variant==='canonical'))return;
+  const placement=previewObjectPlacement(room,object),visual=previewObjectVisualTyped(object),factor=placement.factor;
+  const amount=Math.max(1,visual.amount),material=new THREE.MeshStandardMaterial({color:visual.color,roughness:.82,metalness:object.type==='lever'?.35:.02});
+  for(let index=0;index<amount;index++){
+    const spread=amount>1?(index-(amount-1)/2)*.8*factor:0;let geometry;
+    if(visual.kind==='sphere')geometry=new THREE.SphereGeometry(Math.max(.12,visual.width*factor/2),10,8);
+    else if(visual.kind==='cylinder')geometry=new THREE.CylinderGeometry(Math.max(.08,visual.width*factor/2),Math.max(.08,visual.depth*factor/2),Math.max(.1,visual.height*factor),10);
+    else if(visual.kind==='puddle')geometry=new THREE.PlaneGeometry(visual.width*factor,visual.depth*factor);
+    else if(visual.kind==='marker')geometry=new THREE.OctahedronGeometry(Math.max(.12,visual.width*factor),0);
+    else geometry=new THREE.BoxGeometry(visual.width*factor,Math.max(.1,visual.height*factor),visual.depth*factor);
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.set(placement.x+spread,room.position.y+((Number(object.y)||0)+visual.yOffset)*factor,placement.z);
+    if(visual.kind==='puddle')mesh.rotation.x=-Math.PI/2;else mesh.rotation.y=(Number(object.rotation)||0)*Math.PI/180;
+    mesh.userData={editorObjectId:object.id,editorObjectType:object.type};levelGroup.add(mesh);
+  }
+}
+
 function init3DPreview() {
   const container = $('canvas3d-container');
   const canvas = $('canvas3d');
@@ -103,6 +121,9 @@ function buildLevelFromJSON(levelData) {
         const liftGuide = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Math.max(0.2, upper - lower), 8), platformMaterial); liftGuide.position.set(ox, (lower + upper) / 2, oz); levelGroup.add(liftGuide);
       }
     });
+
+    // Все остальные объекты редактора получают простую, но различимую preview-геометрию.
+    (room.objects || []).forEach(object => addPreviewObjectVisual(room, object));
 
     // Двери / Связи
     room.connections.forEach(conn => {

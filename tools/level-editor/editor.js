@@ -619,6 +619,33 @@ function previewConnectionPoint(room, target) {
         z: (room.position.z + target.position.z) / 2,
     };
 }
+function previewObjectVisualTyped(object) {
+    const type = String(object.type || 'decoration');
+    const amount = Math.max(1, Math.min(24, Math.floor(Number(object.amount) || 1)));
+    const scaleX = Math.max(0.05, Number(object.scale?.x) || 1);
+    const scaleZ = Math.max(0.05, Number(object.scale?.z) || 1);
+    const defaults = {
+        enemy: { kind: 'sphere', color: 0xd36b62, width: 1.2, depth: 1.2, height: 1.5, yOffset: 0.75, amount },
+        boss: { kind: 'sphere', color: 0xf04f4f, width: 2.2, depth: 2.2, height: 2.8, yOffset: 1.4, amount },
+        bat: { kind: 'sphere', color: 0x7f7898, width: 1.6, depth: 0.9, height: 0.45, yOffset: 2.2, amount },
+        lantern: { kind: 'cylinder', color: 0xffd700, width: 0.55, depth: 0.55, height: 1.2, yOffset: 0.6, amount: 1 },
+        chest: { kind: 'box', color: 0xb88b45, width: 1.4, depth: 0.9, height: 0.9, yOffset: 0.45, amount },
+        item: { kind: 'marker', color: 0xe8d28a, width: 0.45, depth: 0.45, height: 0.9, yOffset: 0.75, amount },
+        'blood-puddle': { kind: 'puddle', color: 0x8f1e2e, width: 2.1, depth: 1.6, height: 0.04, yOffset: 0.03, amount },
+        bench: { kind: 'box', color: 0x76543d, width: 2.2, depth: 0.65, height: 0.7, yOffset: 0.35, amount },
+        barrel: { kind: 'cylinder', color: 0x70452f, width: 1.1, depth: 1.1, height: 1.3, yOffset: 0.65, amount },
+        crate: { kind: 'box', color: 0x86613f, width: 1.15, depth: 1.15, height: 1.15, yOffset: 0.575, amount },
+        door: { kind: 'box', color: 0x60a5fa, width: 1.9, depth: 0.28, height: 2.2, yOffset: 1.1, amount: 1 },
+        lever: { kind: 'cylinder', color: 0xe0ad59, width: 0.35, depth: 0.35, height: 1.1, yOffset: 0.55, amount: 1 },
+        rope: { kind: 'cylinder', color: 0xeacb86, width: 0.28, depth: 0.28, height: 2.4, yOffset: 1.2, amount: 1 },
+        decoration: { kind: 'box', color: 0x9aa0a6, width: 1.2, depth: 1.2, height: 1.2, yOffset: 0.6, amount },
+    };
+    const visual = { ...(defaults[type] || defaults.decoration) };
+    visual.width *= scaleX;
+    visual.depth *= scaleZ;
+    visual.height *= Math.max(0.05, Number(object.scale?.y) || 1);
+    return visual;
+}
 
 ;
 
@@ -1740,6 +1767,24 @@ let scene, camera, renderer, levelGroup, is3DAnimating = false;
 ;
 
 /* --- tools/level-editor/js/preview-3d.js --- */
+function addPreviewObjectVisual(room,object){
+  if(object.enabled===false||object.type==='stair'||(object.type==='lift'&&object.variant==='canonical'))return;
+  const placement=previewObjectPlacement(room,object),visual=previewObjectVisualTyped(object),factor=placement.factor;
+  const amount=Math.max(1,visual.amount),material=new THREE.MeshStandardMaterial({color:visual.color,roughness:.82,metalness:object.type==='lever'?.35:.02});
+  for(let index=0;index<amount;index++){
+    const spread=amount>1?(index-(amount-1)/2)*.8*factor:0;let geometry;
+    if(visual.kind==='sphere')geometry=new THREE.SphereGeometry(Math.max(.12,visual.width*factor/2),10,8);
+    else if(visual.kind==='cylinder')geometry=new THREE.CylinderGeometry(Math.max(.08,visual.width*factor/2),Math.max(.08,visual.depth*factor/2),Math.max(.1,visual.height*factor),10);
+    else if(visual.kind==='puddle')geometry=new THREE.PlaneGeometry(visual.width*factor,visual.depth*factor);
+    else if(visual.kind==='marker')geometry=new THREE.OctahedronGeometry(Math.max(.12,visual.width*factor),0);
+    else geometry=new THREE.BoxGeometry(visual.width*factor,Math.max(.1,visual.height*factor),visual.depth*factor);
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.set(placement.x+spread,room.position.y+((Number(object.y)||0)+visual.yOffset)*factor,placement.z);
+    if(visual.kind==='puddle')mesh.rotation.x=-Math.PI/2;else mesh.rotation.y=(Number(object.rotation)||0)*Math.PI/180;
+    mesh.userData={editorObjectId:object.id,editorObjectType:object.type};levelGroup.add(mesh);
+  }
+}
+
 function init3DPreview() {
   const container = $('canvas3d-container');
   const canvas = $('canvas3d');
@@ -1845,6 +1890,9 @@ function buildLevelFromJSON(levelData) {
         const liftGuide = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Math.max(0.2, upper - lower), 8), platformMaterial); liftGuide.position.set(ox, (lower + upper) / 2, oz); levelGroup.add(liftGuide);
       }
     });
+
+    // Все остальные объекты редактора получают простую, но различимую preview-геометрию.
+    (room.objects || []).forEach(object => addPreviewObjectVisual(room, object));
 
     // Двери / Связи
     room.connections.forEach(conn => {
