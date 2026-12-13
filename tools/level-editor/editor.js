@@ -369,6 +369,10 @@ function drawLegend(){
   });
 }
 
+function isCloneConnection(a,b){
+  return !!a&&!!b&&(a.cloneOf===b.id||b.cloneOf===a.id);
+}
+
 function drawShafts(){
   const F=state.floors;
   for(let i=0;i<F.length-1;i++){
@@ -417,7 +421,9 @@ function drawFloors(){
     f.rooms.forEach((r,i)=>{pos[r.id]=pts[i]});
     for(const e of f.edges){
       const a=pos[e[0]],b=pos[e[1]];if(!a||!b)continue;
-      el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,fill:'none',stroke:'#f2ebdb','stroke-width':5,'stroke-linecap':'round',opacity:.82},$('corridors'));
+      const ar=f.rooms.find(room=>room.id===e[0]),br=f.rooms.find(room=>room.id===e[1]),clone=isCloneConnection(ar,br);
+      el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,fill:'none',stroke:clone?'#e7a9f5':'#f2ebdb','stroke-width':clone?7:5,'stroke-linecap':'round','stroke-dasharray':clone?'5 5':'none',opacity:clone?.98:.82,'data-clone-edge':clone?'true':'false'},$('corridors'));
+      if(clone)el('circle',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,r:6,fill:'#261b2d',stroke:'#e7a9f5','stroke-width':2,'data-clone-marker':'true'},$('corridors'));
     }
     const rg=el('g',{class:'floor-rooms','data-parent':f.id},$('rooms'));
     f.rooms.forEach(r=>{
@@ -453,7 +459,9 @@ function drawWings(){
     for(const e of w.edges){
       const a=pos[e[0]],b=pos[e[1]];if(!a||!b)continue;
       const sc=w.shortcuts.some(s=>(s[0]===e[0]&&s[1]===e[1])||(s[0]===e[1]&&s[1]===e[0]));
-      el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,fill:'none',stroke:sc?'#a9d38f':'#d8c8ed','stroke-width':sc?5:4,'stroke-linecap':'round','marker-end':sc?'url(#short)':'none',opacity:.9},$('corridors'));
+      const ar=w.rooms.find(room=>room.id===e[0]),br=w.rooms.find(room=>room.id===e[1]),clone=isCloneConnection(ar,br);
+      el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,fill:'none',stroke:clone?'#e7a9f5':(sc?'#a9d38f':'#d8c8ed'),'stroke-width':clone?7:(sc?5:4),'stroke-linecap':'round','stroke-dasharray':clone?'5 5':'none','marker-end':clone?'none':(sc?'url(#short)':'none'),opacity:clone?.98:.9,'data-clone-edge':clone?'true':'false'},$('corridors'));
+      if(clone)el('circle',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,r:6,fill:'#261b2d',stroke:'#e7a9f5','stroke-width':2,'data-clone-marker':'true'},$('corridors'));
     }
 
     const main=state.floors.filter(f=>f.stage===w.stage)[0]||state.floors[0];
@@ -719,6 +727,7 @@ function cloneRoomForEditor(room,roomSet,c,r){
   if(c==null&&occupied.has(copyC+','+copyR)){copyC=room.c;copyR=room.r+1;}
   while(occupied.has(copyC+','+copyR)){copyC++;if(copyC>20){copyC=-20;copyR++;}}
   const copy={...cloneEditorState(room),id:newRoomId(),name:room.name+' (копия)',c:copyC,r:copyR};
+  copy.cloneOf=room.id;
   copy.objects=roomObjects(room).map((object,index)=>normalizeLevelObject({...cloneEditorState(object),id:copy.id+'-object-'+index}));
   if(copy.grid)copy.grid=copy.grid.map(row=>row.slice());
   if(copy.doors)copy.doors=cloneEditorState(copy.doors);

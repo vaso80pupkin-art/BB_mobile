@@ -42,6 +42,7 @@ function cloneRoomForEditor(room,roomSet,c,r){
   if(c==null&&occupied.has(copyC+','+copyR)){copyC=room.c;copyR=room.r+1;}
   while(occupied.has(copyC+','+copyR)){copyC++;if(copyC>20){copyC=-20;copyR++;}}
   const copy={...cloneEditorState(room),id:newRoomId(),name:room.name+' (копия)',c:copyC,r:copyR};
+  copy.cloneOf=room.id;
   copy.objects=roomObjects(room).map((object,index)=>normalizeLevelObject({...cloneEditorState(object),id:copy.id+'-object-'+index}));
   if(copy.grid)copy.grid=copy.grid.map(row=>row.slice());
   if(copy.doors)copy.doors=cloneEditorState(copy.doors);
