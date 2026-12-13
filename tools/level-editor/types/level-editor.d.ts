@@ -38,6 +38,7 @@ export interface LevelObject {
   locked?: boolean;
   opensFrom?: string;
   targetObjectId?: string;
+  targetObjectIds?: string[];
   fromRoomId?: string;
   toRoomId?: string;
   [property: string]: unknown;

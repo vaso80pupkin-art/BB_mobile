@@ -9877,7 +9877,7 @@ function checkDollProximity(){
           x:Number.isFinite(object.x)?object.x:0,y:Number.isFinite(object.y)?object.y:0,z:Number.isFinite(object.z)?object.z:0,
           rotation:Number.isFinite(object.rotation)?object.rotation:0,
           scale:{x:Number.isFinite(object.scale?.x)?object.scale.x:1,y:Number.isFinite(object.scale?.y)?object.scale.y:1,z:Number.isFinite(object.scale?.z)?object.scale.z:1},
-          variant:String(object.variant||'default'),targetObjectId:String(object.targetObjectId||''),enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
+          variant:String(object.variant||'default'),targetObjectId:String(object.targetObjectId||''),targetObjectIds:Array.isArray(object.targetObjectIds)?object.targetObjectIds.filter(targetId=>typeof targetId==='string').map(targetId=>targetId.trim()).filter(Boolean):[],enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
           run:Number.isFinite(object.run)?object.run:28,width:Number.isFinite(object.width)?object.width:4.8,lowerY:Number.isFinite(object.lowerY)?object.lowerY:0,upperY:Number.isFinite(object.upperY)?object.upperY:17,axis:String(object.axis||'z'),locked:object.locked!==false,opensFrom:String(object.opensFrom||''),fromRoomId:String(object.fromRoomId||''),toRoomId:String(object.toRoomId||'')
         })),
         roomSize:canonical?CANONICAL_ROOM_SIZE:ROOM_SIZE,doorWidth:canonical?CANONICAL_DOOR_WIDTH:DOOR_WIDTH,wallHeight:canonical?10.5:WALL_HEIGHT,
@@ -10444,7 +10444,8 @@ function checkDollProximity(){
   function devObjectControlledByLever(objectId){
     if(!objectId||!mapRuntime)return false;
     for(const room of mapRuntime.nodes.values())for(const candidate of room.objects||[]){
-      if(candidate.enabled!==false&&candidate.type==='lever'&&String(candidate.targetObjectId||'').trim()===objectId)return true;
+      const targets=[candidate.targetObjectId,...(Array.isArray(candidate.targetObjectIds)?candidate.targetObjectIds:[])].map(targetId=>String(targetId||'').trim());
+      if(candidate.enabled!==false&&candidate.type==='lever'&&targets.includes(objectId))return true;
     }
     return false;
   }
@@ -10592,14 +10593,18 @@ function checkDollProximity(){
       }else if(type==='lever'){
         item.used=true;object.enabled=false;
         item.mesh?.traverse?.(child=>{if(child.material?.color)child.material.color.setHex(0x44bb66);});
-        const target=object.targetObjectId?mapRuntime.devObjects.get(object.targetObjectId):null;
-        if(target?.type==='devTravel'||target?.type==='devShortcut'){
-          target.locked=false;if(target.object)target.object.locked=false;
-          (target.linkedInteractions||[]).forEach(linked=>{linked.locked=false;if(linked.object)linked.object.locked=false;});
-          notify((target.devKind==='lift'?'ЛИФТ':'ШОРТКАТ')+' РАЗБЛОКИРОВАН · DEV');
-        }else if(target?.object?.type==='door'){
-          target.object.locked=false;setDevDoorState(target,true);notify('РЫЧАГ ОТКРЫЛ ДВЕРЬ · DEV');
-        }else notify('РЫЧАГ АКТИВИРОВАН · ТЕСТОВЫЙ ОБЪЕКТ');
+        const targetIds=[object.targetObjectId,...(Array.isArray(object.targetObjectIds)?object.targetObjectIds:[])].map(targetId=>String(targetId||'').trim()).filter((targetId,index,all)=>!!targetId&&all.indexOf(targetId)===index);
+        const targets=targetIds.map(targetId=>mapRuntime.devObjects.get(targetId)).filter(Boolean);let unlocked=0;
+        targets.forEach(target=>{
+          if(target.type==='devTravel'||target.type==='devShortcut'){
+            target.locked=false;if(target.object)target.object.locked=false;
+            (target.linkedInteractions||[]).forEach(linked=>{linked.locked=false;if(linked.object)linked.object.locked=false;});unlocked++;
+          }else if(target.object?.type==='door'){
+            target.object.locked=false;setDevDoorState(target,true);unlocked++;
+          }
+        });
+        if(unlocked)notify(unlocked>1?'ЦЕЛИ РЫЧАГА РАЗБЛОКИРОВАНЫ · DEV':'ЦЕЛЬ РЫЧАГА РАЗБЛОКИРОВАНА · DEV');
+        else notify('РЫЧАГ АКТИВИРОВАН · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='item'){
         item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;
         notify('ПРЕДМЕТ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');

@@ -152,9 +152,12 @@ function buildLevelFromJSON(levelData) {
     // Все остальные объекты редактора получают простую, но различимую preview-геометрию.
     (room.objects || []).forEach(object => addPreviewObjectVisual(room, object));
     (room.objects || []).forEach(object=>{
-      if(object.enabled===false||!object.targetObjectId)return;
-      const target=objectIndex.get(object.targetObjectId);if(!target||target.object.enabled===false)return;
-      addPreviewObjectLink(room,object,target.room,target.object);
+      if(object.enabled===false)return;
+      const targetIds=[object.targetObjectId,...(Array.isArray(object.targetObjectIds)?object.targetObjectIds:[])].map(targetId=>String(targetId||'').trim()).filter((targetId,index,all)=>!!targetId&&all.indexOf(targetId)===index);
+      targetIds.forEach(targetId=>{
+        const target=objectIndex.get(targetId);if(!target||target.object.enabled===false)return;
+        addPreviewObjectLink(room,object,target.room,target.object);
+      });
     });
 
     // Двери / Связи

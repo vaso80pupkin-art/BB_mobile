@@ -593,6 +593,8 @@ function validationFormatTyped(input) {
             });
             if (object?.targetObjectId !== undefined && typeof object.targetObjectId !== 'string')
                 errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный targetObjectId.`);
+            if (object?.targetObjectIds !== undefined && (!Array.isArray(object.targetObjectIds) || object.targetObjectIds.length > 16 || object.targetObjectIds.some(targetId => typeof targetId !== 'string')))
+                errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список targetObjectIds.`);
             const scale = object && formatRecord(object.scale);
             ['x', 'y', 'z'].forEach(key => {
                 if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0))
@@ -616,25 +618,27 @@ function validationObjectLinksTyped(rooms) {
         objects.set(object.id, { room, object });
     }));
     rooms.forEach(room => (room.objects || []).forEach(object => {
-        const targetId = typeof object.targetObjectId === 'string' ? object.targetObjectId.trim() : '';
-        if (!targetId)
-            return;
-        const target = objects.get(targetId);
-        if (!target) {
-            const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" ссылается на отсутствующий объект "${targetId}".`;
-            result.errors.push(message);
-            result.issues.push({ roomId: room.id, objectId: object.id, message });
-            return;
-        }
-        if (object.type === 'lever' && !['door', 'lift'].includes(target.object.type)) {
-            const message = `❌ Рычаг "${object.name || object.id}" может управлять дверью или лифтом, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
-            result.errors.push(message);
-            result.issues.push({ roomId: room.id, objectId: object.id, message });
-        }
-        if (object.type === 'door' && target.object.type !== 'door') {
-            const message = `⚠️ Связь двери "${object.name || object.id}" с объектом "${target.object.name || target.object.id}" сохранена, но пока не используется runtime.`;
-            result.warnings.push(message);
-        }
+        const targetIds = [...(typeof object.targetObjectId === 'string' ? [object.targetObjectId] : []), ...(Array.isArray(object.targetObjectIds) ? object.targetObjectIds : [])]
+            .map(targetId => typeof targetId === 'string' ? targetId.trim() : '')
+            .filter((targetId, index, all) => !!targetId && all.indexOf(targetId) === index);
+        targetIds.forEach(targetId => {
+            const target = objects.get(targetId);
+            if (!target) {
+                const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" ссылается на отсутствующий объект "${targetId}".`;
+                result.errors.push(message);
+                result.issues.push({ roomId: room.id, objectId: object.id, message });
+                return;
+            }
+            if (object.type === 'lever' && !['door', 'lift'].includes(target.object.type)) {
+                const message = `❌ Рычаг "${object.name || object.id}" может управлять дверью или лифтом, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
+                result.errors.push(message);
+                result.issues.push({ roomId: room.id, objectId: object.id, message });
+            }
+            if (object.type === 'door' && target.object.type !== 'door') {
+                const message = `⚠️ Связь двери "${object.name || object.id}" с объектом "${target.object.name || target.object.id}" сохранена, но пока не используется runtime.`;
+                result.warnings.push(message);
+            }
+        });
     }));
     return result;
 }
@@ -1448,7 +1452,8 @@ function buildLevelObjectEditor(room,object){
   host.appendChild(field('Количество',inputNumber(object.amount,v=>object.amount=Math.max(1,Math.floor(v)))));
   if(object.type==='lever'||object.type==='door'){
     host.appendChild(field('ID целевой двери/объекта',inputText(object.targetObjectId||'',v=>object.targetObjectId=v.trim())));
-    const linkHint=document.createElement('p');linkHint.className='ed-hint';linkHint.textContent='Необязательно. Рычаг может управлять обычной дверью, лифтом или locked-shortcut по ID объекта. Для canonical-карты доступны ID canonical-lift, shortcut_f0 и shortcut_f1. Старые карты без этого поля продолжают работать.';host.appendChild(linkHint);
+    if(object.type==='lever')host.appendChild(field('Несколько целей (ID через запятую)',inputText((object.targetObjectIds||[]).join(', '),v=>{object.targetObjectIds=v.split(',').map(id=>id.trim()).filter(Boolean);})));
+    const linkHint=document.createElement('p');linkHint.className='ed-hint';linkHint.textContent='Необязательно. Рычаг может управлять одной или несколькими обычными дверями, лифтами и locked-shortcut по ID объекта. Для canonical-карты доступны ID canonical-lift, shortcut_f0 и shortcut_f1. Старые карты без этого поля продолжают работать.';host.appendChild(linkHint);
   }
   const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
   const clone=btn('⧉ Клонировать объект','',()=>{roomObjects(room).push(cloneLevelObject(room,object));renderObjectEditor();});
@@ -1983,9 +1988,12 @@ function buildLevelFromJSON(levelData) {
     // Все остальные объекты редактора получают простую, но различимую preview-геометрию.
     (room.objects || []).forEach(object => addPreviewObjectVisual(room, object));
     (room.objects || []).forEach(object=>{
-      if(object.enabled===false||!object.targetObjectId)return;
-      const target=objectIndex.get(object.targetObjectId);if(!target||target.object.enabled===false)return;
-      addPreviewObjectLink(room,object,target.room,target.object);
+      if(object.enabled===false)return;
+      const targetIds=[object.targetObjectId,...(Array.isArray(object.targetObjectIds)?object.targetObjectIds:[])].map(targetId=>String(targetId||'').trim()).filter((targetId,index,all)=>!!targetId&&all.indexOf(targetId)===index);
+      targetIds.forEach(targetId=>{
+        const target=objectIndex.get(targetId);if(!target||target.object.enabled===false)return;
+        addPreviewObjectLink(room,object,target.room,target.object);
+      });
     });
 
     // Двери / Связи

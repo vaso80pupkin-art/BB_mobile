@@ -19,6 +19,7 @@ test('dev runtime has dedicated branches for editor object visuals', () => {
   assert.match(sandbox, /addDevObjectMesh\(room,object,mesh,!!object\.collidable\)/);
   assert.match(sandbox, /devObjectId:object\.id/);
   assert.match(sandbox, /targetObjectId:String\(object\.targetObjectId\|\|''\)/);
+  assert.match(sandbox, /targetObjectIds:Array\.isArray\(object\.targetObjectIds\)/);
   assert.match(sandbox, /const localPosition=mesh\.position\.clone\(\)/);
   assert.match(sandbox, /Number\(object\.width\)\|\|2/);
   assert.match(sandbox, /Number\(object\.height\)\|\|2/);
@@ -39,8 +40,8 @@ test('new editor objects use dev-only interaction handling', () => {
   assert.match(interactables, /window\.devSandboxActive&&!window\.BB_ACTIVE_DUNGEON_PRESET/);
   assert.match(interactables, /devObject:nearbyWorldInteractable\.used/);
   assert.match(sandbox, /mapRuntime\.devObjects\.set\(object\.id,interaction\)/);
-  assert.match(sandbox, /object\.targetObjectId\?mapRuntime\.devObjects\.get/);
-  assert.match(sandbox, /РЫЧАГ ОТКРЫЛ ДВЕРЬ/);
+  assert.match(sandbox, /const targetIds=\[object\.targetObjectId/);
+  assert.match(sandbox, /ЦЕЛЬ РЫЧАГА РАЗБЛОКИРОВАНА/);
 });
 
 test('lever-door links are optional and validated without breaking old maps', () => {
@@ -48,17 +49,21 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(drawer, /ID целевой двери\/объекта/);
   assert.match(drawer, /Старые карты без этого поля продолжают работать/);
   assert.match(drawer, /canonical-lift, shortcut_f0 и shortcut_f1/);
+  assert.match(drawer, /Несколько целей \(ID через запятую\)/);
   assert.match(formatValidation, /targetObjectId !== undefined/);
+  assert.match(formatValidation, /targetObjectIds !== undefined/);
   assert.match(linkValidation, /function validationObjectLinksTyped/);
   assert.match(linkValidation, /отсутствующий объект/);
   assert.match(linkValidation, /может управлять дверью или лифтом/);
   assert.match(sandbox, /ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
   assert.match(sandbox, /ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
-  assert.match(sandbox, /РАЗБЛОКИРОВАН · DEV/);
+  assert.match(sandbox, /ЦЕЛЬ РЫЧАГА РАЗБЛОКИРОВАНА · DEV/);
   assert.match(sandbox, /canonical-'\+kind\+'-'\+lower\.id\+'-'\+upper\.id/);
   assert.match(sandbox, /canonical-shortcut-'\+connection\.from\+'-'\+connection\.to/);
   assert.match(sandbox, /linkedInteractions\|\|\[\]/);
-  assert.match(sandbox, /String\(candidate\.targetObjectId\|\|''\)\.trim\(\)/);
+  assert.match(sandbox, /const targets=\[candidate\.targetObjectId/);
+  assert.match(sandbox, /ЦЕЛИ РЫЧАГА РАЗБЛОКИРОВАНЫ · DEV/);
+  assert.match(preview, /Array\.isArray\(object\.targetObjectIds\)/);
 });
 
 test('dev object transfer does not replace native campaign loaders', () => {
@@ -75,5 +80,5 @@ test('3D preview labels every editor object, including vertical objects', () => 
   assert.equal((preview.match(/addPreviewObjectLabel\(room,object,placement\)/g) || []).length, 3);
   assert.match(preview, /function addPreviewObjectLink\(sourceRoom,sourceObject,targetRoom,targetObject\)/);
   assert.match(preview, /editorObjectLink:true/);
-  assert.match(preview, /objectIndex\.get\(object\.targetObjectId\)/);
+  assert.match(preview, /const targetIds=\[object\.targetObjectId/);
 });

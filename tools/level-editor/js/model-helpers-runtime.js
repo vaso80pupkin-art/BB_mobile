@@ -589,6 +589,8 @@ function validationFormatTyped(input) {
             });
             if (object?.targetObjectId !== undefined && typeof object.targetObjectId !== 'string')
                 errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный targetObjectId.`);
+            if (object?.targetObjectIds !== undefined && (!Array.isArray(object.targetObjectIds) || object.targetObjectIds.length > 16 || object.targetObjectIds.some(targetId => typeof targetId !== 'string')))
+                errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список targetObjectIds.`);
             const scale = object && formatRecord(object.scale);
             ['x', 'y', 'z'].forEach(key => {
                 if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0))
@@ -612,25 +614,27 @@ function validationObjectLinksTyped(rooms) {
         objects.set(object.id, { room, object });
     }));
     rooms.forEach(room => (room.objects || []).forEach(object => {
-        const targetId = typeof object.targetObjectId === 'string' ? object.targetObjectId.trim() : '';
-        if (!targetId)
-            return;
-        const target = objects.get(targetId);
-        if (!target) {
-            const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" ссылается на отсутствующий объект "${targetId}".`;
-            result.errors.push(message);
-            result.issues.push({ roomId: room.id, objectId: object.id, message });
-            return;
-        }
-        if (object.type === 'lever' && !['door', 'lift'].includes(target.object.type)) {
-            const message = `❌ Рычаг "${object.name || object.id}" может управлять дверью или лифтом, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
-            result.errors.push(message);
-            result.issues.push({ roomId: room.id, objectId: object.id, message });
-        }
-        if (object.type === 'door' && target.object.type !== 'door') {
-            const message = `⚠️ Связь двери "${object.name || object.id}" с объектом "${target.object.name || target.object.id}" сохранена, но пока не используется runtime.`;
-            result.warnings.push(message);
-        }
+        const targetIds = [...(typeof object.targetObjectId === 'string' ? [object.targetObjectId] : []), ...(Array.isArray(object.targetObjectIds) ? object.targetObjectIds : [])]
+            .map(targetId => typeof targetId === 'string' ? targetId.trim() : '')
+            .filter((targetId, index, all) => !!targetId && all.indexOf(targetId) === index);
+        targetIds.forEach(targetId => {
+            const target = objects.get(targetId);
+            if (!target) {
+                const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" ссылается на отсутствующий объект "${targetId}".`;
+                result.errors.push(message);
+                result.issues.push({ roomId: room.id, objectId: object.id, message });
+                return;
+            }
+            if (object.type === 'lever' && !['door', 'lift'].includes(target.object.type)) {
+                const message = `❌ Рычаг "${object.name || object.id}" может управлять дверью или лифтом, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
+                result.errors.push(message);
+                result.issues.push({ roomId: room.id, objectId: object.id, message });
+            }
+            if (object.type === 'door' && target.object.type !== 'door') {
+                const message = `⚠️ Связь двери "${object.name || object.id}" с объектом "${target.object.name || target.object.id}" сохранена, но пока не используется runtime.`;
+                result.warnings.push(message);
+            }
+        });
     }));
     return result;
 }
