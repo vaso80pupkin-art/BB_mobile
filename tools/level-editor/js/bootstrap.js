@@ -59,6 +59,7 @@ $('ed-close').addEventListener('click',()=>{closeDrawer();});
 $('save-btn').addEventListener('click',saveState);
 $('export-btn').addEventListener('click',exportJSON);
 $('import-btn').addEventListener('click',()=>$('import-file').click());
+$('import-canonical-btn')?.addEventListener('click',importCanonicalLayoutFromGame);
 $('import-file').addEventListener('change',e=>{
   const file=e.target.files&&e.target.files[0];if(!file)return;
   const rd=new FileReader();

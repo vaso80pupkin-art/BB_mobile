@@ -24,6 +24,21 @@ input,select,textarea{background:#0e161a;border:1px solid #3a4a52;color:#e7e2d6;
 input:focus,select:focus,textarea:focus{border-color:#d5bd87}
 textarea{resize:vertical;min-height:46px}
 .ed-two{display:flex;gap:8px}
+.ed-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ed-three .ed-f{margin-bottom:0}
+.ed-objects{margin-top:16px;padding-top:12px;border-top:1px solid #3e5058}
+.ed-subtitle{color:#e9ddc4;font-size:12px;font-weight:800;letter-spacing:.8px}
+.ed-object-card{margin:8px 0;padding:9px;border:1px solid #3e5058;border-radius:4px;background:#141d21}
+.ed-object-card>strong{display:block;color:#f2eadb;margin-bottom:5px}
+.ed-check{display:flex;gap:7px;align-items:center;margin:8px 0;color:#c7d0cc;font-size:12px}
+.ed-geometry{margin-top:16px;padding-top:12px;border-top:1px solid #3e5058}
+.room-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin:10px auto;width:min(270px,100%);aspect-ratio:1}
+.room-grid button{border:1px solid #40515a;border-radius:2px;min-width:0;padding:0;cursor:pointer}
+.room-grid button.wall{background:#4b5558;box-shadow:inset 0 0 0 1px #202a2e}
+.room-grid button.floor{background:#b49d72;box-shadow:inset 0 0 0 1px #d8c69e}
+.door-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:8px 0}
+.door-tools button{background:#172126;border:1px solid #40515a;color:#d5d9d4;padding:7px 4px;border-radius:4px;font:600 10px Inter;cursor:pointer}
+.door-tools button.door-open{background:#2c4a35;border-color:#a9d38f;color:#eaf7df}
 .ed-two>*{flex:1;min-width:0}
 .ed-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .ed-btns button{flex:1;min-width:110px;background:#172126;border:1px solid #40515a;color:#d5d9d4;padding:8px;border-radius:4px;font:600 11.5px Inter;cursor:pointer}

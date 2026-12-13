@@ -9746,6 +9746,7 @@ function checkDollProximity(){
   const DEV_PASSWORD_HASH='eee1efed0f8fdf2dc32c6ae5c80754fc115150d32de836889e11535d10a13ac2';
   const DEV_PASSWORD_ITERATIONS=150000,DEV_MAX_PASSWORD_ATTEMPTS=3;
   const ROOM_SIZE=18, ROOM_STEP=26, WALL_HEIGHT=6.8, WALL_THICKNESS=0.72, DOOR_WIDTH=5.4;
+  const CANONICAL_ROOM_SIZE=54, CANONICAL_DOOR_WIDTH=6;
   const DEV_MAX_ACTIVE_ENEMIES=24;
   const LEVEL_Y=[0,17,34,51,68];
   const VALID_KINDS=new Set(['room','start','lantern','lift','rope','boss','secret','secret-dead','dead','shortcut']);
@@ -9813,6 +9814,19 @@ function checkDollProximity(){
         if(!Number.isFinite(room.c)||!Number.isFinite(room.r)||Math.abs(room.c)>20||Math.abs(room.r)>20)throw new Error('Координаты c/r должны быть числами в диапазоне −20…20.');
         if(!VALID_KINDS.has(room.kind||'room'))throw new Error('Неизвестный тип комнаты: '+String(room.kind));
         if(String(room.name).length>80||String(room.enemies||'').length>240||String(room.items||'').length>240)throw new Error('Слишком длинное текстовое поле комнаты.');
+        if(room.objects!==undefined){
+          if(!Array.isArray(room.objects)||room.objects.length>128)throw new Error('В комнате должно быть от 0 до 128 объектов.');
+          room.objects.forEach(object=>{
+            if(!plainObject(object)||typeof object.type!=='string'||object.type.length>40)throw new Error('Некорректный объект level design.');
+            for(const key of ['x','y','z','rotation'])if(object[key]!==undefined&&(!Number.isFinite(object[key])||Math.abs(object[key])>500))throw new Error('Координата объекта вне диапазона.');
+            const scale=object.scale||{};
+            for(const key of ['x','y','z'])if(scale[key]!==undefined&&(!Number.isFinite(scale[key])||scale[key]<=0||scale[key]>20))throw new Error('Масштаб объекта должен быть в диапазоне 0.05…20.');
+          });
+        }
+        if(room.grid!==undefined){
+          if(!Array.isArray(room.grid)||room.grid.length!==9||room.grid.some(row=>!Array.isArray(row)||row.length!==9||row.some(cell=>cell!==0&&cell!==1)))throw new Error('Сетка комнаты должна быть массивом 9×9 из нулей и единиц.');
+          if(room.doors!==undefined&&(!plainObject(room.doors)||['north','east','south','west'].some(side=>room.doors[side]!==undefined&&typeof room.doors[side]!=='boolean')))throw new Error('Проёмы комнаты имеют неверный формат.');
+        }
         ids.add(room.id);local.add(room.id);
       });
       if(group.edges.length>400)throw new Error('Слишком много связей в области.');
@@ -9832,6 +9846,7 @@ function checkDollProximity(){
   }
   function toGameJSON(source){
     validateEditorMap(source);
+    const canonical=source.sourceLayout==='spider-castle-canonical';
     const floors=new Map(source.floors.map(f=>[f.id,f]));
     const wings=new Map(source.wings.map(w=>[w.id,w]));
     const groups=[];
@@ -9856,8 +9871,16 @@ function checkDollProximity(){
         const local=east?58+room.c*ROOM_STEP:-58-(2-room.c)*ROOM_STEP;
         x=group.stageIndex*24+local;z=(room.r-1)*ROOM_STEP;
       }else{x=group.baseX+(mirroredC-1)*ROOM_STEP;z=(room.r-1)*ROOM_STEP;}
-      const node={id:room.id,name:room.name,kind:room.kind||'room',enemies:room.enemies||'',items:room.items||'',
-        x,z,y:LEVEL_Y[group.stageIndex],floorIndex:group.stageIndex,location:group.location,areaId:group.id,color:group.color,
+      const node={id:room.id,name:room.name,kind:room.kind||'room',enemies:room.enemies||'',items:room.items||'',grid:Array.isArray(room.grid)?room.grid.map(row=>row.slice()):null,doors:{north:!!room.doors?.north,east:!!room.doors?.east,south:!!room.doors?.south,west:!!room.doors?.west},objects:(room.objects||[]).map((object,index)=>({
+          id:object.id||room.id+'-object-'+index,type:String(object.type||'decoration'),name:String(object.name||object.type||'Объект'),
+          x:Number.isFinite(object.x)?object.x:0,y:Number.isFinite(object.y)?object.y:0,z:Number.isFinite(object.z)?object.z:0,
+          rotation:Number.isFinite(object.rotation)?object.rotation:0,
+          scale:{x:Number.isFinite(object.scale?.x)?object.scale.x:1,y:Number.isFinite(object.scale?.y)?object.scale.y:1,z:Number.isFinite(object.scale?.z)?object.scale.z:1},
+          variant:String(object.variant||'default'),enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false
+        })),
+        roomSize:canonical?CANONICAL_ROOM_SIZE:ROOM_SIZE,doorWidth:canonical?CANONICAL_DOOR_WIDTH:DOOR_WIDTH,wallHeight:canonical?10.5:WALL_HEIGHT,
+        x,z,y:canonical?-135+room.c*CANONICAL_ROOM_SIZE+CANONICAL_ROOM_SIZE/2:x,
+        floorIndex:group.stageIndex,location:group.location,areaId:group.id,color:group.color,
         sourceRoom:room,connections:[],isShortcut:(room.kind||'')==='shortcut'};
       rooms.push(node);byId.set(node.id,node);
     }));
@@ -10016,6 +10039,9 @@ function checkDollProximity(){
   }
   function roomSideFor(dx,dz){if(Math.abs(dx)>=Math.abs(dz))return dx>=0?'east':'west';return dz>=0?'south':'north';}
   function sideForVector(dx,dz){return roomSideFor(dx,dz);}
+  function roomSize(room){return Number.isFinite(room?.roomSize)&&room.roomSize>0?room.roomSize:ROOM_SIZE;}
+  function roomDoorWidth(room){return Number.isFinite(room?.doorWidth)&&room.doorWidth>0?room.doorWidth:DOOR_WIDTH;}
+  function roomWallHeight(room){return Number.isFinite(room?.wallHeight)&&room.wallHeight>0?room.wallHeight:WALL_HEIGHT;}
   function addRoomWall(cx,cz,y,side,openings,color){
     const horizontal=side==='north'||side==='south';
     const fixed=horizontal?cz+(side==='north'?-ROOM_SIZE/2:ROOM_SIZE/2):cx+(side==='west'?-ROOM_SIZE/2:ROOM_SIZE/2);
@@ -10026,20 +10052,44 @@ function checkDollProximity(){
     if(!sorted.length)intervals.push([center-ROOM_SIZE/2,center+ROOM_SIZE/2]);
     intervals.forEach(([lo,hi])=>{const length=hi-lo;if(length>0.12)wallPiece(axis,(lo+hi)/2,fixed,length,WALL_HEIGHT,y+WALL_HEIGHT/2,color);});
   }
-  function doorPoint(room,side,offset=ROOM_SIZE/2+1.5){
+  function buildGridRoomGeometry(room,openings,color){
+    const grid=room.grid;
+    if(!Array.isArray(grid)||grid.length!==9)return false;
+    const size=roomSize(room),cell=size/9,half=size/2,doorWidth=roomDoorWidth(room),wallHeight=roomWallHeight(room),doorSides=room.doors||{};
+    const walkable=(x,z)=>x>=0&&x<9&&z>=0&&z<9&&grid[z][x]===0;
+    for(let z=0;z<9;z++)for(let x=0;x<9;x++)if(walkable(x,z)){
+      const cx=room.x-half+(x+0.5)*cell,cz=room.z-half+(z+0.5)*cell;
+      addFloorSurface(cx,cz,cell,cell,room.y,color);
+      const sides=[[-1,0,'west'],[1,0,'east'],[0,-1,'north'],[0,1,'south']];
+      sides.forEach(([dx,dz,side])=>{
+        const nx=x+dx,nz=z+dz;
+        if(walkable(nx,nz))return;
+        const boundary=nx<0||nx>=9||nz<0||nz>=9;
+        if(boundary&&((side==='north'&&z===0)||(side==='south'&&z===8)||(side==='west'&&x===0)||(side==='east'&&x===8))){
+          const connected=!!openings?.has(side),explicit=!!doorSides[side];
+          const middle=(side==='north'||side==='south')?x===4:z===4;
+          if(middle&&(connected||explicit))return;
+        }
+        if(dx!==0){const fixed=room.x+(dx>0?half:-half);wallPiece('z',cz,fixed,cell,wallHeight,room.y+wallHeight/2,color);}
+        else{const fixed=room.z+(dz>0?half:-half);wallPiece('x',cx,fixed,cell,wallHeight,room.y+wallHeight/2,color);}
+      });
+    }
+    return true;
+  }
+  function doorPoint(room,side,offset=roomSize(room)/2+1.5){
     return {x:room.x+(side==='east'?offset:side==='west'?-offset:0),z:room.z+(side==='south'?offset:side==='north'?-offset:0)};
   }
   function addDoorwayFrame(room,side,y,color){
     const horizontal=side==='north'||side==='south';
-    const fixed=horizontal?room.z+(side==='north'?-ROOM_SIZE/2:ROOM_SIZE/2):room.x+(side==='west'?-ROOM_SIZE/2:ROOM_SIZE/2);
-    const jambOffset=DOOR_WIDTH/2+0.38, jambSize=0.46, pillarHeight=WALL_HEIGHT;
+    const size=roomSize(room),doorWidth=roomDoorWidth(room),fixed=horizontal?room.z+(side==='north'?-size/2:size/2):room.x+(side==='west'?-size/2:size/2);
+    const jambOffset=doorWidth/2+0.38, jambSize=0.46, pillarHeight=WALL_HEIGHT;
     const frameColor=color||0x765038;
     if(horizontal){
       for(const sign of [-1,1])makeDevBox(room.x+sign*jambOffset,y+pillarHeight/2,fixed,jambSize,pillarHeight,0.9,frameColor,'frame',false);
-      makeDevBox(room.x,y+pillarHeight-0.34,fixed,DOOR_WIDTH+0.92,0.68,0.9,frameColor,'frame',false);
+      makeDevBox(room.x,y+pillarHeight-0.34,fixed,doorWidth+0.92,0.68,0.9,frameColor,'frame',false);
     }else{
       for(const sign of [-1,1])makeDevBox(fixed,y+pillarHeight/2,room.z+sign*jambOffset,0.9,pillarHeight,jambSize,frameColor,'frame',false);
-      makeDevBox(fixed,y+pillarHeight-0.34,room.z,0.9,0.68,DOOR_WIDTH+0.92,frameColor,'frame',false);
+      makeDevBox(fixed,y+pillarHeight-0.34,room.z,0.9,0.68,doorWidth+0.92,frameColor,'frame',false);
     }
   }
   function connectionDoorSides(a,b){
@@ -10053,8 +10103,9 @@ function checkDollProximity(){
     const otherRooms=[...mapRuntime.nodes.values()].filter(room=>room.floorIndex===a.floorIndex&&room.id!==a.id&&room.id!==b.id);
     const clear=points=>!otherRooms.some(room=>points.slice(1).some((p,i)=>{
       const q=points[i],horizontal=Math.abs(p.x-q.x)>0.1;
-      const insideZ=horizontal?Math.abs(room.z-q.z)<ROOM_SIZE/2+DOOR_WIDTH/2:Math.max(Math.min(q.z,p.z),room.z-ROOM_SIZE/2-DOOR_WIDTH/2)<Math.min(Math.max(q.z,p.z),room.z+ROOM_SIZE/2+DOOR_WIDTH/2);
-      const insideX=horizontal?Math.max(Math.min(q.x,p.x),room.x-ROOM_SIZE/2-DOOR_WIDTH/2)<Math.min(Math.max(q.x,p.x),room.x+ROOM_SIZE/2+DOOR_WIDTH/2):Math.abs(room.x-q.x)<ROOM_SIZE/2+DOOR_WIDTH/2;
+      const size=roomSize(room),doorWidth=roomDoorWidth(room);
+      const insideZ=horizontal?Math.abs(room.z-q.z)<size/2+doorWidth/2:Math.max(Math.min(q.z,p.z),room.z-size/2-doorWidth/2)<Math.min(Math.max(q.z,p.z),room.z+size/2+doorWidth/2);
+      const insideX=horizontal?Math.max(Math.min(q.x,p.x),room.x-size/2-doorWidth/2)<Math.min(Math.max(q.x,p.x),room.x+size/2+doorWidth/2):Math.abs(room.x-q.x)<size/2+doorWidth/2;
       return insideX&&insideZ;
     }));
     const compact=candidates.find(clear);
@@ -10075,18 +10126,19 @@ function checkDollProximity(){
       const q=compact[i];const length=Math.hypot(p.x-q.x,p.z-q.z);if(length<0.5)return;
       const firstSegment=i===0,lastSegment=i===compact.length-2;
       const alongX=Math.abs(p.x-q.x)>0.1;
-      const trimStart=firstSegment?ROOM_SIZE/2:0,trimEnd=lastSegment?ROOM_SIZE/2:0;
+      const trimStart=firstSegment?roomSize(a)/2:0,trimEnd=lastSegment?roomSize(b)/2:0;
       const usableLength=length-trimStart-trimEnd;
       if(usableLength<0.5)return;
       const ux=(p.x-q.x)/length,uz=(p.z-q.z)/length;
       const startX=q.x+ux*trimStart,startZ=q.z+uz*trimStart;
       const endX=p.x-ux*trimEnd,endZ=p.z-uz*trimEnd;
       const midX=(startX+endX)/2,midZ=(startZ+endZ)/2;
-      addFloorSurface(midX,midZ,alongX?usableLength:DOOR_WIDTH,alongX?DOOR_WIDTH:usableLength,a.y,color);
+      const doorWidth=Math.min(roomDoorWidth(a),roomDoorWidth(b));
+      addFloorSurface(midX,midZ,alongX?usableLength:doorWidth,alongX?doorWidth:usableLength,a.y,color);
       if(Math.abs(p.x-q.x)>0.1){
-        for(const side of [-1,1])wallPiece('x',midX,midZ+side*(DOOR_WIDTH/2+0.38),usableLength,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
+        for(const side of [-1,1])wallPiece('x',midX,midZ+side*(doorWidth/2+0.38),usableLength,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
       }else{
-        for(const side of [-1,1])wallPiece('z',midZ,midX+side*(DOOR_WIDTH/2+0.38),usableLength,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
+        for(const side of [-1,1])wallPiece('z',midZ,midX+side*(doorWidth/2+0.38),usableLength,WALL_HEIGHT,a.y+WALL_HEIGHT/2,color,0.5);
       }
     });
   }
@@ -10103,7 +10155,7 @@ function checkDollProximity(){
     const occupied=[];const seenIds=new Set();
     data.rooms.forEach(node=>{
       if(!node||typeof node.id!=='string'||seenIds.has(node.id)||![node.x,node.y,node.z,node.floorIndex].every(Number.isFinite)||node.floorIndex<0||node.floorIndex>4)throw new Error('Некорректная или повторная комната в игровом JSON.');
-      if(occupied.some(other=>other.floorIndex===node.floorIndex&&Math.hypot(other.x-node.x,other.z-node.z)<ROOM_SIZE-0.5))throw new Error('Комнаты перекрываются на этаже '+(node.floorIndex+1)+'. Разнесите блоки перед применением.');
+      if(occupied.some(other=>other.floorIndex===node.floorIndex&&Math.hypot(other.x-node.x,other.z-node.z)<(roomSize(other)+roomSize(node))/2-0.5))throw new Error('Комнаты перекрываются на этаже '+(node.floorIndex+1)+'. Разнесите блоки перед применением.');
       seenIds.add(node.id);occupied.push(node);
       const room={...node,spawned:false,itemSpawned:false,gate:null};mapRuntime.nodes.set(room.id,room);
       if(!mapRuntime.roomsByFloor.has(room.floorIndex))mapRuntime.roomsByFloor.set(room.floorIndex,[]);
@@ -10116,11 +10168,13 @@ function checkDollProximity(){
     const fourthBoss=[...mapRuntime.nodes.values()].find(room=>room.floorIndex===4&&room.kind==='boss'&&room.areaId==='f4');
     // Этап 1: автономные этажные блоки с заранее рассчитанными проёмами.
     mapRuntime.nodes.forEach(room=>{
-      addFloorSurface(room.x,room.z,ROOM_SIZE,ROOM_SIZE,room.y,room.color);
       const openings=mapRuntime.roomOpenings.get(room.id)||new Set();
       // Направление ворот босса 4-го этажа совпадает с подходом к финальной арене.
       if(room.kind==='boss')openings.add(room.floorIndex===4&&room.areaId==='f4'&&finalEntry?sideForVector(finalEntry.x-room.x,finalEntry.z-room.z):'east');
-      [['north',[]],['south',[]],['east',[]],['west',[]]].forEach(([side])=>addRoomWall(room.x,room.z,room.y,side,openings.has(side)?[0]:[],room.color));
+      if(!buildGridRoomGeometry(room,openings,room.color)){
+        addFloorSurface(room.x,room.z,roomSize(room),roomSize(room),room.y,room.color);
+        [['north',[]],['south',[]],['east',[]],['west',[]]].forEach(([side])=>addRoomWall(room.x,room.z,room.y,side,openings.has(side)?[0]:[],room.color));
+      }
     });
     // Этап 2: проложить соединения после сборки самостоятельных этажных блоков.
     corridorPairs.forEach(({a,b,connection})=>{
@@ -10130,9 +10184,10 @@ function checkDollProximity(){
     });
     if(finalEntry&&fourthBoss){
       const fromSide=sideForVector(fourthBoss.x-finalEntry.x,fourthBoss.z-finalEntry.z);
-      const gateX=finalEntry.x+(fromSide==='east'?ROOM_SIZE/2:fromSide==='west'?-ROOM_SIZE/2:0);
-      const gateZ=finalEntry.z+(fromSide==='south'?ROOM_SIZE/2:fromSide==='north'?-ROOM_SIZE/2:0);
-      const gate=makeDevBox(gateX,finalEntry.y+WALL_HEIGHT/2,gateZ,fromSide==='east'||fromSide==='west'?0.9:DOOR_WIDTH,WALL_HEIGHT,fromSide==='east'||fromSide==='west'?DOOR_WIDTH:0.9,0x4a2425,'gate',true);
+      const gateX=finalEntry.x+(fromSide==='east'?roomSize(finalEntry)/2:fromSide==='west'?-roomSize(finalEntry)/2:0);
+      const gateZ=finalEntry.z+(fromSide==='south'?roomSize(finalEntry)/2:fromSide==='north'?-roomSize(finalEntry)/2:0);
+      const finalDoorWidth=roomDoorWidth(finalEntry);
+      const gate=makeDevBox(gateX,finalEntry.y+WALL_HEIGHT/2,gateZ,fromSide==='east'||fromSide==='west'?0.9:finalDoorWidth,WALL_HEIGHT,fromSide==='east'||fromSide==='west'?finalDoorWidth:0.9,0x4a2425,'gate',true);
       mapRuntime.finalAccessGate={...gate,opened:false,roomId:fourthBoss.id};
     }
     // Расширенные ветви и проход к следующей зоне: solid door box and same AABB collider.
@@ -10140,17 +10195,18 @@ function checkDollProximity(){
       if(room.kind!=='boss')return;
       const exitSide=room.floorIndex===4&&room.areaId==='f4'&&finalEntry?sideForVector(finalEntry.x-room.x,finalEntry.z-room.z):'east';
       const alongX=exitSide==='east'||exitSide==='west',normalX=exitSide==='east'?1:exitSide==='west'?-1:0,normalZ=exitSide==='south'?1:exitSide==='north'?-1:0;
-      const gateX=room.x+normalX*ROOM_SIZE/2,gateY=room.y+WALL_HEIGHT/2,gateZ=room.z+normalZ*ROOM_SIZE/2;
-      const gate=makeDevBox(gateX,gateY,gateZ,alongX?0.9:DOOR_WIDTH,WALL_HEIGHT,alongX?DOOR_WIDTH:0.9,0x4a2425,'gate',true);
-      const exitX=room.x+normalX*(ROOM_SIZE/2+DOOR_WIDTH/2+1),exitZ=room.z+normalZ*(ROOM_SIZE/2+DOOR_WIDTH/2+1);
+      const size=roomSize(room),doorWidth=roomDoorWidth(room),gateX=room.x+normalX*size/2,gateY=room.y+WALL_HEIGHT/2,gateZ=room.z+normalZ*size/2;
+      const gate=makeDevBox(gateX,gateY,gateZ,alongX?0.9:doorWidth,WALL_HEIGHT,alongX?doorWidth:0.9,0x4a2425,'gate',true);
+      const exitX=room.x+normalX*(size/2+doorWidth/2+1),exitZ=room.z+normalZ*(size/2+doorWidth/2+1);
       room.gate={...gate,opened:false,doorX:gateX,doorZ:gateZ,exitX,exitZ,y:room.y,roomId:room.id};mapRuntime.gates.set(room.id,room.gate);
-      addFloorSurface(exitX,exitZ,DOOR_WIDTH+2,DOOR_WIDTH+2,room.y,room.color);
+      addFloorSurface(exitX,exitZ,doorWidth+2,doorWidth+2,room.y,room.color);
     });
     // Из каждой комнаты создаём записи для ленивого спавна по исходным enemies/items.
     mapRuntime.nodes.forEach(room=>{
       room.spawnMeta=parseEnemySpec(room);
       room.itemMeta=parseItemSpec(room);
       if(room.kind==='shortcut')mapRuntime.shortcuts.push(room);
+      spawnDevLevelObjects(room);
     });
     // Каждому этажу — работающий фонарь/чекпоинт и интерактивные лифт/верёвка.
     mapRuntime.roomsByFloor.forEach((rooms,floorIndex)=>{
@@ -10337,6 +10393,52 @@ function checkDollProximity(){
     worldInteractables.push({type:'devItem',x:mesh.position.x,z:mesh.position.z,y:room.y,mesh,item,roomId:room.id,label:item.label});
     mapRuntime.items.push(mesh);
   }
+
+  function addDevObjectMesh(room,object,mesh,collidable=false){
+    const scale=object.scale||{x:1,y:1,z:1};
+    mesh.position.set(room.x+(object.x||0),room.y+(object.y||0),room.z+(object.z||0));
+    mesh.rotation.y=(Number(object.rotation)||0)*Math.PI/180;mesh.scale.set(scale.x||1,scale.y||1,scale.z||1);
+    mesh.userData={...(mesh.userData||{}),devSandbox:true,devObjectId:object.id,devRoomId:room.id};scene.add(mesh);envObjects.push({mesh});
+    if(collidable){
+      const w=Math.max(0.2,2*(scale.x||1)),h=Math.max(0.2,2*(scale.y||1)),d=Math.max(0.2,2*(scale.z||1));
+      const box={minX:mesh.position.x-w/2,maxX:mesh.position.x+w/2,minY:mesh.position.y,maxY:mesh.position.y+h,minZ:mesh.position.z-d/2,maxZ:mesh.position.z+d/2,cx:mesh.position.x,cy:mesh.position.y+h/2,cz:mesh.position.z,w,h,d,floorY:mesh.position.y,devSandbox:true};
+      wallColliders.push(box);mesh.userData.devCollider=box;
+    }
+  }
+
+  function spawnDevLevelObjects(room){
+    (room.objects||[]).filter(object=>object&&object.enabled!==false).forEach(object=>{
+      const type=String(object.type||'decoration'),amount=Math.max(1,Math.min(24,Number(object.amount)||1));
+      if(type==='enemy'||type==='boss'){
+        const enemyType=object.enemyType||'goblin';
+        for(let i=0;i<amount;i++){
+          const angle=i*Math.PI*2/amount,ox=(object.x||0)+Math.cos(angle)*(amount>1?2:0),oz=(object.z||0)+Math.sin(angle)*(amount>1?2:0);
+          if(type==='boss')spawnBoss(object.name||'DEV БОСС',room.x+ox,room.z+oz,room.y,(object.rotation||0)*Math.PI/180);
+          else spawnEnemy(enemyType,room.x+ox,room.z+oz,room.y,(object.rotation||0)*Math.PI/180);
+          const created=enemies[enemies.length-1];if(created){created.devRoomId=room.id;created.devObjectId=object.id;created.devScale=object.scale||{x:1,y:1,z:1};created.mesh.scale.set(created.devScale.x||1,created.devScale.y||1,created.devScale.z||1);}
+        }return;
+      }
+      if(type==='lantern'){spawnLantern(room.x+(object.x||0),room.z+(object.z||0),false,room.y+(object.y||0));return;}
+      let mesh,material;
+      if(type==='blood-puddle'){
+        material=new THREE.MeshStandardMaterial({color:0x260b0d,roughness:0.3,metalness:0.1,transparent:true,opacity:0.78,depthWrite:false});mesh=new THREE.Mesh(new THREE.CircleGeometry(1.5,24),material);mesh.rotation.x=-Math.PI/2;
+      }else if(type==='bat'){
+        material=new THREE.MeshStandardMaterial({color:0x17131b,roughness:0.9});mesh=new THREE.Group();mesh.add(new THREE.Mesh(new THREE.SphereGeometry(0.35,8,6),material));for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.55),material);wing.position.x=side*0.45;wing.rotation.y=side*0.35;mesh.add(wing);}
+      }else if(type==='bench'){
+        material=new THREE.MeshStandardMaterial({color:0x4b3023,roughness:0.9});mesh=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.35,0.7),material);mesh.position.y=1.2;
+      }else if(type==='barrel'){
+        material=new THREE.MeshStandardMaterial({color:0x49352a,roughness:0.86});mesh=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.7,1.5,12),material);mesh.position.y=0.75;
+      }else if(type==='crate'){
+        material=new THREE.MeshStandardMaterial({color:0x5a3f28,roughness:0.9});mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),material);mesh.position.y=0.75;
+      }else if(type==='item'){
+        material=new THREE.MeshStandardMaterial({color:0xd4ad4f,emissive:0x6a3c08,emissiveIntensity:0.35,metalness:0.4,roughness:0.35});mesh=new THREE.Mesh(new THREE.OctahedronGeometry(0.6,0),material);mesh.position.y=0.8;
+      }else{
+        material=new THREE.MeshStandardMaterial({color:0x6c7170,roughness:0.85});mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
+      }
+      addDevObjectMesh(room,object,mesh,!!object.collidable);
+    });
+  }
+
   function openDevBossGate(room){
     const gate=mapRuntime?.gates.get(room.id);if(!gate||gate.opened)return;
     gate.opened=true;scene.remove(gate.mesh);wallColliders=wallColliders.filter(box=>box!==gate.box);rebuildWallCollisionGrid();

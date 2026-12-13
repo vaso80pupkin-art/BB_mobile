@@ -39,6 +39,19 @@ function buildLevelFromJSON(levelData) {
   };
 
   levelData.rooms.forEach(room => {
+    // Для карт с grid показываем настоящую клеточную геометрию.
+    if(Array.isArray(room.grid)&&room.grid.length===9){
+      const cell=room.size.w/9,wallMat=new THREE.MeshStandardMaterial({color:roomColors[room.type]||0x888888});
+      for(let z=0;z<9;z++)for(let x=0;x<9;x++)if(room.grid[z][x]===0){
+        const cx=room.position.x-room.size.w/2+(x+.5)*cell,cz=room.position.z-room.size.d/2+(z+.5)*cell;
+        const floorCell=new THREE.Mesh(new THREE.PlaneGeometry(cell,cell),new THREE.MeshStandardMaterial({color:0x1a1a1a,side:THREE.DoubleSide}));floorCell.rotation.x=-Math.PI/2;floorCell.position.set(cx,room.position.y,cz);levelGroup.add(floorCell);
+        [[-1,0,'west'],[1,0,'east'],[0,-1,'north'],[0,1,'south']].forEach(([dx,dz,side])=>{
+          const nx=x+dx,nz=z+dz;if(nx>=0&&nx<9&&nz>=0&&nz<9&&room.grid[nz][nx]===0)return;
+          if((side==='north'||side==='south')&&x===4&&room.doors?.[side])return;if((side==='east'||side==='west')&&z===4&&room.doors?.[side])return;
+          const wall=new THREE.Mesh(new THREE.BoxGeometry(dx?0.16:cell,room.size.h/2,dz?0.16:cell),wallMat);wall.position.set(cx+dx*cell/2,room.position.y+room.size.h/4,cz+dz*cell/2);levelGroup.add(wall);
+        });
+      }
+    }else{
     // Стены комнаты (полупрозрачные)
     const geometry = new THREE.BoxGeometry(room.size.w, room.size.h, room.size.d);
     const material = new THREE.MeshStandardMaterial({
@@ -56,6 +69,7 @@ function buildLevelFromJSON(levelData) {
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(room.position.x, room.position.y, room.position.z);
     levelGroup.add(floor);
+    }
 
     // Фонарь
     if (room.hasLantern) {

@@ -18,6 +18,9 @@ function generateThreeJSData() {
         position: { x: x, y: y, z: z },
         size: { w: 12, h: 8, d: 12 },
         hasLantern: r.kind === 'lantern',
+        grid: r.grid,
+        doors: r.doors,
+        objects: (r.objects || []).map(normalizeLevelObject),
         floorName: f.title,
         connections: []
       });
@@ -42,6 +45,9 @@ function generateThreeJSData() {
         position: { x: x, y: y, z: z },
         size: { w: 10, h: 8, d: 10 },
         hasLantern: r.kind === 'lantern',
+        grid: r.grid,
+        doors: r.doors,
+        objects: (r.objects || []).map(normalizeLevelObject),
         floorName: w.title,
         connections: []
       });

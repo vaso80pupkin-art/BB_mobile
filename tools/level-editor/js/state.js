@@ -11,6 +11,33 @@ let STORAGE_KEY=embeddedMode?EDITOR_SLOT_PREFIX+'1':'bb-map-editor-v1';
 let lastSavedStateJSON='';
 
 function cloneEditorState(value){return JSON.parse(JSON.stringify(value));}
+function canonicalRoomHasOpening(a,b,side){
+  if(side==='east')return a.some((row,z)=>row[8]===0&&b[z][0]===0);
+  if(side==='south')return a[8].some((cell,x)=>cell===0&&b[0][x]===0);
+  return false;
+}
+function importCanonicalLayout(layout){
+  if(!layout||layout.schema!=='bb-dungeon-layout/1'||!Array.isArray(layout.rooms)||layout.rooms.length<2)throw new Error('Неверный формат штатного layout.');
+  const floors=layout.rooms.slice(0,2).map((layer,layerIndex)=>{
+    const rooms=layer.map((source,index)=>ensureRoomGeometry({id:'canonical-p'+(layerIndex+1)+'-'+index,name:'Канон P'+(layerIndex+1)+' · комната '+(index+1),c:Number(source.col)||0,r:Number(source.row)||0,kind:index===0&&layerIndex===0?'start':'room',enemies:'—',items:'—',grid:source.grid,doors:{north:false,east:false,south:false,west:false},objects:[]}));
+    const byPosition=new Map(rooms.map(room=>[room.c+','+room.r,room])),edges=[];
+    rooms.forEach(room=>{
+      const east=byPosition.get((room.c+1)+','+room.r),south=byPosition.get(room.c+','+(room.r+1));
+      if(east&&canonicalRoomHasOpening(room.grid,east.grid,'east')){room.doors.east=true;east.doors.west=true;edges.push([room.id,east.id]);}
+      if(south&&canonicalRoomHasOpening(room.grid,south.grid,'south')){room.doors.south=true;south.doors.north=true;edges.push([room.id,south.id]);}
+    });
+    return {id:layerIndex?'f1':'base',title:'ШТАТНЫЙ КАНОН · ЭТАЖ '+(layerIndex+1),stage:layerIndex+1,stageName:'ИГРОВОЙ LAYOUT · РЕДАКТИРУЕМАЯ КОПИЯ',cx:800,cy:1280-layerIndex*240,color:layerIndex?'#4b754f':'#376376',edge:layerIndex?'#acd492':'#8ec3d5',description:'Импортированная копия реальной клеточной геометрии Паучьего замка. Штатные P1/P2 не изменяются.',rooms,edges};
+  });
+  return {version:1,sourceLayout:'spider-castle-canonical',stageButtons:cloneEditorState(defaultState().stageButtons),kindButtons:cloneEditorState(defaultState().kindButtons),floors,wings:[]};
+}
+async function importCanonicalLayoutFromGame(){
+  if(!confirm('Загрузить копию штатной карты Паучьего замка? Текущая карта редактора будет заменена, штатный runtime не изменится.'))return;
+  try{
+    const response=await fetch('../../assets/levels/spider-castle/generated/dungeon-layout.json',{cache:'no-cache'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    state=importCanonicalLayout(await response.json());renderEditorState();saveState();toast('Штатный layout импортирован в редакторскую копию.');
+  }catch(error){console.error(error);toast('Не удалось импортировать штатный layout: '+error.message);}
+}
 function postToGame(type,extra={}){
   if(!embeddedMode)return;
   window.parent.postMessage(Object.assign({channel:'bb-map-editor',type,slot:embeddedSlot},extra),window.location.origin);
@@ -21,6 +48,8 @@ function updateEmbeddedSlotButtons(){
 }
 function renderEditorState(){
   selection=null;activeStage='all';activeKind='all';
+  state.floors.forEach(f=>f.rooms.forEach(room=>{ensureRoomGeometry(room);roomObjects(room);}));
+  state.wings.forEach(w=>w.rooms.forEach(room=>{ensureRoomGeometry(room);roomObjects(room);}));
   if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
   if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
   renderStageButtons();renderKindButtons();renderEditorLists();render();selectFloor(state.floors[0].id);renderObjectEditor();

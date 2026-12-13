@@ -10,6 +10,42 @@ const H='class="editor-highlight"';
 /* ================= ДАННЫЕ ПО УМОЛЧАНИЮ ================= */
 const SAFE=['Нет — безопасная зона','—'];
 
+/* Объекты level design. Координаты x/z задаются относительно центра комнаты,
+   y — относительно пола. Масштаб общий, но может быть разным по осям. */
+const LEVEL_OBJECT_TYPES=[
+  ['enemy','Враг'],['boss','Босс'],['bat','Летучие мыши'],['lantern','Фонарь'],
+  ['chest','Сундук'],['item','Предмет'],['blood-puddle','Лужа крови'],
+  ['bench','Скамейка'],['barrel','Бочка'],['crate','Ящик'],['door','Дверь/ворота'],
+  ['lever','Рычаг'],['lift','Лифт'],['rope','Верёвочная лестница'],
+  ['stair','Лестница'],['decoration','Декорация']
+];
+const DEFAULT_LEVEL_OBJECT={type:'decoration',name:'Новый объект',x:0,y:0,z:0,rotation:0,scale:{x:1,y:1,z:1},variant:'default',enemyType:'',amount:1,collidable:false,enabled:true};
+function normalizeLevelObject(object,index=0){
+  const source=object&&typeof object==='object'?object:{};
+  const scale=source.scale&&typeof source.scale==='object'?source.scale:{};
+  return {
+    ...DEFAULT_LEVEL_OBJECT,...source,id:source.id||'object-'+index,
+    x:Number.isFinite(source.x)?source.x:0,y:Number.isFinite(source.y)?source.y:0,z:Number.isFinite(source.z)?source.z:0,
+    rotation:Number.isFinite(source.rotation)?source.rotation:0,
+    scale:{x:Number.isFinite(scale.x)?scale.x:1,y:Number.isFinite(scale.y)?scale.y:1,z:Number.isFinite(scale.z)?scale.z:1}
+  };
+}
+function roomObjects(room){
+  if(!Array.isArray(room.objects))room.objects=[];
+  room.objects=room.objects.map(normalizeLevelObject);
+  return room.objects;
+}
+function defaultRoomGrid(){
+  return Array.from({length:9},(_,z)=>Array.from({length:9},(_,x)=>(x===0||z===0||x===8||z===8)?1:0));
+}
+function ensureRoomGeometry(room){
+  if(!Array.isArray(room.grid)||room.grid.length!==9||room.grid.some(row=>!Array.isArray(row)||row.length!==9))room.grid=defaultRoomGrid();
+  room.grid=room.grid.map(row=>row.map(cell=>cell?1:0));
+  if(!room.doors||typeof room.doors!=='object')room.doors={north:false,east:false,south:false,west:false};
+  ['north','east','south','west'].forEach(side=>{room.doors[side]=!!room.doors[side];});
+  return room;
+}
+
 const RAW={
  floors:[
   {id:'base',title:'ЦОКОЛЬ',stage:1,stageName:'СТАРТ · ЭТАП 1',cx:800,cy:1280,color:'#376376',edge:'#8ec3d5',
@@ -139,12 +175,12 @@ function expand(raw){
     floors:[],wings:[]
   };
   raw.floors.forEach(f=>{
-    const rooms=f.rooms.map((a,i)=>({id:f.id+'-'+i,name:a[0],c:a[1],r:a[2],kind:a[3]||'room',enemies:a[4]||'—',items:a[5]||'—'}));
+    const rooms=f.rooms.map((a,i)=>ensureRoomGeometry({id:f.id+'-'+i,name:a[0],c:a[1],r:a[2],kind:a[3]||'room',enemies:a[4]||'—',items:a[5]||'—',objects:[]}));
     st.floors.push({id:f.id,title:f.title,stage:f.stage,stageName:f.stageName,cx:f.cx,cy:f.cy,color:f.color,edge:f.edge,
       description:f.description,rooms:rooms,edges:f.edges.map(p=>[rooms[p[0]].id,rooms[p[1]].id])});
   });
   raw.wings.forEach(w=>{
-    const rooms=w.rooms.map((a,i)=>({id:w.id+'-'+i,name:a[0],c:a[1],r:a[2],kind:a[3]||'room',enemies:a[4]||'—',items:a[5]||'—'}));
+    const rooms=w.rooms.map((a,i)=>ensureRoomGeometry({id:w.id+'-'+i,name:a[0],c:a[1],r:a[2],kind:a[3]||'room',enemies:a[4]||'—',items:a[5]||'—',objects:[]}));
     st.wings.push({id:w.id,stage:w.stage,title:w.title,cx:w.cx,cy:w.cy,color:w.color,edge:w.edge,shape:w.shape,rooms:rooms,
       edges:w.edges.map(p=>[rooms[p[0]].id,rooms[p[1]].id]),
       shortcuts:(w.shortcuts||[]).map(p=>[rooms[p[0]].id,rooms[p[1]].id])});
@@ -171,7 +207,6 @@ const KINDS=[['room','Обычная комната'],['start','Старт'],['l
 const kindNames={room:'обычная комната',lantern:'фонарь возрождения',lift:'лифт',rope:'верёвочная лестница',boss:'босс',
   start:'старт',secret:'секрет','secret-dead':'секрет · тупик',dead:'тупик',shortcut:'шорткат'};
 
-
 ;
 
 /* --- tools/level-editor/js/state.js --- */
@@ -188,6 +223,33 @@ let STORAGE_KEY=embeddedMode?EDITOR_SLOT_PREFIX+'1':'bb-map-editor-v1';
 let lastSavedStateJSON='';
 
 function cloneEditorState(value){return JSON.parse(JSON.stringify(value));}
+function canonicalRoomHasOpening(a,b,side){
+  if(side==='east')return a.some((row,z)=>row[8]===0&&b[z][0]===0);
+  if(side==='south')return a[8].some((cell,x)=>cell===0&&b[0][x]===0);
+  return false;
+}
+function importCanonicalLayout(layout){
+  if(!layout||layout.schema!=='bb-dungeon-layout/1'||!Array.isArray(layout.rooms)||layout.rooms.length<2)throw new Error('Неверный формат штатного layout.');
+  const floors=layout.rooms.slice(0,2).map((layer,layerIndex)=>{
+    const rooms=layer.map((source,index)=>ensureRoomGeometry({id:'canonical-p'+(layerIndex+1)+'-'+index,name:'Канон P'+(layerIndex+1)+' · комната '+(index+1),c:Number(source.col)||0,r:Number(source.row)||0,kind:index===0&&layerIndex===0?'start':'room',enemies:'—',items:'—',grid:source.grid,doors:{north:false,east:false,south:false,west:false},objects:[]}));
+    const byPosition=new Map(rooms.map(room=>[room.c+','+room.r,room])),edges=[];
+    rooms.forEach(room=>{
+      const east=byPosition.get((room.c+1)+','+room.r),south=byPosition.get(room.c+','+(room.r+1));
+      if(east&&canonicalRoomHasOpening(room.grid,east.grid,'east')){room.doors.east=true;east.doors.west=true;edges.push([room.id,east.id]);}
+      if(south&&canonicalRoomHasOpening(room.grid,south.grid,'south')){room.doors.south=true;south.doors.north=true;edges.push([room.id,south.id]);}
+    });
+    return {id:layerIndex?'f1':'base',title:'ШТАТНЫЙ КАНОН · ЭТАЖ '+(layerIndex+1),stage:layerIndex+1,stageName:'ИГРОВОЙ LAYOUT · РЕДАКТИРУЕМАЯ КОПИЯ',cx:800,cy:1280-layerIndex*240,color:layerIndex?'#4b754f':'#376376',edge:layerIndex?'#acd492':'#8ec3d5',description:'Импортированная копия реальной клеточной геометрии Паучьего замка. Штатные P1/P2 не изменяются.',rooms,edges};
+  });
+  return {version:1,sourceLayout:'spider-castle-canonical',stageButtons:cloneEditorState(defaultState().stageButtons),kindButtons:cloneEditorState(defaultState().kindButtons),floors,wings:[]};
+}
+async function importCanonicalLayoutFromGame(){
+  if(!confirm('Загрузить копию штатной карты Паучьего замка? Текущая карта редактора будет заменена, штатный runtime не изменится.'))return;
+  try{
+    const response=await fetch('../../assets/levels/spider-castle/generated/dungeon-layout.json',{cache:'no-cache'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    state=importCanonicalLayout(await response.json());renderEditorState();saveState();toast('Штатный layout импортирован в редакторскую копию.');
+  }catch(error){console.error(error);toast('Не удалось импортировать штатный layout: '+error.message);}
+}
 function postToGame(type,extra={}){
   if(!embeddedMode)return;
   window.parent.postMessage(Object.assign({channel:'bb-map-editor',type,slot:embeddedSlot},extra),window.location.origin);
@@ -198,6 +260,8 @@ function updateEmbeddedSlotButtons(){
 }
 function renderEditorState(){
   selection=null;activeStage='all';activeKind='all';
+  state.floors.forEach(f=>f.rooms.forEach(room=>{ensureRoomGeometry(room);roomObjects(room);}));
+  state.wings.forEach(w=>w.rooms.forEach(room=>{ensureRoomGeometry(room);roomObjects(room);}));
   if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
   if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
   renderStageButtons();renderKindButtons();renderEditorLists();render();selectFloor(state.floors[0].id);renderObjectEditor();
@@ -599,6 +663,57 @@ function btn(label,cls,onClick){
   b.addEventListener('click',onClick);return b;
 }
 
+function objectId(room){
+  const used=new Set(roomObjects(room).map(o=>o.id));let i=1,id;
+  do{id='obj-'+i++;}while(used.has(id));return id;
+}
+
+function buildLevelObjectEditor(room,object){
+  const host=document.createElement('div');host.className='ed-object-card';
+  const title=document.createElement('strong');title.textContent=object.name||'Объект';host.appendChild(title);
+  const type=document.createElement('select');
+  LEVEL_OBJECT_TYPES.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;type.appendChild(option);});
+  type.value=object.type;type.addEventListener('change',()=>{object.type=type.value;});host.appendChild(field('Тип',type));
+  host.appendChild(field('Название',inputText(object.name,v=>{object.name=v;title.textContent=v||'Объект';})));
+  const pos=document.createElement('div');pos.className='ed-three';
+  [['X', 'x'],['Y','y'],['Z','z']].forEach(([label,key])=>pos.appendChild(field(label,inputNumber(object[key],v=>object[key]=v))));
+  host.appendChild(field('Положение относительно комнаты',pos));
+  host.appendChild(field('Поворот (градусы)',inputNumber(object.rotation,v=>object.rotation=v)));
+  const scale=document.createElement('div');scale.className='ed-three';
+  [['X','x'],['Y','y'],['Z','z']].forEach(([label,key])=>scale.appendChild(field(label,inputNumber(object.scale[key],v=>object.scale[key]=Math.max(0.05,v)))));
+  host.appendChild(field('Масштаб по осям',scale));
+  host.appendChild(field('Вариант/модель',inputText(object.variant,v=>object.variant=v)));
+  host.appendChild(field('Тип врага (для enemy/boss)',inputText(object.enemyType,v=>object.enemyType=v)));
+  host.appendChild(field('Количество',inputNumber(object.amount,v=>object.amount=Math.max(1,Math.floor(v)))));
+  const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
+  const remove=btn('Удалить объект','danger',()=>{const list=roomObjects(room),index=list.indexOf(object);if(index>=0)list.splice(index,1);renderObjectEditor();});
+  host.appendChild(remove);return host;
+}
+
+function buildLevelObjectsEditor(room){
+  const section=document.createElement('section');section.className='ed-objects';
+  const heading=document.createElement('div');heading.className='ed-subtitle';heading.textContent='ОБЪЕКТЫ LEVEL DESIGN';section.appendChild(heading);
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Координаты X/Z — от центра комнаты, Y — от пола. Масштаб можно менять отдельно по трём осям.';section.appendChild(hint);
+  const list=document.createElement('div');roomObjects(room).forEach(object=>list.appendChild(buildLevelObjectEditor(room,object)));section.appendChild(list);
+  section.appendChild(btn('＋ Добавить объект','good',()=>{const object=normalizeLevelObject({id:objectId(room)});roomObjects(room).push(object);renderObjectEditor();}));
+  return section;
+}
+
+function buildRoomGeometryEditor(room){
+  ensureRoomGeometry(room);
+  const section=document.createElement('section');section.className='ed-geometry';
+  const heading=document.createElement('div');heading.className='ed-subtitle';heading.textContent='ВНУТРЕННЯЯ ГЕОМЕТРИЯ 9×9';section.appendChild(heading);
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Клик по клетке переключает пол/стену. Тёмные клетки — стены, светлые — пол. Положение комнаты в игре: 1 клетка = 2 мировые единицы.';section.appendChild(hint);
+  const grid=document.createElement('div');grid.className='room-grid';
+  room.grid.forEach((row,z)=>row.forEach((cell,x)=>{const button=document.createElement('button');button.type='button';button.className=cell?'wall':'floor';button.title=`Клетка ${x},${z}`;button.addEventListener('click',()=>{room.grid[z][x]=room.grid[z][x]?0:1;renderObjectEditor();});grid.appendChild(button);}));
+  section.appendChild(grid);
+  const doors=document.createElement('div');doors.className='door-tools';
+  [['north','Север'],['east','Восток'],['south','Юг'],['west','Запад']].forEach(([side,label])=>{const button=document.createElement('button');button.type='button';button.className=room.doors[side]?'door-open':'';button.textContent=(room.doors[side]?'Проём ':'Стена ')+label;button.addEventListener('click',()=>{room.doors[side]=!room.doors[side];renderObjectEditor();});doors.appendChild(button);});
+  section.appendChild(doors);
+  section.appendChild(btn('⟲ Сбросить сетку','',()=>{room.grid=defaultRoomGrid();room.doors={north:false,east:false,south:false,west:false};renderObjectEditor();}));
+  return section;
+}
+
 function renderEditorLists(){
   [['ed-stage-list',state.stageButtons],['ed-kind-list',state.kindButtons]].forEach(pair=>{
     const host=$(pair[0]);host.innerHTML='';
@@ -657,6 +772,9 @@ function buildRoomEditor(room,ctx){
   kindSel.value=room.kind||'room';
   kindSel.addEventListener('change',()=>{room.kind=kindSel.value;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);});
   host.appendChild(field('Тип комнаты',kindSel));
+
+  host.appendChild(buildRoomGeometryEditor(room));
+  host.appendChild(buildLevelObjectsEditor(room));
 
   const posWrap=document.createElement('div');posWrap.className='ed-two';
   posWrap.appendChild(field('Колонка (c)',inputNumber(room.c,v=>{room.c=v;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);})));
@@ -720,7 +838,7 @@ function buildRoomEditor(room,ctx){
 
   const bts=document.createElement('div');bts.className='ed-btns';
   bts.appendChild(btn('＋ Дублировать','',()=>{
-    const copy={id:newRoomId(),name:room.name+' (копия)',c:room.c+1,r:room.r,kind:room.kind,enemies:room.enemies,items:room.items};
+    const copy={id:newRoomId(),name:room.name+' (копия)',c:room.c+1,r:room.r,kind:room.kind,enemies:room.enemies,items:room.items,objects:roomObjects(room).map((object,index)=>normalizeLevelObject({...object,id:'copy-object-'+index}))};
     roomSet.push(copy);
     list.push([room.id,copy.id]);
     if(ctx.type==='floor')selectRoom(ctx.floor.id,copy.id);else selectWingRoom(ctx.wing.id,copy.id);
@@ -832,6 +950,9 @@ function generateThreeJSData() {
         position: { x: x, y: y, z: z },
         size: { w: 12, h: 8, d: 12 },
         hasLantern: r.kind === 'lantern',
+        grid: r.grid,
+        doors: r.doors,
+        objects: (r.objects || []).map(normalizeLevelObject),
         floorName: f.title,
         connections: []
       });
@@ -856,6 +977,9 @@ function generateThreeJSData() {
         position: { x: x, y: y, z: z },
         size: { w: 10, h: 8, d: 10 },
         hasLantern: r.kind === 'lantern',
+        grid: r.grid,
+        doors: r.doors,
+        objects: (r.objects || []).map(normalizeLevelObject),
         floorName: w.title,
         connections: []
       });
@@ -958,6 +1082,17 @@ function validateMap() {
     }
   });
 
+  // Проверка 4: объекты level design не должны иметь нечисловые трансформации.
+  allRooms.forEach(room=>{
+    if(room.grid!==undefined&&(!Array.isArray(room.grid)||room.grid.length!==9||room.grid.some(row=>!Array.isArray(row)||row.length!==9||row.some(cell=>cell!==0&&cell!==1))))errors.push(`❌ Геометрия комнаты "${room.name}" должна быть сеткой 9×9 из пола и стен.`);
+    if(room.doors!==undefined&&(!room.doors||['north','east','south','west'].some(side=>room.doors[side]!==undefined&&typeof room.doors[side]!=='boolean')))errors.push(`❌ У комнаты "${room.name}" неверно описаны дверные проёмы.`);
+    (room.objects||[]).forEach((object,index)=>{
+      if(!object||typeof object.type!=='string'||!object.type)errors.push(`❌ Объект №${index+1} в комнате "${room.name}" не имеет типа.`);
+      ['x','y','z','rotation'].forEach(key=>{if(object&&object[key]!==undefined&&!Number.isFinite(Number(object[key])))errors.push(`❌ Объект "${object?.name||object?.type||index}" в комнате "${room.name}" имеет неверную координату ${key}.`);});
+      ['x','y','z'].forEach(key=>{if(object?.scale?.[key]!==undefined&&(!Number.isFinite(Number(object.scale[key]))||Number(object.scale[key])<=0))errors.push(`❌ Масштаб объекта "${object?.name||object?.type||index}" по оси ${key} должен быть больше нуля.`);});
+    });
+  });
+
   // Вывод результата
   const outputDiv = document.createElement('div');
   outputDiv.className = 'editor-validation-dialog';
@@ -980,7 +1115,6 @@ function validateMap() {
 
 // 3. THREE.JS 3D ПРЕВЬЮ
 let scene, camera, renderer, levelGroup, is3DAnimating = false;
-
 
 ;
 
@@ -1026,6 +1160,19 @@ function buildLevelFromJSON(levelData) {
   };
 
   levelData.rooms.forEach(room => {
+    // Для карт с grid показываем настоящую клеточную геометрию.
+    if(Array.isArray(room.grid)&&room.grid.length===9){
+      const cell=room.size.w/9,wallMat=new THREE.MeshStandardMaterial({color:roomColors[room.type]||0x888888});
+      for(let z=0;z<9;z++)for(let x=0;x<9;x++)if(room.grid[z][x]===0){
+        const cx=room.position.x-room.size.w/2+(x+.5)*cell,cz=room.position.z-room.size.d/2+(z+.5)*cell;
+        const floorCell=new THREE.Mesh(new THREE.PlaneGeometry(cell,cell),new THREE.MeshStandardMaterial({color:0x1a1a1a,side:THREE.DoubleSide}));floorCell.rotation.x=-Math.PI/2;floorCell.position.set(cx,room.position.y,cz);levelGroup.add(floorCell);
+        [[-1,0,'west'],[1,0,'east'],[0,-1,'north'],[0,1,'south']].forEach(([dx,dz,side])=>{
+          const nx=x+dx,nz=z+dz;if(nx>=0&&nx<9&&nz>=0&&nz<9&&room.grid[nz][nx]===0)return;
+          if((side==='north'||side==='south')&&x===4&&room.doors?.[side])return;if((side==='east'||side==='west')&&z===4&&room.doors?.[side])return;
+          const wall=new THREE.Mesh(new THREE.BoxGeometry(dx?0.16:cell,room.size.h/2,dz?0.16:cell),wallMat);wall.position.set(cx+dx*cell/2,room.position.y+room.size.h/4,cz+dz*cell/2);levelGroup.add(wall);
+        });
+      }
+    }else{
     // Стены комнаты (полупрозрачные)
     const geometry = new THREE.BoxGeometry(room.size.w, room.size.h, room.size.d);
     const material = new THREE.MeshStandardMaterial({
@@ -1043,6 +1190,7 @@ function buildLevelFromJSON(levelData) {
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(room.position.x, room.position.y, room.position.z);
     levelGroup.add(floor);
+    }
 
     // Фонарь
     if (room.hasLantern) {
@@ -1238,6 +1386,7 @@ $('ed-close').addEventListener('click',()=>{closeDrawer();});
 $('save-btn').addEventListener('click',saveState);
 $('export-btn').addEventListener('click',exportJSON);
 $('import-btn').addEventListener('click',()=>$('import-file').click());
+$('import-canonical-btn')?.addEventListener('click',importCanonicalLayoutFromGame);
 $('import-file').addEventListener('change',e=>{
   const file=e.target.files&&e.target.files[0];if(!file)return;
   const rd=new FileReader();

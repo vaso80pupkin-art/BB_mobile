@@ -24,6 +24,57 @@ function btn(label,cls,onClick){
   b.addEventListener('click',onClick);return b;
 }
 
+function objectId(room){
+  const used=new Set(roomObjects(room).map(o=>o.id));let i=1,id;
+  do{id='obj-'+i++;}while(used.has(id));return id;
+}
+
+function buildLevelObjectEditor(room,object){
+  const host=document.createElement('div');host.className='ed-object-card';
+  const title=document.createElement('strong');title.textContent=object.name||'Объект';host.appendChild(title);
+  const type=document.createElement('select');
+  LEVEL_OBJECT_TYPES.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;type.appendChild(option);});
+  type.value=object.type;type.addEventListener('change',()=>{object.type=type.value;});host.appendChild(field('Тип',type));
+  host.appendChild(field('Название',inputText(object.name,v=>{object.name=v;title.textContent=v||'Объект';})));
+  const pos=document.createElement('div');pos.className='ed-three';
+  [['X', 'x'],['Y','y'],['Z','z']].forEach(([label,key])=>pos.appendChild(field(label,inputNumber(object[key],v=>object[key]=v))));
+  host.appendChild(field('Положение относительно комнаты',pos));
+  host.appendChild(field('Поворот (градусы)',inputNumber(object.rotation,v=>object.rotation=v)));
+  const scale=document.createElement('div');scale.className='ed-three';
+  [['X','x'],['Y','y'],['Z','z']].forEach(([label,key])=>scale.appendChild(field(label,inputNumber(object.scale[key],v=>object.scale[key]=Math.max(0.05,v)))));
+  host.appendChild(field('Масштаб по осям',scale));
+  host.appendChild(field('Вариант/модель',inputText(object.variant,v=>object.variant=v)));
+  host.appendChild(field('Тип врага (для enemy/boss)',inputText(object.enemyType,v=>object.enemyType=v)));
+  host.appendChild(field('Количество',inputNumber(object.amount,v=>object.amount=Math.max(1,Math.floor(v)))));
+  const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
+  const remove=btn('Удалить объект','danger',()=>{const list=roomObjects(room),index=list.indexOf(object);if(index>=0)list.splice(index,1);renderObjectEditor();});
+  host.appendChild(remove);return host;
+}
+
+function buildLevelObjectsEditor(room){
+  const section=document.createElement('section');section.className='ed-objects';
+  const heading=document.createElement('div');heading.className='ed-subtitle';heading.textContent='ОБЪЕКТЫ LEVEL DESIGN';section.appendChild(heading);
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Координаты X/Z — от центра комнаты, Y — от пола. Масштаб можно менять отдельно по трём осям.';section.appendChild(hint);
+  const list=document.createElement('div');roomObjects(room).forEach(object=>list.appendChild(buildLevelObjectEditor(room,object)));section.appendChild(list);
+  section.appendChild(btn('＋ Добавить объект','good',()=>{const object=normalizeLevelObject({id:objectId(room)});roomObjects(room).push(object);renderObjectEditor();}));
+  return section;
+}
+
+function buildRoomGeometryEditor(room){
+  ensureRoomGeometry(room);
+  const section=document.createElement('section');section.className='ed-geometry';
+  const heading=document.createElement('div');heading.className='ed-subtitle';heading.textContent='ВНУТРЕННЯЯ ГЕОМЕТРИЯ 9×9';section.appendChild(heading);
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Клик по клетке переключает пол/стену. Тёмные клетки — стены, светлые — пол. Положение комнаты в игре: 1 клетка = 2 мировые единицы.';section.appendChild(hint);
+  const grid=document.createElement('div');grid.className='room-grid';
+  room.grid.forEach((row,z)=>row.forEach((cell,x)=>{const button=document.createElement('button');button.type='button';button.className=cell?'wall':'floor';button.title=`Клетка ${x},${z}`;button.addEventListener('click',()=>{room.grid[z][x]=room.grid[z][x]?0:1;renderObjectEditor();});grid.appendChild(button);}));
+  section.appendChild(grid);
+  const doors=document.createElement('div');doors.className='door-tools';
+  [['north','Север'],['east','Восток'],['south','Юг'],['west','Запад']].forEach(([side,label])=>{const button=document.createElement('button');button.type='button';button.className=room.doors[side]?'door-open':'';button.textContent=(room.doors[side]?'Проём ':'Стена ')+label;button.addEventListener('click',()=>{room.doors[side]=!room.doors[side];renderObjectEditor();});doors.appendChild(button);});
+  section.appendChild(doors);
+  section.appendChild(btn('⟲ Сбросить сетку','',()=>{room.grid=defaultRoomGrid();room.doors={north:false,east:false,south:false,west:false};renderObjectEditor();}));
+  return section;
+}
+
 function renderEditorLists(){
   [['ed-stage-list',state.stageButtons],['ed-kind-list',state.kindButtons]].forEach(pair=>{
     const host=$(pair[0]);host.innerHTML='';
@@ -82,6 +133,9 @@ function buildRoomEditor(room,ctx){
   kindSel.value=room.kind||'room';
   kindSel.addEventListener('change',()=>{room.kind=kindSel.value;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);});
   host.appendChild(field('Тип комнаты',kindSel));
+
+  host.appendChild(buildRoomGeometryEditor(room));
+  host.appendChild(buildLevelObjectsEditor(room));
 
   const posWrap=document.createElement('div');posWrap.className='ed-two';
   posWrap.appendChild(field('Колонка (c)',inputNumber(room.c,v=>{room.c=v;if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);else selectWingRoom(ctx.wing.id,room.id);})));
@@ -145,7 +199,7 @@ function buildRoomEditor(room,ctx){
 
   const bts=document.createElement('div');bts.className='ed-btns';
   bts.appendChild(btn('＋ Дублировать','',()=>{
-    const copy={id:newRoomId(),name:room.name+' (копия)',c:room.c+1,r:room.r,kind:room.kind,enemies:room.enemies,items:room.items};
+    const copy={id:newRoomId(),name:room.name+' (копия)',c:room.c+1,r:room.r,kind:room.kind,enemies:room.enemies,items:room.items,objects:roomObjects(room).map((object,index)=>normalizeLevelObject({...object,id:'copy-object-'+index}))};
     roomSet.push(copy);
     list.push([room.id,copy.id]);
     if(ctx.type==='floor')selectRoom(ctx.floor.id,copy.id);else selectWingRoom(ctx.wing.id,copy.id);
