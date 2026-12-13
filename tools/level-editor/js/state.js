@@ -19,12 +19,20 @@ function canonicalRoomHasOpening(a,b,side){
 function importCanonicalLayout(layout){
   if(!layout||layout.schema!=='bb-dungeon-layout/1'||!Array.isArray(layout.rooms)||layout.rooms.length<2)throw new Error('Неверный формат штатного layout.');
   const floors=layout.rooms.slice(0,2).map((layer,layerIndex)=>{
-    const rooms=layer.map((source,index)=>ensureRoomGeometry({id:'canonical-p'+(layerIndex+1)+'-'+index,name:'Канон P'+(layerIndex+1)+' · комната '+(index+1),c:Number(source.col)||0,r:Number(source.row)||0,kind:index===0&&layerIndex===0?'start':'room',enemies:'—',items:'—',grid:source.grid,doors:{north:false,east:false,south:false,west:false},objects:[]}));
+    const rooms=layer.map((source,index)=>ensureRoomGeometry({id:'canonical-p'+(layerIndex+1)+'-'+index,name:'Канон P'+(layerIndex+1)+' · комната '+(index+1),c:Number(source.col)||0,r:Number(source.row)||0,kind:index===0&&layerIndex===0?'start':'room',enemies:'—',items:'—',grid:source.grid,doors:{north:false,east:false,south:false,west:false},doorCells:{north:[],east:[],south:[],west:[]},objects:[]}));
     const byPosition=new Map(rooms.map(room=>[room.c+','+room.r,room])),edges=[];
     rooms.forEach(room=>{
       const east=byPosition.get((room.c+1)+','+room.r),south=byPosition.get(room.c+','+(room.r+1));
-      if(east&&canonicalRoomHasOpening(room.grid,east.grid,'east')){room.doors.east=true;east.doors.west=true;edges.push([room.id,east.id]);}
-      if(south&&canonicalRoomHasOpening(room.grid,south.grid,'south')){room.doors.south=true;south.doors.north=true;edges.push([room.id,south.id]);}
+      if(east&&canonicalRoomHasOpening(room.grid,east.grid,'east')){
+        room.doors.east=true;east.doors.west=true;
+        for(let z=0;z<9;z++)if(room.grid[z][8]===0&&east.grid[z][0]===0){room.doorCells.east.push(z);east.doorCells.west.push(z);}
+        edges.push([room.id,east.id]);
+      }
+      if(south&&canonicalRoomHasOpening(room.grid,south.grid,'south')){
+        room.doors.south=true;south.doors.north=true;
+        for(let x=0;x<9;x++)if(room.grid[8][x]===0&&south.grid[0][x]===0){room.doorCells.south.push(x);south.doorCells.north.push(x);}
+        edges.push([room.id,south.id]);
+      }
     });
     return {id:layerIndex?'f1':'base',title:'ШТАТНЫЙ КАНОН · ЭТАЖ '+(layerIndex+1),stage:layerIndex+1,stageName:'ИГРОВОЙ LAYOUT · РЕДАКТИРУЕМАЯ КОПИЯ',cx:800,cy:1280-layerIndex*240,color:layerIndex?'#4b754f':'#376376',edge:layerIndex?'#acd492':'#8ec3d5',description:'Импортированная копия реальной клеточной геометрии Паучьего замка. Штатные P1/P2 не изменяются.',rooms,edges};
   });

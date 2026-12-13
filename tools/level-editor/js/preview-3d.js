@@ -47,7 +47,8 @@ function buildLevelFromJSON(levelData) {
         const floorCell=new THREE.Mesh(new THREE.PlaneGeometry(cell,cell),new THREE.MeshStandardMaterial({color:0x1a1a1a,side:THREE.DoubleSide}));floorCell.rotation.x=-Math.PI/2;floorCell.position.set(cx,room.position.y,cz);levelGroup.add(floorCell);
         [[-1,0,'west'],[1,0,'east'],[0,-1,'north'],[0,1,'south']].forEach(([dx,dz,side])=>{
           const nx=x+dx,nz=z+dz;if(nx>=0&&nx<9&&nz>=0&&nz<9&&room.grid[nz][nx]===0)return;
-          if((side==='north'||side==='south')&&x===4&&room.doors?.[side])return;if((side==='east'||side==='west')&&z===4&&room.doors?.[side])return;
+          const cells=Array.isArray(room.doorCells?.[side])?room.doorCells[side]:null;
+          if(cells?cells.includes((side==='north'||side==='south')?x:z):((side==='north'||side==='south')&&x===4&&room.doors?.[side])||((side==='east'||side==='west')&&z===4&&room.doors?.[side]))return;
           const wall=new THREE.Mesh(new THREE.BoxGeometry(dx?0.16:cell,room.size.h/2,dz?0.16:cell),wallMat);wall.position.set(cx+dx*cell/2,room.position.y+room.size.h/4,cz+dz*cell/2);levelGroup.add(wall);
         });
       }

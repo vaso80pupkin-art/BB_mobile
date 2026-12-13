@@ -231,12 +231,20 @@ function canonicalRoomHasOpening(a,b,side){
 function importCanonicalLayout(layout){
   if(!layout||layout.schema!=='bb-dungeon-layout/1'||!Array.isArray(layout.rooms)||layout.rooms.length<2)throw new Error('Неверный формат штатного layout.');
   const floors=layout.rooms.slice(0,2).map((layer,layerIndex)=>{
-    const rooms=layer.map((source,index)=>ensureRoomGeometry({id:'canonical-p'+(layerIndex+1)+'-'+index,name:'Канон P'+(layerIndex+1)+' · комната '+(index+1),c:Number(source.col)||0,r:Number(source.row)||0,kind:index===0&&layerIndex===0?'start':'room',enemies:'—',items:'—',grid:source.grid,doors:{north:false,east:false,south:false,west:false},objects:[]}));
+    const rooms=layer.map((source,index)=>ensureRoomGeometry({id:'canonical-p'+(layerIndex+1)+'-'+index,name:'Канон P'+(layerIndex+1)+' · комната '+(index+1),c:Number(source.col)||0,r:Number(source.row)||0,kind:index===0&&layerIndex===0?'start':'room',enemies:'—',items:'—',grid:source.grid,doors:{north:false,east:false,south:false,west:false},doorCells:{north:[],east:[],south:[],west:[]},objects:[]}));
     const byPosition=new Map(rooms.map(room=>[room.c+','+room.r,room])),edges=[];
     rooms.forEach(room=>{
       const east=byPosition.get((room.c+1)+','+room.r),south=byPosition.get(room.c+','+(room.r+1));
-      if(east&&canonicalRoomHasOpening(room.grid,east.grid,'east')){room.doors.east=true;east.doors.west=true;edges.push([room.id,east.id]);}
-      if(south&&canonicalRoomHasOpening(room.grid,south.grid,'south')){room.doors.south=true;south.doors.north=true;edges.push([room.id,south.id]);}
+      if(east&&canonicalRoomHasOpening(room.grid,east.grid,'east')){
+        room.doors.east=true;east.doors.west=true;
+        for(let z=0;z<9;z++)if(room.grid[z][8]===0&&east.grid[z][0]===0){room.doorCells.east.push(z);east.doorCells.west.push(z);}
+        edges.push([room.id,east.id]);
+      }
+      if(south&&canonicalRoomHasOpening(room.grid,south.grid,'south')){
+        room.doors.south=true;south.doors.north=true;
+        for(let x=0;x<9;x++)if(room.grid[8][x]===0&&south.grid[0][x]===0){room.doorCells.south.push(x);south.doorCells.north.push(x);}
+        edges.push([room.id,south.id]);
+      }
     });
     return {id:layerIndex?'f1':'base',title:'ШТАТНЫЙ КАНОН · ЭТАЖ '+(layerIndex+1),stage:layerIndex+1,stageName:'ИГРОВОЙ LAYOUT · РЕДАКТИРУЕМАЯ КОПИЯ',cx:800,cy:1280-layerIndex*240,color:layerIndex?'#4b754f':'#376376',edge:layerIndex?'#acd492':'#8ec3d5',description:'Импортированная копия реальной клеточной геометрии Паучьего замка. Штатные P1/P2 не изменяются.',rooms,edges};
   });
@@ -952,6 +960,7 @@ function generateThreeJSData() {
         hasLantern: r.kind === 'lantern',
         grid: r.grid,
         doors: r.doors,
+        doorCells: r.doorCells,
         objects: (r.objects || []).map(normalizeLevelObject),
         floorName: f.title,
         connections: []
@@ -979,6 +988,7 @@ function generateThreeJSData() {
         hasLantern: r.kind === 'lantern',
         grid: r.grid,
         doors: r.doors,
+        doorCells: r.doorCells,
         objects: (r.objects || []).map(normalizeLevelObject),
         floorName: w.title,
         connections: []
@@ -1086,6 +1096,7 @@ function validateMap() {
   allRooms.forEach(room=>{
     if(room.grid!==undefined&&(!Array.isArray(room.grid)||room.grid.length!==9||room.grid.some(row=>!Array.isArray(row)||row.length!==9||row.some(cell=>cell!==0&&cell!==1))))errors.push(`❌ Геометрия комнаты "${room.name}" должна быть сеткой 9×9 из пола и стен.`);
     if(room.doors!==undefined&&(!room.doors||['north','east','south','west'].some(side=>room.doors[side]!==undefined&&typeof room.doors[side]!=='boolean')))errors.push(`❌ У комнаты "${room.name}" неверно описаны дверные проёмы.`);
+    if(room.doorCells!==undefined&&(!room.doorCells||['north','east','south','west'].some(side=>room.doorCells[side]!==undefined&&(!Array.isArray(room.doorCells[side])||room.doorCells[side].some(index=>!Number.isInteger(index)||index<0||index>8)))))errors.push(`❌ У комнаты "${room.name}" неверно указаны клетки дверных проёмов.`);
     (room.objects||[]).forEach((object,index)=>{
       if(!object||typeof object.type!=='string'||!object.type)errors.push(`❌ Объект №${index+1} в комнате "${room.name}" не имеет типа.`);
       ['x','y','z','rotation'].forEach(key=>{if(object&&object[key]!==undefined&&!Number.isFinite(Number(object[key])))errors.push(`❌ Объект "${object?.name||object?.type||index}" в комнате "${room.name}" имеет неверную координату ${key}.`);});
@@ -1168,7 +1179,8 @@ function buildLevelFromJSON(levelData) {
         const floorCell=new THREE.Mesh(new THREE.PlaneGeometry(cell,cell),new THREE.MeshStandardMaterial({color:0x1a1a1a,side:THREE.DoubleSide}));floorCell.rotation.x=-Math.PI/2;floorCell.position.set(cx,room.position.y,cz);levelGroup.add(floorCell);
         [[-1,0,'west'],[1,0,'east'],[0,-1,'north'],[0,1,'south']].forEach(([dx,dz,side])=>{
           const nx=x+dx,nz=z+dz;if(nx>=0&&nx<9&&nz>=0&&nz<9&&room.grid[nz][nx]===0)return;
-          if((side==='north'||side==='south')&&x===4&&room.doors?.[side])return;if((side==='east'||side==='west')&&z===4&&room.doors?.[side])return;
+          const cells=Array.isArray(room.doorCells?.[side])?room.doorCells[side]:null;
+          if(cells?cells.includes((side==='north'||side==='south')?x:z):((side==='north'||side==='south')&&x===4&&room.doors?.[side])||((side==='east'||side==='west')&&z===4&&room.doors?.[side]))return;
           const wall=new THREE.Mesh(new THREE.BoxGeometry(dx?0.16:cell,room.size.h/2,dz?0.16:cell),wallMat);wall.position.set(cx+dx*cell/2,room.position.y+room.size.h/4,cz+dz*cell/2);levelGroup.add(wall);
         });
       }

@@ -90,6 +90,7 @@
         if(room.grid!==undefined){
           if(!Array.isArray(room.grid)||room.grid.length!==9||room.grid.some(row=>!Array.isArray(row)||row.length!==9||row.some(cell=>cell!==0&&cell!==1)))throw new Error('Сетка комнаты должна быть массивом 9×9 из нулей и единиц.');
           if(room.doors!==undefined&&(!plainObject(room.doors)||['north','east','south','west'].some(side=>room.doors[side]!==undefined&&typeof room.doors[side]!=='boolean')))throw new Error('Проёмы комнаты имеют неверный формат.');
+          if(room.doorCells!==undefined&&(!plainObject(room.doorCells)||['north','east','south','west'].some(side=>room.doorCells[side]!==undefined&&(!Array.isArray(room.doorCells[side])||room.doorCells[side].some(index=>!Number.isInteger(index)||index<0||index>8)))))throw new Error('Точные клетки дверных проёмов имеют неверный формат.');
         }
         ids.add(room.id);local.add(room.id);
       });
@@ -145,6 +146,7 @@
         roomSize:canonical?CANONICAL_ROOM_SIZE:ROOM_SIZE,doorWidth:canonical?CANONICAL_DOOR_WIDTH:DOOR_WIDTH,wallHeight:canonical?10.5:WALL_HEIGHT,
         x,z,y:canonical?-135+room.c*CANONICAL_ROOM_SIZE+CANONICAL_ROOM_SIZE/2:x,
         floorIndex:group.stageIndex,location:group.location,areaId:group.id,color:group.color,
+        doorCells:room.doorCells&&typeof room.doorCells==='object'?{north:Array.isArray(room.doorCells.north)?room.doorCells.north.slice():[],east:Array.isArray(room.doorCells.east)?room.doorCells.east.slice():[],south:Array.isArray(room.doorCells.south)?room.doorCells.south.slice():[],west:Array.isArray(room.doorCells.west)?room.doorCells.west.slice():[]}:null,
         sourceRoom:room,connections:[],isShortcut:(room.kind||'')==='shortcut'};
       rooms.push(node);byId.set(node.id,node);
     }));
@@ -330,9 +332,9 @@
         if(walkable(nx,nz))return;
         const boundary=nx<0||nx>=9||nz<0||nz>=9;
         if(boundary&&((side==='north'&&z===0)||(side==='south'&&z===8)||(side==='west'&&x===0)||(side==='east'&&x===8))){
-          const connected=!!openings?.has(side),explicit=!!doorSides[side];
+          const connected=!!openings?.has(side),explicit=!!doorSides[side],doorCells=Array.isArray(room.doorCells?.[side])?room.doorCells[side]:null;
           const middle=(side==='north'||side==='south')?x===4:z===4;
-          if(middle&&(connected||explicit))return;
+          if(doorCells?doorCells.includes((side==='north'||side==='south')?x:z):middle&&(connected||explicit))return;
         }
         if(dx!==0){const fixed=room.x+(dx>0?half:-half);wallPiece('z',cz,fixed,cell,wallHeight,room.y+wallHeight/2,color);}
         else{const fixed=room.z+(dz>0?half:-half);wallPiece('x',cx,fixed,cell,wallHeight,room.y+wallHeight/2,color);}
