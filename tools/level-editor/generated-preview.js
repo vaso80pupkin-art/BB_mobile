@@ -8,6 +8,7 @@
   const layouts=new Map();
   const canvasTargets=[];
   const palette={hunter:'#e2a45e',beast:'#c96f58',spider:'#c45164',goblin:'#8dbb65',boss:'#f5d681'};
+  const BUILD_VERSION='editor-v2';
   const presets={
     1:{label:'Паучий замок · канон',file:'../../assets/levels/spider-castle/generated/dungeon-layout.json'},
     2:{label:'Паучий замок · альтернативная петля',file:'../../assets/levels/spider-castle/generated/dungeon-layout-preset2.json'}
