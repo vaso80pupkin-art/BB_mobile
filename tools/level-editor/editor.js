@@ -223,9 +223,59 @@ const embeddedMode=new URLSearchParams(window.location.search).get('embedded')==
 const EDITOR_SLOT_PREFIX='bb-map-editor-slot-v1-P';
 let embeddedSlot=1;
 let STORAGE_KEY=embeddedMode?EDITOR_SLOT_PREFIX+'1':'bb-map-editor-v1';
+let BACKUP_KEY=STORAGE_KEY+'-backup';
 let lastSavedStateJSON='';
+const HISTORY_LIMIT=80;
+let undoHistory=[],redoHistory=[];
+let historyApplying=false,historyInputBaseline=null;
 
 function cloneEditorState(value){return JSON.parse(JSON.stringify(value));}
+function historyStateJSON(){return JSON.stringify(state);}
+function updateHistoryControls(){
+  const undo=$('undo-btn'),redo=$('redo-btn');
+  if(undo){undo.disabled=undoHistory.length===0;undo.title=undo.disabled?'Нет изменений для отмены':'Отменить последнее изменение (Ctrl+Z)';}
+  if(redo){redo.disabled=redoHistory.length===0;redo.title=redo.disabled?'Нет отменённых изменений':'Повторить отменённое изменение (Ctrl+Y)';}
+}
+function resetHistory(){undoHistory=[];redoHistory=[];historyInputBaseline=null;updateHistoryControls();}
+function captureHistory(){
+  if(historyApplying)return;
+  const snapshot=historyStateJSON();
+  if(undoHistory[undoHistory.length-1]===snapshot)return;
+  undoHistory.push(snapshot);
+  if(undoHistory.length>HISTORY_LIMIT)undoHistory.shift();
+  redoHistory=[];updateHistoryControls();
+}
+function discardLastHistorySnapshot(snapshot){
+  if(snapshot&&undoHistory[undoHistory.length-1]===snapshot)undoHistory.pop();
+  updateHistoryControls();
+}
+function restoreHistorySnapshot(snapshot,source){
+  historyApplying=true;
+  try{
+    state=cloneEditorState(JSON.parse(snapshot));
+    renderEditorState();
+    const save=$('save-state');if(save)save.textContent='Есть несохранённые изменения · '+source;
+  }finally{historyApplying=false;updateHistoryControls();}
+}
+function undoEditor(){
+  if(!undoHistory.length)return;
+  const current=historyStateJSON(),previous=undoHistory.pop();
+  redoHistory.push(current);restoreHistorySnapshot(previous,'отмена');toast('Изменение отменено');
+}
+function redoEditor(){
+  if(!redoHistory.length)return;
+  const current=historyStateJSON(),next=redoHistory.pop();
+  undoHistory.push(current);restoreHistorySnapshot(next,'повтор');toast('Изменение повторено');
+}
+function beginInputHistory(target){
+  if(historyApplying||historyInputBaseline||!target.closest?.('#ed-object'))return;
+  historyInputBaseline=historyStateJSON();captureHistory();
+}
+function finishInputHistory(){
+  if(!historyInputBaseline)return;
+  if(historyStateJSON()===historyInputBaseline)discardLastHistorySnapshot(historyInputBaseline);
+  historyInputBaseline=null;
+}
 function canonicalRoomHasOpening(a,b,side){
   if(side==='east')return a.some((row,z)=>row[8]===0&&b[z][0]===0);
   if(side==='south')return a[8].some((cell,x)=>cell===0&&b[0][x]===0);
@@ -285,7 +335,8 @@ async function importCanonicalLayoutFromGame(){
   try{
     const response=await fetch('../../assets/levels/spider-castle/generated/dungeon-layout.json',{cache:'no-cache'});
     if(!response.ok)throw new Error('HTTP '+response.status);
-    state=importCanonicalLayout(await response.json());renderEditorState();saveState();toast('Штатный layout импортирован в редакторскую копию.');
+    const imported=importCanonicalLayout(await response.json());
+    captureHistory();state=imported;renderEditorState();saveState();toast('Штатный layout импортирован в редакторскую копию.');
   }catch(error){console.error(error);toast('Не удалось импортировать штатный layout: '+error.message);}
 }
 function postToGame(type,extra={}){
@@ -314,8 +365,10 @@ function initializeEmbeddedEditor(){
     if(message.type==='BB_MAP_EDITOR_INIT'){
       const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
       embeddedSlot=slot;STORAGE_KEY=EDITOR_SLOT_PREFIX+slot;
+      BACKUP_KEY=STORAGE_KEY+'-backup';
       if(message.map&&Array.isArray(message.map.floors)&&Array.isArray(message.map.wings))state=cloneEditorState(message.map);
       else if(!loadState())state=defaultState();
+      resetHistory();
       renderEditorState();lastSavedStateJSON=JSON.stringify(state);updateEmbeddedSlotButtons();
       const save=$('save-state');if(save)save.textContent='Редакторский слот P'+slot+' · изменения сохраняются отдельно';
       return;
@@ -643,12 +696,13 @@ function attachRoomEvents(g,room,ctx){
     else selectWingRoom(ctx.wing.id,room.id);
   });
   if(!editMode)return;
-  let dragging=false,startPt=null,startC=0,startR=0,moved=false;
+  let dragging=false,startPt=null,startC=0,startR=0,moved=false,historySnapshot=null;
   g.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;
     e.stopPropagation();e.preventDefault();
     const p=toUser(e);
     startPt=p;startC=room.c;startR=room.r;dragging=true;moved=false;
+    historySnapshot=historyStateJSON();captureHistory();
     try{g.setPointerCapture(e.pointerId)}catch(err){}
   });
   g.addEventListener('pointermove',e=>{
@@ -662,7 +716,7 @@ function attachRoomEvents(g,room,ctx){
     if(!dragging)return;
     dragging=false;
     try{g.releasePointerCapture(e.pointerId)}catch(err){}
-    if(!moved){g.removeAttribute('transform');return;}
+    if(!moved){g.removeAttribute('transform');discardLastHistorySnapshot(historySnapshot);historySnapshot=null;return;}
     justDragged=true;
     setTimeout(()=>{justDragged=false;},350);
     const p=toUser(e);
@@ -673,9 +727,10 @@ function attachRoomEvents(g,room,ctx){
     room.r=Math.round((startR+dr)*4)/4;
     if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);
     else selectWingRoom(ctx.wing.id,room.id);
+    historySnapshot=null;
   };
   g.addEventListener('pointerup',finish);
-  g.addEventListener('pointercancel',()=>{dragging=false;g.removeAttribute('transform')});
+  g.addEventListener('pointercancel',()=>{dragging=false;g.removeAttribute('transform');discardLastHistorySnapshot(historySnapshot);historySnapshot=null});
 }
 
 /* ================= ПАНЕЛЬ РЕДАКТОРА ================= */
@@ -967,8 +1022,10 @@ function toast(msg){
 }
 function saveState(){
   try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
-    lastSavedStateJSON=JSON.stringify(state);
+    const nextJSON=JSON.stringify(state),previousJSON=localStorage.getItem(STORAGE_KEY);
+    if(previousJSON&&previousJSON!==nextJSON)localStorage.setItem(BACKUP_KEY,previousJSON);
+    localStorage.setItem(STORAGE_KEY,nextJSON);
+    lastSavedStateJSON=nextJSON;
     $('save-state').textContent='Сохранено в браузере · '+new Date().toLocaleTimeString();
     postToGame('BB_MAP_EDITOR_SAVE',{map:cloneEditorState(state)});
     toast('Сохранено');
@@ -976,6 +1033,18 @@ function saveState(){
     $('save-state').textContent='Хранилище недоступно — используйте экспорт JSON';
     toast('Не удалось сохранить в браузере');
   }
+}
+function restoreBackup(){
+  try{
+    const backup=localStorage.getItem(BACKUP_KEY);
+    if(!backup){toast('Резервной копии пока нет');return;}
+    if(!confirm('Восстановить предыдущую сохранённую версию карты? Текущие несохранённые изменения останутся в редакторе до нового сохранения.'))return;
+    const restored=JSON.parse(backup);
+    if(!restored||!Array.isArray(restored.floors)||!Array.isArray(restored.wings))throw new Error('bad backup');
+    captureHistory();state=restored;renderEditorState();
+    $('save-state').textContent='Восстановлена резервная версия · сохраните её, чтобы применить';
+    toast('Резервная версия восстановлена');
+  }catch(e){toast('Не удалось восстановить резервную копию');}
 }
 function loadState(){
   try{
@@ -1486,6 +1555,7 @@ window.addEventListener('resize', () => {
 /* ================= ИНИЦИАЛИЗАЦИЯ ================= */
 function boot(){
   loadState();
+  resetHistory();
   renderStageButtons();
   renderKindButtons();
   renderEditorLists();
@@ -1508,8 +1578,11 @@ $('edit-toggle').addEventListener('click',()=>{
   render();
   toast(editMode?'Редактирование включено: комнаты можно перетаскивать':'Редактирование выключено');
 });
+$('undo-btn').addEventListener('click',undoEditor);
+$('redo-btn').addEventListener('click',redoEditor);
 $('ed-close').addEventListener('click',()=>{closeDrawer();});
 $('save-btn').addEventListener('click',saveState);
+$('backup-btn').addEventListener('click',restoreBackup);
 $('export-btn').addEventListener('click',exportJSON);
 $('import-btn').addEventListener('click',()=>$('import-file').click());
 $('import-canonical-btn')?.addEventListener('click',importCanonicalLayoutFromGame);
@@ -1520,6 +1593,7 @@ $('import-file').addEventListener('change',e=>{
     try{
       const o=JSON.parse(rd.result);
       if(!o||!o.floors)throw new Error('bad');
+      captureHistory();
       state=o;
       if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
       if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
@@ -1535,6 +1609,7 @@ $('import-file').addEventListener('change',e=>{
 });
 $('reset-btn').addEventListener('click',()=>{
   if(!confirm('Сбросить карту к исходной схеме? Все правки будут потеряны.'))return;
+  captureHistory();
   state=defaultState();
   selection=null;activeStage='all';activeKind='all';
   try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
@@ -1543,6 +1618,23 @@ $('reset-btn').addEventListener('click',()=>{
   $('save-state').textContent='Исходная схема';
   if(embeddedMode)saveState();
   toast('Сброшено к оригиналу');
+});
+
+document.addEventListener('focusin',event=>beginInputHistory(event.target),true);
+document.addEventListener('focusout',finishInputHistory,true);
+document.addEventListener('click',event=>{
+  if(editMode&&event.target.closest?.('#ed-object button'))captureHistory();
+},true);
+window.addEventListener('keydown',event=>{
+  if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
+  const tag=event.target&&event.target.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA'||event.target?.isContentEditable)return;
+  if(event.key.toLowerCase()==='z'){
+    event.preventDefault();
+    if(event.shiftKey)redoEditor();else undoEditor();
+  }else if(event.key.toLowerCase()==='y'){
+    event.preventDefault();redoEditor();
+  }
 });
 
 /* делегирование клика по этажам и крыльям (создаются динамически) */

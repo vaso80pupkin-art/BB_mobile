@@ -8,9 +8,59 @@ const embeddedMode=new URLSearchParams(window.location.search).get('embedded')==
 const EDITOR_SLOT_PREFIX='bb-map-editor-slot-v1-P';
 let embeddedSlot=1;
 let STORAGE_KEY=embeddedMode?EDITOR_SLOT_PREFIX+'1':'bb-map-editor-v1';
+let BACKUP_KEY=STORAGE_KEY+'-backup';
 let lastSavedStateJSON='';
+const HISTORY_LIMIT=80;
+let undoHistory=[],redoHistory=[];
+let historyApplying=false,historyInputBaseline=null;
 
 function cloneEditorState(value){return JSON.parse(JSON.stringify(value));}
+function historyStateJSON(){return JSON.stringify(state);}
+function updateHistoryControls(){
+  const undo=$('undo-btn'),redo=$('redo-btn');
+  if(undo){undo.disabled=undoHistory.length===0;undo.title=undo.disabled?'Нет изменений для отмены':'Отменить последнее изменение (Ctrl+Z)';}
+  if(redo){redo.disabled=redoHistory.length===0;redo.title=redo.disabled?'Нет отменённых изменений':'Повторить отменённое изменение (Ctrl+Y)';}
+}
+function resetHistory(){undoHistory=[];redoHistory=[];historyInputBaseline=null;updateHistoryControls();}
+function captureHistory(){
+  if(historyApplying)return;
+  const snapshot=historyStateJSON();
+  if(undoHistory[undoHistory.length-1]===snapshot)return;
+  undoHistory.push(snapshot);
+  if(undoHistory.length>HISTORY_LIMIT)undoHistory.shift();
+  redoHistory=[];updateHistoryControls();
+}
+function discardLastHistorySnapshot(snapshot){
+  if(snapshot&&undoHistory[undoHistory.length-1]===snapshot)undoHistory.pop();
+  updateHistoryControls();
+}
+function restoreHistorySnapshot(snapshot,source){
+  historyApplying=true;
+  try{
+    state=cloneEditorState(JSON.parse(snapshot));
+    renderEditorState();
+    const save=$('save-state');if(save)save.textContent='Есть несохранённые изменения · '+source;
+  }finally{historyApplying=false;updateHistoryControls();}
+}
+function undoEditor(){
+  if(!undoHistory.length)return;
+  const current=historyStateJSON(),previous=undoHistory.pop();
+  redoHistory.push(current);restoreHistorySnapshot(previous,'отмена');toast('Изменение отменено');
+}
+function redoEditor(){
+  if(!redoHistory.length)return;
+  const current=historyStateJSON(),next=redoHistory.pop();
+  undoHistory.push(current);restoreHistorySnapshot(next,'повтор');toast('Изменение повторено');
+}
+function beginInputHistory(target){
+  if(historyApplying||historyInputBaseline||!target.closest?.('#ed-object'))return;
+  historyInputBaseline=historyStateJSON();captureHistory();
+}
+function finishInputHistory(){
+  if(!historyInputBaseline)return;
+  if(historyStateJSON()===historyInputBaseline)discardLastHistorySnapshot(historyInputBaseline);
+  historyInputBaseline=null;
+}
 function canonicalRoomHasOpening(a,b,side){
   if(side==='east')return a.some((row,z)=>row[8]===0&&b[z][0]===0);
   if(side==='south')return a[8].some((cell,x)=>cell===0&&b[0][x]===0);
@@ -70,7 +120,8 @@ async function importCanonicalLayoutFromGame(){
   try{
     const response=await fetch('../../assets/levels/spider-castle/generated/dungeon-layout.json',{cache:'no-cache'});
     if(!response.ok)throw new Error('HTTP '+response.status);
-    state=importCanonicalLayout(await response.json());renderEditorState();saveState();toast('Штатный layout импортирован в редакторскую копию.');
+    const imported=importCanonicalLayout(await response.json());
+    captureHistory();state=imported;renderEditorState();saveState();toast('Штатный layout импортирован в редакторскую копию.');
   }catch(error){console.error(error);toast('Не удалось импортировать штатный layout: '+error.message);}
 }
 function postToGame(type,extra={}){
@@ -99,8 +150,10 @@ function initializeEmbeddedEditor(){
     if(message.type==='BB_MAP_EDITOR_INIT'){
       const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
       embeddedSlot=slot;STORAGE_KEY=EDITOR_SLOT_PREFIX+slot;
+      BACKUP_KEY=STORAGE_KEY+'-backup';
       if(message.map&&Array.isArray(message.map.floors)&&Array.isArray(message.map.wings))state=cloneEditorState(message.map);
       else if(!loadState())state=defaultState();
+      resetHistory();
       renderEditorState();lastSavedStateJSON=JSON.stringify(state);updateEmbeddedSlotButtons();
       const save=$('save-state');if(save)save.textContent='Редакторский слот P'+slot+' · изменения сохраняются отдельно';
       return;

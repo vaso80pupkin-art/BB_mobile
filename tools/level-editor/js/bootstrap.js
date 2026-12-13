@@ -33,6 +33,7 @@ window.addEventListener('resize', () => {
 /* ================= ИНИЦИАЛИЗАЦИЯ ================= */
 function boot(){
   loadState();
+  resetHistory();
   renderStageButtons();
   renderKindButtons();
   renderEditorLists();
@@ -55,8 +56,11 @@ $('edit-toggle').addEventListener('click',()=>{
   render();
   toast(editMode?'Редактирование включено: комнаты можно перетаскивать':'Редактирование выключено');
 });
+$('undo-btn').addEventListener('click',undoEditor);
+$('redo-btn').addEventListener('click',redoEditor);
 $('ed-close').addEventListener('click',()=>{closeDrawer();});
 $('save-btn').addEventListener('click',saveState);
+$('backup-btn').addEventListener('click',restoreBackup);
 $('export-btn').addEventListener('click',exportJSON);
 $('import-btn').addEventListener('click',()=>$('import-file').click());
 $('import-canonical-btn')?.addEventListener('click',importCanonicalLayoutFromGame);
@@ -67,6 +71,7 @@ $('import-file').addEventListener('change',e=>{
     try{
       const o=JSON.parse(rd.result);
       if(!o||!o.floors)throw new Error('bad');
+      captureHistory();
       state=o;
       if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
       if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
@@ -82,6 +87,7 @@ $('import-file').addEventListener('change',e=>{
 });
 $('reset-btn').addEventListener('click',()=>{
   if(!confirm('Сбросить карту к исходной схеме? Все правки будут потеряны.'))return;
+  captureHistory();
   state=defaultState();
   selection=null;activeStage='all';activeKind='all';
   try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
@@ -90,6 +96,23 @@ $('reset-btn').addEventListener('click',()=>{
   $('save-state').textContent='Исходная схема';
   if(embeddedMode)saveState();
   toast('Сброшено к оригиналу');
+});
+
+document.addEventListener('focusin',event=>beginInputHistory(event.target),true);
+document.addEventListener('focusout',finishInputHistory,true);
+document.addEventListener('click',event=>{
+  if(editMode&&event.target.closest?.('#ed-object button'))captureHistory();
+},true);
+window.addEventListener('keydown',event=>{
+  if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
+  const tag=event.target&&event.target.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA'||event.target?.isContentEditable)return;
+  if(event.key.toLowerCase()==='z'){
+    event.preventDefault();
+    if(event.shiftKey)redoEditor();else undoEditor();
+  }else if(event.key.toLowerCase()==='y'){
+    event.preventDefault();redoEditor();
+  }
 });
 
 /* делегирование клика по этажам и крыльям (создаются динамически) */

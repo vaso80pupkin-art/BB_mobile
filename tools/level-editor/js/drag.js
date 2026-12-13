@@ -12,12 +12,13 @@ function attachRoomEvents(g,room,ctx){
     else selectWingRoom(ctx.wing.id,room.id);
   });
   if(!editMode)return;
-  let dragging=false,startPt=null,startC=0,startR=0,moved=false;
+  let dragging=false,startPt=null,startC=0,startR=0,moved=false,historySnapshot=null;
   g.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;
     e.stopPropagation();e.preventDefault();
     const p=toUser(e);
     startPt=p;startC=room.c;startR=room.r;dragging=true;moved=false;
+    historySnapshot=historyStateJSON();captureHistory();
     try{g.setPointerCapture(e.pointerId)}catch(err){}
   });
   g.addEventListener('pointermove',e=>{
@@ -31,7 +32,7 @@ function attachRoomEvents(g,room,ctx){
     if(!dragging)return;
     dragging=false;
     try{g.releasePointerCapture(e.pointerId)}catch(err){}
-    if(!moved){g.removeAttribute('transform');return;}
+    if(!moved){g.removeAttribute('transform');discardLastHistorySnapshot(historySnapshot);historySnapshot=null;return;}
     justDragged=true;
     setTimeout(()=>{justDragged=false;},350);
     const p=toUser(e);
@@ -42,9 +43,10 @@ function attachRoomEvents(g,room,ctx){
     room.r=Math.round((startR+dr)*4)/4;
     if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);
     else selectWingRoom(ctx.wing.id,room.id);
+    historySnapshot=null;
   };
   g.addEventListener('pointerup',finish);
-  g.addEventListener('pointercancel',()=>{dragging=false;g.removeAttribute('transform')});
+  g.addEventListener('pointercancel',()=>{dragging=false;g.removeAttribute('transform');discardLastHistorySnapshot(historySnapshot);historySnapshot=null});
 }
 
 /* ================= ПАНЕЛЬ РЕДАКТОРА ================= */

@@ -4,8 +4,10 @@ function toast(msg){
 }
 function saveState(){
   try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
-    lastSavedStateJSON=JSON.stringify(state);
+    const nextJSON=JSON.stringify(state),previousJSON=localStorage.getItem(STORAGE_KEY);
+    if(previousJSON&&previousJSON!==nextJSON)localStorage.setItem(BACKUP_KEY,previousJSON);
+    localStorage.setItem(STORAGE_KEY,nextJSON);
+    lastSavedStateJSON=nextJSON;
     $('save-state').textContent='Сохранено в браузере · '+new Date().toLocaleTimeString();
     postToGame('BB_MAP_EDITOR_SAVE',{map:cloneEditorState(state)});
     toast('Сохранено');
@@ -13,6 +15,18 @@ function saveState(){
     $('save-state').textContent='Хранилище недоступно — используйте экспорт JSON';
     toast('Не удалось сохранить в браузере');
   }
+}
+function restoreBackup(){
+  try{
+    const backup=localStorage.getItem(BACKUP_KEY);
+    if(!backup){toast('Резервной копии пока нет');return;}
+    if(!confirm('Восстановить предыдущую сохранённую версию карты? Текущие несохранённые изменения останутся в редакторе до нового сохранения.'))return;
+    const restored=JSON.parse(backup);
+    if(!restored||!Array.isArray(restored.floors)||!Array.isArray(restored.wings))throw new Error('bad backup');
+    captureHistory();state=restored;renderEditorState();
+    $('save-state').textContent='Восстановлена резервная версия · сохраните её, чтобы применить';
+    toast('Резервная версия восстановлена');
+  }catch(e){toast('Не удалось восстановить резервную копию');}
 }
 function loadState(){
   try{
