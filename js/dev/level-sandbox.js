@@ -141,7 +141,7 @@
           x:Number.isFinite(object.x)?object.x:0,y:Number.isFinite(object.y)?object.y:0,z:Number.isFinite(object.z)?object.z:0,
           rotation:Number.isFinite(object.rotation)?object.rotation:0,
           scale:{x:Number.isFinite(object.scale?.x)?object.scale.x:1,y:Number.isFinite(object.scale?.y)?object.scale.y:1,z:Number.isFinite(object.scale?.z)?object.scale.z:1},
-          variant:String(object.variant||'default'),enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
+          variant:String(object.variant||'default'),targetObjectId:String(object.targetObjectId||''),enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
           run:Number.isFinite(object.run)?object.run:28,width:Number.isFinite(object.width)?object.width:4.8,lowerY:Number.isFinite(object.lowerY)?object.lowerY:0,upperY:Number.isFinite(object.upperY)?object.upperY:17,axis:String(object.axis||'z'),locked:object.locked!==false,opensFrom:String(object.opensFrom||''),fromRoomId:String(object.fromRoomId||''),toRoomId:String(object.toRoomId||'')
         })),
         roomSize:canonical?CANONICAL_ROOM_SIZE:ROOM_SIZE,doorWidth:canonical?CANONICAL_DOOR_WIDTH:DOOR_WIDTH,wallHeight:canonical?10.5:WALL_HEIGHT,
@@ -691,6 +691,14 @@
     return true;
   }
 
+  function devObjectControlledByLever(objectId){
+    if(!objectId||!mapRuntime)return false;
+    for(const room of mapRuntime.nodes.values())for(const candidate of room.objects||[]){
+      if(candidate.enabled!==false&&candidate.type==='lever'&&candidate.targetObjectId===objectId)return true;
+    }
+    return false;
+  }
+
   function spawnDevLiftObject(room,object){
     const scale=object.scale||{x:1,y:1,z:1},x=room.x+(object.x||0),z=room.z+(object.z||0),lowerY=room.y+(Number.isFinite(object.lowerY)?object.lowerY:0),upperY=Number.isFinite(object.upperY)?object.upperY:lowerY+17,width=Math.max(2,object.width||4.8);
     const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x555e61,metalness:0.72,roughness:0.52}),railMat=new THREE.MeshStandardMaterial({color:0xa8976b,metalness:0.68,roughness:0.48});
@@ -701,7 +709,10 @@
     });
     group.userData={devSandbox:true,devObjectId:object.id,devRoomId:room.id};scene.add(group);envObjects.push({mesh:group});
     const target=[...mapRuntime.nodes.values()].filter(candidate=>candidate.floorIndex===room.floorIndex+1).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
-    if(target)worldInteractables.push({type:'devTravel',devKind:'lift',x,z,y:lowerY,floorIndex:room.floorIndex,targetId:target.id,label:'ЛИФТ'});
+    if(target){
+      const interaction={type:'devTravel',devKind:'lift',object,objectId:object.id,x,z,y:lowerY,floorIndex:room.floorIndex,targetId:target.id,locked:devObjectControlledByLever(object.id),label:'ЛИФТ'};
+      worldInteractables.push(interaction);mapRuntime.devObjects.set(object.id,interaction);
+    }
   }
 
   function spawnDevStairObject(room,object){
@@ -758,7 +769,11 @@
         const handle=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.72,0.18),brass);handle.position.set(0.22,0.88,0);handle.rotation.z=-0.48;mesh.add(handle);
       }else if(type==='door'&&object.variant==='locked-shortcut'){
         material=new THREE.MeshStandardMaterial({color:0x6d9c65,metalness:0.35,roughness:0.7});mesh=new THREE.Mesh(new THREE.BoxGeometry(5.6,4.6,0.35),material);mesh.position.y=2.3;
-        const target=mapRuntime.nodes.get(object.toRoomId)||mapRuntime.nodes.get(object.fromRoomId);if(target)worldInteractables.push({type:'devShortcut',x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y,fromId:room.id,toId:target.id,label:'ШОРТКАТ'});
+        const target=mapRuntime.nodes.get(object.toRoomId)||mapRuntime.nodes.get(object.fromRoomId);
+        if(target){
+          const interaction={type:'devShortcut',object,objectId:object.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y,fromId:room.id,toId:target.id,locked:devObjectControlledByLever(object.id),label:'ШОРТКАТ'};
+          worldInteractables.push(interaction);mapRuntime.devObjects.set(object.id,interaction);
+        }
       }else if(type==='door'){
         material=new THREE.MeshStandardMaterial({color:0x765038,metalness:0.28,roughness:0.76});mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(2,object.width||5.4),Math.max(2,object.height||4.6),Math.max(0.24,object.depth||0.35)),material);mesh.position.y=Math.max(1,Number(object.height||4.6)/2);
       }else{
@@ -801,12 +816,14 @@
   function handleDevSandboxInteraction(item){
     if(!window.devSandboxActive||!item)return false;
     if(item.type==='devTravel'){
+      if(item.locked){notify('ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ');return true;}
       if(item.floorIndex>unlockedFloor){notify('ПОДЪЁМ ЗАПЕЧАТАН — ПОБЕДИТЕ БОССА ПРЕДЫДУЩЕГО ЭТАЖА');return true;}
       const target=mapRuntime.nodes.get(item.targetId);if(!target)return true;
       hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;player.respawnPoint={x:target.x,y:target.y,z:target.z,loc:0,floor:target.floorIndex,floorIndex:target.floorIndex,roomId:target.id};
       updateDevSandboxLocationLabel(true);notify(item.label+': '+target.name);return true;
     }
     if(item.type==='devShortcut'){
+      if(item.locked){notify('ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ');return true;}
       const target=mapRuntime.nodes.get(item.toId);if(!target)return true;
       hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;notify('ОДНОСТОРОННИЙ ШОРТКАТ → '+target.name);updateDevSandboxLocationLabel(true);return true;
     }
@@ -828,6 +845,9 @@
         const target=object.targetObjectId?mapRuntime.devObjects.get(object.targetObjectId):null;
         if(target?.object?.type==='door'){
           target.object.locked=false;setDevDoorState(target,true);notify('РЫЧАГ ОТКРЫЛ ДВЕРЬ · DEV');
+        }else if(target?.type==='devTravel'||target?.type==='devShortcut'){
+          target.locked=false;if(target.object)target.object.locked=false;
+          notify((target.devKind==='lift'?'ЛИФТ':'ШОРТКАТ')+' РАЗБЛОКИРОВАН · DEV');
         }else notify('РЫЧАГ АКТИВИРОВАН · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='item'){
         item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;

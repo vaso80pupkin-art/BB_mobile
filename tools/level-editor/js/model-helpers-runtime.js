@@ -622,8 +622,8 @@ function validationObjectLinksTyped(rooms) {
             result.issues.push({ roomId: room.id, objectId: object.id, message });
             return;
         }
-        if (object.type === 'lever' && target.object.type !== 'door') {
-            const message = `❌ Рычаг "${object.name || object.id}" может открывать только дверь, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
+        if (object.type === 'lever' && !['door', 'lift'].includes(target.object.type)) {
+            const message = `❌ Рычаг "${object.name || object.id}" может управлять дверью или лифтом, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
             result.errors.push(message);
             result.issues.push({ roomId: room.id, objectId: object.id, message });
         }

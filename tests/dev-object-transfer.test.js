@@ -18,6 +18,7 @@ test('dev runtime has dedicated branches for editor object visuals', () => {
   }
   assert.match(sandbox, /addDevObjectMesh\(room,object,mesh,!!object\.collidable\)/);
   assert.match(sandbox, /devObjectId:object\.id/);
+  assert.match(sandbox, /targetObjectId:String\(object\.targetObjectId\|\|''\)/);
   assert.match(sandbox, /const localPosition=mesh\.position\.clone\(\)/);
   assert.match(sandbox, /Number\(object\.width\)\|\|2/);
   assert.match(sandbox, /Number\(object\.height\)\|\|2/);
@@ -49,7 +50,10 @@ test('lever-door links are optional and validated without breaking old maps', ()
   assert.match(formatValidation, /targetObjectId !== undefined/);
   assert.match(linkValidation, /function validationObjectLinksTyped/);
   assert.match(linkValidation, /отсутствующий объект/);
-  assert.match(linkValidation, /может открывать только дверь/);
+  assert.match(linkValidation, /может управлять дверью или лифтом/);
+  assert.match(sandbox, /ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
+  assert.match(sandbox, /ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ/);
+  assert.match(sandbox, /РАЗБЛОКИРОВАН · DEV/);
 });
 
 test('dev object transfer does not replace native campaign loaders', () => {

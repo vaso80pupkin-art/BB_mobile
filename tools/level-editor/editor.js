@@ -626,8 +626,8 @@ function validationObjectLinksTyped(rooms) {
             result.issues.push({ roomId: room.id, objectId: object.id, message });
             return;
         }
-        if (object.type === 'lever' && target.object.type !== 'door') {
-            const message = `❌ Рычаг "${object.name || object.id}" может открывать только дверь, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
+        if (object.type === 'lever' && !['door', 'lift'].includes(target.object.type)) {
+            const message = `❌ Рычаг "${object.name || object.id}" может управлять дверью или лифтом, а цель "${target.object.name || target.object.id}" имеет тип "${target.object.type}".`;
             result.errors.push(message);
             result.issues.push({ roomId: room.id, objectId: object.id, message });
         }
@@ -1448,7 +1448,7 @@ function buildLevelObjectEditor(room,object){
   host.appendChild(field('Количество',inputNumber(object.amount,v=>object.amount=Math.max(1,Math.floor(v)))));
   if(object.type==='lever'||object.type==='door'){
     host.appendChild(field('ID целевой двери/объекта',inputText(object.targetObjectId||'',v=>object.targetObjectId=v.trim())));
-    const linkHint=document.createElement('p');linkHint.className='ed-hint';linkHint.textContent='Необязательно. Для рычага укажите ID обычной двери из другой карточки объекта. Старые карты без этого поля продолжают работать.';host.appendChild(linkHint);
+    const linkHint=document.createElement('p');linkHint.className='ed-hint';linkHint.textContent='Необязательно. Рычаг может управлять обычной дверью, лифтом или locked-shortcut по ID объекта. Старые карты без этого поля продолжают работать.';host.appendChild(linkHint);
   }
   const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
   const clone=btn('⧉ Клонировать объект','',()=>{roomObjects(room).push(cloneLevelObject(room,object));renderObjectEditor();});
