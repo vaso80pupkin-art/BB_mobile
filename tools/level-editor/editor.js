@@ -1900,6 +1900,19 @@ function buildGroupEditor(){
   const doors=document.createElement('div');doors.className='ed-btns';
   sides.forEach(([side,label])=>{doors.appendChild(btn('Открыть '+label,'',()=>{entries.forEach(entry=>{ensureRoomGeometry(entry.room);entry.room.doors[side]=true;entry.room.doorCells[side]=[4];});render();toast('Проём применён к группе');}));doors.appendChild(btn('Закрыть '+label,'',()=>{entries.forEach(entry=>{ensureRoomGeometry(entry.room);entry.room.doors[side]=false;entry.room.doorCells[side]=[];});render();toast('Стена применена к группе');}));});
   host.appendChild(field('Массовая настройка проёмов',doors));
+  const objects=entries.flatMap(entry=>roomObjects(entry.room));
+  const objectActions=document.createElement('div');objectActions.className='ed-btns';
+  const applyObjects=(change,message)=>{objects.forEach(change);render();buildGroupEditor();toast(message+' · объектов: '+objects.length);};
+  objectActions.appendChild(btn('Включить все объекты','',()=>applyObjects(object=>{object.enabled=true;},'Объекты включены')));
+  objectActions.appendChild(btn('Выключить все объекты','',()=>applyObjects(object=>{object.enabled=false;},'Объекты выключены')));
+  objectActions.appendChild(btn('Включить коллизию','',()=>applyObjects(object=>{object.collidable=true;},'Коллизия включена')));
+  objectActions.appendChild(btn('Выключить коллизию','',()=>applyObjects(object=>{object.collidable=false;},'Коллизия выключена')));
+  host.appendChild(field('Массовые операции над объектами ('+objects.length+')',objectActions));
+  let scaleFactor=1;
+  const scaleActions=document.createElement('div');scaleActions.className='ed-two';
+  scaleActions.appendChild(field('Множитель масштаба',inputNumber(1,value=>{scaleFactor=Math.max(0.05,value);})));
+  scaleActions.appendChild(btn('Применить масштаб','good',()=>applyObjects(object=>{object.scale=object.scale||{x:1,y:1,z:1};object.scale.x=Math.max(0.05,object.scale.x*scaleFactor);object.scale.y=Math.max(0.05,object.scale.y*scaleFactor);object.scale.z=Math.max(0.05,object.scale.z*scaleFactor);},'Масштаб применён')));
+  host.appendChild(scaleActions);
   const info=document.createElement('p');info.className='ed-hint';info.textContent='Для выбора: удерживайте Shift и нажимайте комнаты. Перетаскивание любой выбранной комнаты перемещает всю группу.';host.appendChild(info);
 }
 

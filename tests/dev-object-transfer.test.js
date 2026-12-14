@@ -167,5 +167,10 @@ test('group editor applies room kinds and exact door sides without replacing obj
   assert.match(drawer, /Массовая настройка проёмов/);
   assert.match(drawer, /entry\.room\.doorCells\[side\]=\[4\]/);
   assert.match(drawer, /Сколько альтернатив нужно выполнить/);
+  assert.match(drawer, /Массовые операции над объектами/);
+  assert.match(drawer, /Включить все объекты/);
+  assert.match(drawer, /Выключить коллизию/);
+  assert.match(drawer, /Множитель масштаба/);
+  assert.match(drawer, /object\.scale\.x=Math\.max/);
   assert.match(drawer, /if\(multiSelection\.length>1\)\{buildGroupEditor\(\);return;\}/);
 });
