@@ -10130,6 +10130,8 @@ function checkDollProximity(){
     return {from:sideForVector(first.x-a.x,first.z-a.z),to:sideForVector(last.x-b.x,last.z-b.z)};
   }
   function getCorridorPath(a,b){
+    const cacheKey=a.id+'\u0000'+b.id,cached=mapRuntime?.corridorPaths?.get(cacheKey);
+    if(cached)return cached;
     const dx=b.x-a.x,dz=b.z-a.z;
     const candidates=[{x:b.x,z:a.z},{x:a.x,z:b.z}].map(corner=>[{x:a.x,z:a.z},corner,{x:b.x,z:b.z}]
       .filter((p,i,all)=>i===0||Math.hypot(p.x-all[i-1].x,p.z-all[i-1].z)>0.5));
@@ -10143,6 +10145,7 @@ function checkDollProximity(){
     }));
     const compact=candidates.find(clear);
     if(!compact)throw new Error('Связь «'+a.name+' — '+b.name+'» пересекает чужие комнаты; передвиньте комнаты или добавьте проходы по соседним блокам.');
+    mapRuntime?.corridorPaths?.set(cacheKey,compact);
     return compact;
   }
   function registerCorridorOpenings(a,b){
@@ -10184,7 +10187,7 @@ function checkDollProximity(){
     const source=data.sourceMap||editorData;
     if(!source)throw new Error('Сначала загрузите карту редактора.');
     snapshot=snapshot||captureCampaignState();
-    mapRuntime={nodes:new Map(),floorSurfaces:[],roomOpenings:new Map(),roomsByFloor:new Map(),gates:new Map(),finalAccessGate:null,shortcuts:[],pending:[],items:[],devObjects:new Map(),loaded:false,sourceLabel,signature:devMapSignature(data)};
+    mapRuntime={nodes:new Map(),floorSurfaces:[],roomOpenings:new Map(),roomsByFloor:new Map(),corridorPaths:new Map(),gates:new Map(),finalAccessGate:null,shortcuts:[],pending:[],items:[],devObjects:new Map(),loaded:false,sourceLabel,signature:devMapSignature(data)};
     invalidateDevEventReport();
     devMaterials=new Map();unlockedFloor=1;
     const occupied=[];const seenIds=new Set();

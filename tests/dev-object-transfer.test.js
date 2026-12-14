@@ -126,6 +126,12 @@ test('dev floor surfaces reuse cached materials across large maps', () => {
   assert.match(sandbox, /material=getMaterial\(color,0\.94,0\.015\)/);
 });
 
+test('dev corridor paths are calculated once per room pair during a build', () => {
+  assert.match(sandbox, /corridorPaths:new Map\(\)/);
+  assert.match(sandbox, /const cacheKey=a\.id\+'\\u0000'\+b\.id,cached=mapRuntime\?\.corridorPaths\?\.get\(cacheKey\)/);
+  assert.match(sandbox, /mapRuntime\?\.corridorPaths\?\.set\(cacheKey,compact\)/);
+});
+
 test('level validation reports rooms unreachable from a start room', () => {
   assert.match(topologyValidation, /const adjacency = new Map/);
   assert.match(topologyValidation, /room\.kind === 'start'/);
