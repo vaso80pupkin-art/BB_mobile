@@ -1159,6 +1159,7 @@ const kindNames={room:'обычная комната',lantern:'фонарь во
 let state=defaultState();
 let activeStage='all',activeKind='all';
 let selection=null;
+let multiSelection=[];
 let editMode=false;
 let justDragged=false;
 const embeddedMode=new URLSearchParams(window.location.search).get('embedded')==='1'&&window.parent!==window;
@@ -1240,7 +1241,7 @@ function updateEmbeddedSlotButtons(){
   const status=$('embedded-slot-status');if(status)status.textContent='Редакторский слот P'+embeddedSlot+' · отдельная тестовая карта; сохранение не меняет штатный layout игры.';
 }
 function renderEditorState(){
-  selection=null;activeStage='all';activeKind='all';
+  selection=null;multiSelection=[];activeStage='all';activeKind='all';
   state.floors.forEach(f=>f.rooms.forEach(room=>{ensureRoomGeometry(room);roomObjects(room);}));
   state.wings.forEach(w=>w.rooms.forEach(room=>{ensureRoomGeometry(room);roomObjects(room);}));
   if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
@@ -1469,12 +1470,30 @@ function drawFinal(){
 /* --- tools/level-editor/js/selection.js --- */
 function restoreSelection(){
   document.querySelectorAll('.selected').forEach(n=>n.classList.remove('selected'));
-  if(!selection)return;
+  const selected=multiSelection.length?multiSelection:(selection?[selection]:[]);
+  if(!selected.length)return;
+  selected.forEach(item=>{
+    let node=null;
+    if(item.type==='room')node=document.querySelector('.room[data-floor="'+item.floorId+'"][data-id="'+item.roomId+'"]');
+    else if(item.type==='wing-room')node=document.querySelector('.wing-room[data-wing="'+item.wingId+'"][data-id="'+item.roomId+'"]');
+    if(node)node.classList.add('selected');
+  });
+  if(multiSelection.length>1){const status=$('selection-status');if(status)status.textContent='Выбрано комнат: '+multiSelection.length+' · Shift-клик добавляет или убирает комнату';return;}
   let n=null;
   if(selection.type==='floor')n=document.querySelector('.floor[data-floor="'+selection.floorId+'"]');
   else if(selection.type==='room')n=document.querySelector('.room[data-floor="'+selection.floorId+'"][data-id="'+selection.roomId+'"]');
   else if(selection.type==='wing-room')n=document.querySelector('.wing-room[data-wing="'+selection.wingId+'"][data-id="'+selection.roomId+'"]');
   if(n)n.classList.add('selected');
+  const status=$('selection-status');if(status)status.textContent='Shift-клик: выбрать несколько комнат для группового перемещения';
+}
+
+function toggleRoomSelection(item){
+  const key=JSON.stringify(item),index=multiSelection.findIndex(candidate=>JSON.stringify(candidate)===key);
+  if(index>=0)multiSelection.splice(index,1);else multiSelection.push(item);
+  selection=multiSelection[multiSelection.length-1]||null;
+  render();
+  if(selection?.type==='room')selectRoom(selection.floorId,selection.roomId,false,true);
+  else if(selection?.type==='wing-room')selectWingRoom(selection.wingId,selection.roomId,false,true);
 }
 
 function updateDetail(f){
@@ -1497,33 +1516,35 @@ function roomCard(title,sub,kindText,enemies,items,back){
 
 function selectFloor(id){
   const f=state.floors.filter(x=>x.id===id)[0];if(!f)return;
+  multiSelection=[];
   selection={type:'floor',floorId:id};
   render();
   updateDetail(f);
   if(editMode){openDrawer();buildFloorEditor(f);}
 }
 
-function selectRoom(floorId,roomId){
+function selectRoom(floorId,roomId,addToGroup=false,keepGroup=false){
   const f=state.floors.filter(x=>x.id===floorId)[0];if(!f)return;
   const room=f.rooms.filter(x=>x.id===roomId)[0];if(!room)return;
-  selection={type:'room',floorId:floorId,roomId:roomId};
+  const item={type:'room',floorId:floorId,roomId:roomId};
+  if(addToGroup)toggleRoomSelection(item);else if(!keepGroup){multiSelection=[item];selection=item;}else selection=item;
   render();
   roomCard(room.name,f.title+' · '+f.stageName,kindNames[room.kind]||'обычная комната',room.enemies,room.items,
     '<a href="#" class="editor-floor-link" data-detail-floor="'+esc(f.id)+'">← ко всему этажу</a>');
   if(editMode){openDrawer();buildRoomEditor(room,{type:'floor',floor:f});}
 }
 
-function selectWingRoom(wingId,roomId){
+function selectWingRoom(wingId,roomId,addToGroup=false,keepGroup=false){
   const w=state.wings.filter(x=>x.id===wingId)[0];if(!w)return;
   const room=w.rooms.filter(x=>x.id===roomId)[0];if(!room)return;
-  selection={type:'wing-room',wingId:wingId,roomId:roomId};
+  const item={type:'wing-room',wingId:wingId,roomId:roomId};
+  if(addToGroup)toggleRoomSelection(item);else if(!keepGroup){multiSelection=[item];selection=item;}else selection=item;
   render();
   const f=state.floors.filter(x=>x.stage===w.stage)[0]||state.floors[0];
   roomCard(room.name,w.title,kindNames[room.kind]||'внешняя комната',room.enemies,room.items,
     '<a href="#" class="editor-floor-link" data-detail-floor="'+esc(f.id)+'">← к этажу</a>');
   if(editMode){openDrawer();buildRoomEditor(room,{type:'wing',wing:w});}
 }
-
 
 ;
 
@@ -1600,16 +1621,20 @@ function attachRoomEvents(g,room,ctx){
   g.addEventListener('click',e=>{
     if(justDragged){justDragged=false;return;}
     e.stopPropagation();
-    if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);
-    else selectWingRoom(ctx.wing.id,room.id);
+    if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id,e.shiftKey);
+    else selectWingRoom(ctx.wing.id,room.id,e.shiftKey);
   });
   if(!editMode)return;
-  let dragging=false,startPt=null,startC=0,startR=0,moved=false,historySnapshot=null;
+  let dragging=false,startPt=null,startC=0,startR=0,moved=false,historySnapshot=null,groupStart=[];
   g.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;
+    if(e.shiftKey)return;
     e.stopPropagation();e.preventDefault();
     const p=toUser(e);
     startPt=p;startC=room.c;startR=room.r;dragging=true;moved=false;
+    const current={type:ctx.type==='floor'?'room':'wing-room',...(ctx.type==='floor'?{floorId:ctx.floor.id}:{wingId:ctx.wing.id}),roomId:room.id};
+    if(!multiSelection.some(item=>JSON.stringify(item)===JSON.stringify(current)))multiSelection=[current];
+    groupStart=multiSelection.map(item=>{const owner=item.type==='room'?state.floors.find(f=>f.id===item.floorId):state.wings.find(w=>w.id===item.wingId);const target=owner?.rooms.find(candidate=>candidate.id===item.roomId);return {item,room:target,c:target?.c,r:target?.r};}).filter(entry=>entry.room);
     historySnapshot=historyStateJSON();captureHistory();
     try{g.setPointerCapture(e.pointerId)}catch(err){}
   });
@@ -1618,7 +1643,7 @@ function attachRoomEvents(g,room,ctx){
     const p=toUser(e);
     const dx=p.x-startPt.x,dy=p.y-startPt.y;
     if(Math.abs(dx)>3||Math.abs(dy)>3)moved=true;
-    g.setAttribute('transform','translate('+dx+' '+dy+')');
+    groupStart.forEach(entry=>{const selector=entry.item.type==='room'?'.room[data-floor="'+entry.item.floorId+'"][data-id="'+entry.item.roomId+'"]':'.wing-room[data-wing="'+entry.item.wingId+'"][data-id="'+entry.item.roomId+'"]';document.querySelector(selector)?.setAttribute('transform','translate('+dx+' '+dy+')');});
   });
   const finish=e=>{
     if(!dragging)return;
@@ -1631,10 +1656,10 @@ function attachRoomEvents(g,room,ctx){
     const dx=p.x-startPt.x,dy=p.y-startPt.y;
     const sx=ctx.type==='floor'?60:46, sy=ctx.type==='floor'?25:21;
     const dc=(dx/sx+dy/sy)/2, dr=(dy/sy-dx/sx)/2;
-    room.c=Math.round((startC+dc)*4)/4;
-    room.r=Math.round((startR+dr)*4)/4;
-    if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id);
-    else selectWingRoom(ctx.wing.id,room.id);
+    groupStart.forEach(entry=>{entry.room.c=Math.round((entry.c+dc)*4)/4;entry.room.r=Math.round((entry.r+dr)*4)/4;});
+    if(ctx.type==='floor')selectRoom(ctx.floor.id,room.id,false,true);
+    else selectWingRoom(ctx.wing.id,room.id,false,true);
+    groupStart=[];
     historySnapshot=null;
   };
   g.addEventListener('pointerup',finish);
@@ -2541,7 +2566,7 @@ $('import-file').addEventListener('change',e=>{
       state=o;
       if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
       if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
-      selection=null;
+      selection=null;multiSelection=[];
       activeStage='all';activeKind='all';
       renderStageButtons();renderKindButtons();renderEditorLists();
       render();selectFloor(state.floors[0].id);renderObjectEditor();
@@ -2555,7 +2580,7 @@ $('reset-btn').addEventListener('click',()=>{
   if(!confirm('Сбросить карту к исходной схеме? Все правки будут потеряны.'))return;
   captureHistory();
   state=defaultState();
-  selection=null;activeStage='all';activeKind='all';
+  selection=null;multiSelection=[];activeStage='all';activeKind='all';
   try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
   renderStageButtons();renderKindButtons();renderEditorLists();
   render();selectFloor(state.floors[0].id);renderObjectEditor();

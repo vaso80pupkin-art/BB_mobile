@@ -16,6 +16,8 @@ const validationRuntime = fs.readFileSync(path.join(root, 'tools/level-editor/js
 const editorTypes = fs.readFileSync(path.join(root, 'tools/level-editor/types/level-editor.d.ts'), 'utf8');
 const editorHtml = fs.readFileSync(path.join(root, 'tools/level-editor/index.html'), 'utf8');
 const storage = fs.readFileSync(path.join(root, 'tools/level-editor/js/storage.js'), 'utf8');
+const drag = fs.readFileSync(path.join(root, 'tools/level-editor/js/drag.js'), 'utf8');
+const selection = fs.readFileSync(path.join(root, 'tools/level-editor/js/selection.js'), 'utf8');
 
 test('dev runtime has dedicated branches for editor object visuals', () => {
   for (const branch of ["type==='chest'", "type==='lever'", "type==='door'", "type==='rope'", "type==='lift'"]) {
@@ -142,4 +144,14 @@ test('editor keeps independent map versions per slot', () => {
   assert.match(storage, /function restoreMapVersion/);
   assert.match(storage, /slice\(0,20\)/);
   assert.match(editorTypes, /requiresAnyObjectIds\?: string\[\]/);
+});
+
+test('editor supports grouped room selection and movement', () => {
+  assert.match(selection, /multiSelection\.length/);
+  assert.match(selection, /function toggleRoomSelection/);
+  assert.match(selection, /Выбрано комнат/);
+  assert.match(drag, /groupStart/);
+  assert.match(drag, /if\(e\.shiftKey\)return/);
+  assert.match(drag, /entry\.room\.c=Math\.round/);
+  assert.match(drag, /entry\.room\.r=Math\.round/);
 });

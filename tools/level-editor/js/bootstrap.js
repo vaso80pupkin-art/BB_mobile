@@ -79,7 +79,7 @@ $('import-file').addEventListener('change',e=>{
       state=o;
       if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
       if(!state.kindButtons)state.kindButtons=[{key:'all',label:'Все типы'},{key:'secret',label:'Секреты'},{key:'shortcut',label:'Шорткаты'},{key:'boss',label:'Боссы'}];
-      selection=null;
+      selection=null;multiSelection=[];
       activeStage='all';activeKind='all';
       renderStageButtons();renderKindButtons();renderEditorLists();
       render();selectFloor(state.floors[0].id);renderObjectEditor();
@@ -93,7 +93,7 @@ $('reset-btn').addEventListener('click',()=>{
   if(!confirm('Сбросить карту к исходной схеме? Все правки будут потеряны.'))return;
   captureHistory();
   state=defaultState();
-  selection=null;activeStage='all';activeKind='all';
+  selection=null;multiSelection=[];activeStage='all';activeKind='all';
   try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
   renderStageButtons();renderKindButtons();renderEditorLists();
   render();selectFloor(state.floors[0].id);renderObjectEditor();

@@ -2,6 +2,7 @@
 let state=defaultState();
 let activeStage='all',activeKind='all';
 let selection=null;
+let multiSelection=[];
 let editMode=false;
 let justDragged=false;
 const embeddedMode=new URLSearchParams(window.location.search).get('embedded')==='1'&&window.parent!==window;
@@ -83,7 +84,7 @@ function updateEmbeddedSlotButtons(){
   const status=$('embedded-slot-status');if(status)status.textContent='Редакторский слот P'+embeddedSlot+' · отдельная тестовая карта; сохранение не меняет штатный layout игры.';
 }
 function renderEditorState(){
-  selection=null;activeStage='all';activeKind='all';
+  selection=null;multiSelection=[];activeStage='all';activeKind='all';
   state.floors.forEach(f=>f.rooms.forEach(room=>{ensureRoomGeometry(room);roomObjects(room);}));
   state.wings.forEach(w=>w.rooms.forEach(room=>{ensureRoomGeometry(room);roomObjects(room);}));
   if(!state.stageButtons)state.stageButtons=[{key:'all',label:'Вся карта'},{key:'1',label:'Этап 1'},{key:'2',label:'Этап 2'},{key:'3',label:'Этап 3'},{key:'4',label:'Этап 4'},{key:'final',label:'Финал'}];
