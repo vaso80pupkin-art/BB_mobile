@@ -757,6 +757,16 @@
     return !devObjectRequirementsMet(object);
   }
 
+  function devRequirementHint(object){
+    const nameFor=id=>{const interaction=mapRuntime?.devObjects.get(id);return interaction?.object?.name||interaction?.label||id;};
+    const required=Array.isArray(object?.requiresObjectIds)?object.requiresObjectIds.map(id=>String(id||'').trim()).filter(Boolean):[];
+    const alternatives=Array.isArray(object?.requiresAnyObjectIds)?object.requiresAnyObjectIds.map(id=>String(id||'').trim()).filter(Boolean):[];
+    const parts=[];
+    if(required.length)parts.push('сначала: '+required.map(nameFor).join(', '));
+    if(alternatives.length)parts.push('нужно '+Math.max(1,Math.min(alternatives.length,Math.floor(Number(object?.requiresAnyCount)||1)))+' из: '+alternatives.map(nameFor).join(', '));
+    return parts.join(' · ')||'выполните связанные события';
+  }
+
   function spawnDevLiftObject(room,object){
     const scale=object.scale||{x:1,y:1,z:1},x=room.x+(object.x||0),z=room.z+(object.z||0),lowerY=room.y+(Number.isFinite(object.lowerY)?object.lowerY:0),upperY=Number.isFinite(object.upperY)?object.upperY:lowerY+17,width=Math.max(2,object.width||4.8);
     const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x555e61,metalness:0.72,roughness:0.52}),railMat=new THREE.MeshStandardMaterial({color:0xa8976b,metalness:0.68,roughness:0.48});
@@ -882,33 +892,33 @@
   function handleDevSandboxInteraction(item){
     if(!window.devSandboxActive||!item)return false;
     if(item.type==='devTravel'){
-      if(item.object&&!devObjectRequirementsMet(item.object)){notify('ОБЪЕКТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ');return true;}
-      if(item.locked){notify('ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ');return true;}
-      if(item.floorIndex>unlockedFloor){notify('ПОДЪЁМ ЗАПЕЧАТАН — ПОБЕДИТЕ БОССА ПРЕДЫДУЩЕГО ЭТАЖА');return true;}
+      if(item.object&&!devObjectRequirementsMet(item.object)){notify('ОБЪЕКТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ. Подсказка: '+devRequirementHint(item.object)+'.');return true;}
+      if(item.locked){notify('ЛИФТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ. Подсказка: найдите рычаг, управляющий этим лифтом.');return true;}
+      if(item.floorIndex>unlockedFloor){notify('ПОДЪЁМ ЗАПЕЧАТАН — ПОБЕДИТЕ БОССА ПРЕДЫДУЩЕГО ЭТАЖА. Подсказка: сначала зачистите предыдущий этаж.');return true;}
       const target=mapRuntime.nodes.get(item.targetId);if(!target)return true;
       hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;player.respawnPoint={x:target.x,y:target.y,z:target.z,loc:0,floor:target.floorIndex,floorIndex:target.floorIndex,roomId:target.id};
       updateDevSandboxLocationLabel(true);notify(item.label+': '+target.name);return true;
     }
     if(item.type==='devShortcut'){
-      if(item.object&&!devObjectRequirementsMet(item.object)){notify('ШОРТКАТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ');return true;}
-      if(item.locked){notify('ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ');return true;}
+      if(item.object&&!devObjectRequirementsMet(item.object)){notify('ШОРТКАТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ. Подсказка: '+devRequirementHint(item.object)+'.');return true;}
+      if(item.locked){notify('ШОРТКАТ ЗАПЕРТ — АКТИВИРУЙТЕ СВЯЗАННЫЙ РЫЧАГ. Подсказка: найдите связанный рычаг.');return true;}
       const target=mapRuntime.nodes.get(item.toId);if(!target)return true;
       hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;notify('ОДНОСТОРОННИЙ ШОРТКАТ → '+target.name);updateDevSandboxLocationLabel(true);return true;
     }
     if(item.type==='devBossExit'){
-      const gate=mapRuntime.gates.get(item.roomId);if(!gate||!gate.opened){notify('ДВЕРЬ ЗАПЕРТА — ПОБЕДИТЕ БОССА');return true;}
+      const gate=mapRuntime.gates.get(item.roomId);if(!gate||!gate.opened){notify('ДВЕРЬ ЗАПЕРТА — ПОБЕДИТЕ БОССА. Подсказка: сначала победите босса этой комнаты.');return true;}
       if(item.final){notify('ТЕСТОВЫЙ МАРШРУТ ЗАВЕРШЁН · СЮЖЕТНАЯ КАМПАНИЯ НЕ ИЗМЕНЕНА');return true;}
       const target=mapRuntime.nodes.get(item.targetId);if(target){hunter.position.set(target.x,target.y,target.z);currentFloorIndex=target.floorIndex;player.respawnPoint={x:target.x,y:target.y,z:target.z,loc:0,floor:target.floorIndex,floorIndex:target.floorIndex,roomId:target.id};updateDevSandboxLocationLabel(true);notify('ПЕРЕХОД ОТКРЫТ: '+target.name);}return true;
     }
     if(item.type==='devObject'){
       const object=item.object,type=String(object?.type||'');
-      if(!devObjectRequirementsMet(object)){notify('ОБЪЕКТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ');return true;}
+      if(!devObjectRequirementsMet(object)){notify('ОБЪЕКТ ЗАПЕРТ — ВЫПОЛНИТЕ ПРЕДЫДУЩИЕ СОБЫТИЯ. Подсказка: '+devRequirementHint(object)+'.');return true;}
       if(item.used&&type!=='door')return true;
       if(type==='chest'){
         item.used=true;object.enabled=false;
         invalidateDevEventReport();
         if(item.mesh?.children?.[1]){item.mesh.children[1].rotation.x=-0.72;item.mesh.children[1].position.y=1.18;}
-        notify('СУНДУК ОТКРЫТ · ТЕСТОВЫЙ ОБЪЕКТ');
+        notify('СУНДУК ОТКРЫТ · ТЕСТОВЫЙ ОБЪЕКТ. Подсказка: связанные prerequisites выполнены.');
       }else if(type==='lever'){
         item.used=true;object.enabled=false;
         invalidateDevEventReport();
@@ -930,13 +940,13 @@
         notify('ПРЕДМЕТ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='key'){
         item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;invalidateDevEventReport();
-        notify('КЛЮЧ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');
+        notify('КЛЮЧ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ. Подсказка: теперь доступны объекты, требующие этот ключ.');
       }else if(type==='trap'){
         item.used=true;invalidateDevEventReport();
         item.mesh?.traverse?.(child=>{if(child.material?.color)child.material.color.setHex(0x555555);});
-        notify('ЛОВУШКА СРАБОТАЛА · ТЕСТОВЫЙ ОБЪЕКТ');
+        notify('ЛОВУШКА СРАБОТАЛА · ТЕСТОВЫЙ ОБЪЕКТ. Подсказка: повторная активация не требуется.');
       }else if(type==='door'){
-        if(object.locked===true&&!object.opened){notify('ДВЕРЬ ЗАПЕРТА · ТЕСТОВЫЙ ОБЪЕКТ');return true;}
+        if(object.locked===true&&!object.opened){notify('ДВЕРЬ ЗАПЕРТА · ТЕСТОВЫЙ ОБЪЕКТ. Подсказка: найдите рычаг или выполните prerequisite.');return true;}
         setDevDoorState(item,object.opened!==true);
         notify(object.opened?'ДВЕРЬ ОТКРЫТА · ТЕСТОВЫЙ ОБЪЕКТ':'ДВЕРЬ ЗАКРЫТА · ТЕСТОВЫЙ ОБЪЕКТ');
       }
