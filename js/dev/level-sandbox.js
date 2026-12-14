@@ -807,17 +807,17 @@
       if(type==='blood-puddle'){
         material=new THREE.MeshStandardMaterial({color:0x260b0d,roughness:0.3,metalness:0.1,transparent:true,opacity:0.78,depthWrite:false});mesh=new THREE.Mesh(new THREE.CircleGeometry(1.5,24),material);mesh.rotation.x=-Math.PI/2;
       }else if(type==='bat'){
-        material=new THREE.MeshStandardMaterial({color:0x17131b,roughness:0.9});mesh=new THREE.Group();mesh.add(new THREE.Mesh(new THREE.SphereGeometry(0.35,8,6),material));for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.55),material);wing.position.x=side*0.45;wing.rotation.y=side*0.35;mesh.add(wing);}
+        material=getMaterial(0x17131b,0.9);mesh=new THREE.Group();mesh.add(new THREE.Mesh(new THREE.SphereGeometry(0.35,8,6),material));for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.55),material);wing.position.x=side*0.45;wing.rotation.y=side*0.35;mesh.add(wing);}
       }else if(type==='bench'){
-        material=new THREE.MeshStandardMaterial({color:0x4b3023,roughness:0.9});mesh=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.35,0.7),material);mesh.position.y=1.2;
+        material=getMaterial(0x4b3023,0.9);mesh=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.35,0.7),material);mesh.position.y=1.2;
       }else if(type==='barrel'){
-        material=new THREE.MeshStandardMaterial({color:0x49352a,roughness:0.86});mesh=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.7,1.5,12),material);mesh.position.y=0.75;
+        material=getMaterial(0x49352a,0.86);mesh=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.7,1.5,12),material);mesh.position.y=0.75;
       }else if(type==='crate'){
-        material=new THREE.MeshStandardMaterial({color:0x5a3f28,roughness:0.9});mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),material);mesh.position.y=0.75;
+        material=getMaterial(0x5a3f28,0.9);mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),material);mesh.position.y=0.75;
       }else if(type==='item'){
         material=new THREE.MeshStandardMaterial({color:0xd4ad4f,emissive:0x6a3c08,emissiveIntensity:0.35,metalness:0.4,roughness:0.35});mesh=new THREE.Mesh(new THREE.OctahedronGeometry(0.6,0),material);mesh.position.y=0.8;
       }else if(type==='chest'){
-        material=new THREE.MeshStandardMaterial({color:0x8d6338,roughness:0.82,metalness:0.16});mesh=new THREE.Group();
+        material=getMaterial(0x8d6338,0.82,0.16);mesh=new THREE.Group();
         const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.85,1.05),material);body.position.y=0.48;mesh.add(body);
         const lid=new THREE.Mesh(new THREE.BoxGeometry(1.68,0.18,1.12),material);lid.position.y=0.98;mesh.add(lid);
       }else if(type==='lever'){
@@ -826,16 +826,16 @@
         const post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,0.92,8),metal);post.position.y=0.68;mesh.add(post);
         const handle=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.72,0.18),brass);handle.position.set(0.22,0.88,0);handle.rotation.z=-0.48;mesh.add(handle);
       }else if(type==='door'&&object.variant==='locked-shortcut'){
-        material=new THREE.MeshStandardMaterial({color:0x6d9c65,metalness:0.35,roughness:0.7});mesh=new THREE.Mesh(new THREE.BoxGeometry(5.6,4.6,0.35),material);mesh.position.y=2.3;
+        material=getMaterial(0x6d9c65,0.7,0.35);mesh=new THREE.Mesh(new THREE.BoxGeometry(5.6,4.6,0.35),material);mesh.position.y=2.3;
         const target=mapRuntime.nodes.get(object.toRoomId)||mapRuntime.nodes.get(object.fromRoomId);
         if(target){
           const interaction={type:'devShortcut',object,objectId:object.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y,fromId:room.id,toId:target.id,locked:devObjectControlledByLever(object.id)||devObjectLockedByRequirements(object),label:'ШОРТКАТ'};
           worldInteractables.push(interaction);mapRuntime.devObjects.set(object.id,interaction);
         }
       }else if(type==='door'){
-        material=new THREE.MeshStandardMaterial({color:0x765038,metalness:0.28,roughness:0.76});mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(2,object.width||5.4),Math.max(2,object.height||4.6),Math.max(0.24,object.depth||0.35)),material);mesh.position.y=Math.max(1,Number(object.height||4.6)/2);
+        material=getMaterial(0x765038,0.76,0.28);mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(2,object.width||5.4),Math.max(2,object.height||4.6),Math.max(0.24,object.depth||0.35)),material);mesh.position.y=Math.max(1,Number(object.height||4.6)/2);
       }else{
-        material=new THREE.MeshStandardMaterial({color:0x6c7170,roughness:0.85});mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
+        material=getMaterial(0x6c7170,0.85);mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
       }
       addDevObjectMesh(room,object,mesh,!!object.collidable);
       if(type==='chest'||type==='lever'||type==='item'||(type==='door'&&object.variant!=='locked-shortcut')){

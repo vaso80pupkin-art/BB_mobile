@@ -132,6 +132,16 @@ test('dev corridor paths are calculated once per room pair during a build', () =
   assert.match(sandbox, /mapRuntime\?\.corridorPaths\?\.set\(cacheKey,compact\)/);
 });
 
+test('repeated dev decorations reuse cached standard materials', () => {
+  for (const expression of [
+    /material=getMaterial\(0x17131b,0\.9\)/,
+    /material=getMaterial\(0x4b3023,0\.9\)/,
+    /material=getMaterial\(0x49352a,0\.86\)/,
+    /material=getMaterial\(0x5a3f28,0\.9\)/,
+    /material=getMaterial\(0x765038,0\.76,0\.28\)/
+  ]) assert.match(sandbox, expression);
+});
+
 test('level validation reports rooms unreachable from a start room', () => {
   assert.match(topologyValidation, /const adjacency = new Map/);
   assert.match(topologyValidation, /room\.kind === 'start'/);
