@@ -1,6 +1,6 @@
 export type DoorSide = 'north' | 'east' | 'south' | 'west';
 export type RoomKind = 'room' | 'start' | 'lantern' | 'lift' | 'rope' | 'boss' | 'secret' | 'dead' | 'secret-dead' | 'shortcut';
-export type LevelObjectType = 'enemy' | 'boss' | 'bat' | 'lantern' | 'chest' | 'item' | 'blood-puddle' | 'bench' | 'barrel' | 'crate' | 'door' | 'lever' | 'lift' | 'rope' | 'stair' | 'decoration';
+export type LevelObjectType = 'enemy' | 'boss' | 'bat' | 'lantern' | 'chest' | 'item' | 'key' | 'trap' | 'blood-puddle' | 'bench' | 'barrel' | 'crate' | 'door' | 'lever' | 'lift' | 'rope' | 'stair' | 'decoration';
 
 export interface Vector3 {
   x: number;

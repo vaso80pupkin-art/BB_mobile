@@ -23,7 +23,7 @@ const selection = fs.readFileSync(path.join(root, 'tools/level-editor/js/selecti
 const minimap = fs.readFileSync(path.join(root, 'js/ui/minimap.js'), 'utf8');
 
 test('dev runtime has dedicated branches for editor object visuals', () => {
-  for (const branch of ["type==='chest'", "type==='lever'", "type==='door'", "type==='rope'", "type==='lift'"]) {
+  for (const branch of ["type==='chest'", "type==='lever'", "type==='door'", "type==='rope'", "type==='lift'", "type==='key'", "type==='trap'"]) {
     assert.ok(sandbox.includes(branch), `missing dev object branch: ${branch}`);
   }
   assert.match(sandbox, /addDevObjectMesh\(room,object,mesh,!!object\.collidable\)/);
@@ -48,6 +48,10 @@ test('new editor objects use dev-only interaction handling', () => {
   assert.match(sandbox, /СУНДУК ОТКРЫТ/);
   assert.match(sandbox, /РЫЧАГ АКТИВИРОВАН/);
   assert.match(sandbox, /ПРЕДМЕТ ПОДОБРАН/);
+  assert.match(sandbox, /ПОДОБРАТЬ КЛЮЧ/);
+  assert.match(sandbox, /КЛЮЧ ПОДОБРАН/);
+  assert.match(sandbox, /АКТИВИРОВАТЬ ЛОВУШКУ/);
+  assert.match(sandbox, /ЛОВУШКА СРАБОТАЛА/);
   assert.match(interactables, /window\.devSandboxActive&&!window\.BB_ACTIVE_DUNGEON_PRESET/);
   assert.match(interactables, /devObject:nearbyWorldInteractable\.used/);
   assert.match(sandbox, /mapRuntime\.devObjects\.set\(object\.id,interaction\)/);
@@ -64,6 +68,13 @@ test('new editor objects use dev-only interaction handling', () => {
   assert.match(sandbox, /ОТЧЁТ СОБЫТИЙ/);
   assert.match(sandbox, /выполнено: \$\{counts\.done\}/);
   assert.match(sandbox, /цели рычага/);
+});
+
+test('key and trap participate in the dev event report and prerequisites', () => {
+  assert.match(editorTypes, /'key' \| 'trap'/);
+  assert.match(sandbox, /type==='key'\|\|type==='trap'/);
+  assert.match(sandbox, /\['chest','lever','item','key','trap','door','lift','rope','stair'\]/);
+  assert.match(sandbox, /requiresObjectIds\?\.length/);
 });
 
 test('new editor objects are unlocked by default and can be explicitly locked', () => {

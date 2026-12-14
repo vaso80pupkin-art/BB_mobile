@@ -10557,6 +10557,14 @@ function checkDollProximity(){
         material=getMaterial(0x5a3f28,0.9);mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),material);mesh.position.y=0.75;
       }else if(type==='item'){
         material=new THREE.MeshStandardMaterial({color:0xd4ad4f,emissive:0x6a3c08,emissiveIntensity:0.35,metalness:0.4,roughness:0.35});mesh=new THREE.Mesh(new THREE.OctahedronGeometry(0.6,0),material);mesh.position.y=0.8;
+      }else if(type==='key'){
+        material=new THREE.MeshStandardMaterial({color:0xe0b84f,emissive:0x6a4508,emissiveIntensity:0.42,metalness:0.82,roughness:0.28});mesh=new THREE.Group();
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(0.38,0.1,8,16),material);ring.rotation.x=Math.PI/2;ring.position.y=0.72;mesh.add(ring);
+        const shaft=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.82),material);shaft.position.set(0,0.72,0.55);mesh.add(shaft);
+        const tooth=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.12,0.18),material);tooth.position.set(0,0.72,0.88);mesh.add(tooth);
+      }else if(type==='trap'){
+        material=new THREE.MeshStandardMaterial({color:0xb43d45,emissive:0x4a0d12,emissiveIntensity:0.35,metalness:0.48,roughness:0.4});mesh=new THREE.Group();
+        for(const x of [-0.55,0,0.55]){const spike=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.9,8),material);spike.position.set(x,0.45,0);mesh.add(spike);}
       }else if(type==='chest'){
         material=getMaterial(0x8d6338,0.82,0.16);mesh=new THREE.Group();
         const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.85,1.05),material);body.position.y=0.48;mesh.add(body);
@@ -10579,9 +10587,9 @@ function checkDollProximity(){
         material=getMaterial(0x6c7170,0.85);mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
       }
       addDevObjectMesh(room,object,mesh,!!object.collidable);
-      if(type==='chest'||type==='lever'||type==='item'||(type==='door'&&object.variant!=='locked-shortcut')){
+      if(type==='chest'||type==='lever'||type==='item'||type==='key'||type==='trap'||(type==='door'&&object.variant!=='locked-shortcut')){
         const interaction={type:'devObject',object,mesh,roomId:room.id,x:room.x+(object.x||0),z:room.z+(object.z||0),y:room.y+(object.y||0),used:false,
-          label:type==='chest'?'ОТКРЫТЬ СУНДУК':type==='lever'?'АКТИВИРОВАТЬ РЫЧАГ':type==='item'?'ПОДОБРАТЬ ПРЕДМЕТ':'ОТКРЫТЬ ДВЕРЬ'};
+          label:type==='chest'?'ОТКРЫТЬ СУНДУК':type==='lever'?'АКТИВИРОВАТЬ РЫЧАГ':type==='item'?'ПОДОБРАТЬ ПРЕДМЕТ':type==='key'?'ПОДОБРАТЬ КЛЮЧ':type==='trap'?'АКТИВИРОВАТЬ ЛОВУШКУ':'ОТКРЫТЬ ДВЕРЬ'};
         worldInteractables.push(interaction);mapRuntime.devObjects.set(object.id,interaction);
       }
     });
@@ -10661,6 +10669,13 @@ function checkDollProximity(){
       }else if(type==='item'){
         item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;invalidateDevEventReport();
         notify('ПРЕДМЕТ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');
+      }else if(type==='key'){
+        item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;invalidateDevEventReport();
+        notify('КЛЮЧ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');
+      }else if(type==='trap'){
+        item.used=true;invalidateDevEventReport();
+        item.mesh?.traverse?.(child=>{if(child.material?.color)child.material.color.setHex(0x555555);});
+        notify('ЛОВУШКА СРАБОТАЛА · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='door'){
         if(object.locked===true&&!object.opened){notify('ДВЕРЬ ЗАПЕРТА · ТЕСТОВЫЙ ОБЪЕКТ');return true;}
         setDevDoorState(item,object.opened!==true);
@@ -10728,7 +10743,7 @@ function checkDollProximity(){
     const entries=new Map();
     mapRuntime.nodes.forEach(room=>(room.objects||[]).forEach(object=>{
       const type=String(object.type||'');
-      if(object.id&&(object.requiresObjectIds?.length||object.requiresAnyObjectIds?.length||['chest','lever','item','door','lift','rope','stair'].includes(type)))entries.set(object.id,{object,room});
+      if(object.id&&(object.requiresObjectIds?.length||object.requiresAnyObjectIds?.length||['chest','lever','item','key','trap','door','lift','rope','stair'].includes(type)))entries.set(object.id,{object,room});
     }));
     const counts={done:0,ready:0,blocked:0};const lines=[];
     entries.forEach(({object,room},id)=>{
