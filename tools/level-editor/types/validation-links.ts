@@ -60,11 +60,20 @@ function validationObjectLinksTyped(rooms: LinkValidationRoom[]): ObjectLinkVali
       result.errors.push(message);
       result.issues.push({ roomId: room.id, objectId: object.id, message });
     });
+    const alternativeRequiredIds = (Array.isArray(object.requiresAnyObjectIds) ? object.requiresAnyObjectIds : [])
+      .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
+      .filter((requiredId, index, all) => !!requiredId && all.indexOf(requiredId) === index);
+    alternativeRequiredIds.forEach(requiredId => {
+      if (objects.has(requiredId)) return;
+      const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" требует отсутствующий альтернативный объект "${requiredId}".`;
+      result.errors.push(message);
+      result.issues.push({ roomId: room.id, objectId: object.id, message });
+    });
   }));
 
   const requirementGraph = new Map<string, string[]>();
   objects.forEach(({ object }, objectId) => {
-    const requiredIds = (Array.isArray(object.requiresObjectIds) ? object.requiresObjectIds : [])
+    const requiredIds = [...(Array.isArray(object.requiresObjectIds) ? object.requiresObjectIds : []), ...(Array.isArray(object.requiresAnyObjectIds) ? object.requiresAnyObjectIds : [])]
       .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
       .filter((requiredId, index, all) => !!requiredId && objects.has(requiredId) && all.indexOf(requiredId) === index);
     requirementGraph.set(objectId, requiredIds);

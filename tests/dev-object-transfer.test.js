@@ -116,6 +116,9 @@ test('playability validation reports dead ends and permanently locked objects', 
   assert.match(playabilityValidation, /simulatedReachable/);
   assert.match(playabilityValidation, /Полное прохождение останавливается/);
   assert.match(playabilityValidation, /edgeGateIds/);
+  assert.match(playabilityValidation, /requiresAnyObjectIds/);
+  assert.match(formatValidation, /requiresAnyObjectIds/);
+  assert.match(sandbox, /requiresAnyObjectIds/);
   assert.match(validationRuntime, /const playability=validationPlayabilityTyped\(allRooms,allEdges\)/);
 });
 

@@ -572,6 +572,11 @@ function playabilityRequirementIds(object) {
         .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
         .filter((requiredId, index, all) => !!requiredId && all.indexOf(requiredId) === index);
 }
+function playabilityAlternativeRequirementIds(object) {
+    return (Array.isArray(object.requiresAnyObjectIds) ? object.requiresAnyObjectIds : [])
+        .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
+        .filter((requiredId, index, all) => !!requiredId && all.indexOf(requiredId) === index);
+}
 function playabilityObjectLabel(object, room) {
     return `"${object.name || object.id}" в комнате "${room.name}"`;
 }
@@ -646,6 +651,9 @@ function validationPlayabilityTyped(rooms, edges) {
     const simulationCanUseObject = (object) => {
         if (!playabilityRequirementIds(object).every(requiredId => simulatedCompleted.has(requiredId)))
             return false;
+        const alternativeIds = playabilityAlternativeRequirementIds(object);
+        if (alternativeIds.length && !alternativeIds.some(requiredId => simulatedCompleted.has(requiredId)))
+            return false;
         const lockedDoorOrTravel = object.locked === true && (object.type === 'door' || object.type === 'lift' || object.variant === 'locked-shortcut');
         return !lockedDoorOrTravel || simulatedUnlocked.has(object.id);
     };
@@ -695,6 +703,9 @@ function validationPlayabilityTyped(rooms, edges) {
             const requirementsMet = playabilityRequirementIds(object).every(requiredId => completed.has(requiredId));
             if (!requirementsMet)
                 return;
+            const alternativeIds = playabilityAlternativeRequirementIds(object);
+            if (alternativeIds.length && !alternativeIds.some(requiredId => completed.has(requiredId)))
+                return;
             const isLockedDoorOrTravel = object.locked === true && (object.type === 'door' || object.type === 'lift' || object.variant === 'locked-shortcut');
             if (isLockedDoorOrTravel && !unlockedByLever.has(object.id))
                 return;
@@ -710,13 +721,16 @@ function validationPlayabilityTyped(rooms, edges) {
         if (!PLAYABILITY_EVENT_TYPES.has(String(object.type || '')) || playableCompleted.has(object.id))
             return;
         const unmet = playabilityRequirementIds(object).filter(requiredId => !playableCompleted.has(requiredId));
+        const alternativeIds = playabilityAlternativeRequirementIds(object);
+        const alternativeMet = !alternativeIds.length || alternativeIds.some(requiredId => playableCompleted.has(requiredId));
         const isLockedDoorOrTravel = object.locked === true && (object.type === 'door' || object.type === 'lift' || object.variant === 'locked-shortcut');
         const controllers = possibleControllers.get(object.id) || [];
         if (isLockedDoorOrTravel && !playableUnlocked.has(object.id) && !controllers.length) {
             result.errors.push(`❌ Объект ${playabilityObjectLabel(object, room)} навсегда заблокирован: нет рычага, который его открывает.`);
         }
-        else if (unmet.length && unmet.every(requiredId => !objectEntries.has(requiredId) || !completed.has(requiredId))) {
-            result.errors.push(`❌ Объект ${playabilityObjectLabel(object, room)} невозможно выполнить: prerequisites не могут быть завершены (${unmet.join(', ')}).`);
+        else if ((unmet.length && unmet.every(requiredId => !objectEntries.has(requiredId) || !completed.has(requiredId))) || (alternativeIds.length && !alternativeMet && alternativeIds.every(requiredId => !objectEntries.has(requiredId) || !completed.has(requiredId)))) {
+            const details = [...unmet, ...(alternativeIds.length && !alternativeMet ? [`любое из: ${alternativeIds.join(', ')}`] : [])];
+            result.errors.push(`❌ Объект ${playabilityObjectLabel(object, room)} невозможно выполнить: prerequisites не могут быть завершены (${details.join(', ')}).`);
         }
         else {
             result.warnings.push(`⚠️ Объект ${playabilityObjectLabel(object, room)} пока заблокирован; проверьте цепочку prerequisites.`);
@@ -790,6 +804,8 @@ function validationFormatTyped(input) {
                 errors.push(`❌ Связь объекта "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список targetObjectIds.`);
             if (object?.requiresObjectIds !== undefined && (!Array.isArray(object.requiresObjectIds) || object.requiresObjectIds.length > 16 || object.requiresObjectIds.some(requiredId => typeof requiredId !== 'string')))
                 errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список requiresObjectIds.`);
+            if (object?.requiresAnyObjectIds !== undefined && (!Array.isArray(object.requiresAnyObjectIds) || object.requiresAnyObjectIds.length > 16 || object.requiresAnyObjectIds.some(requiredId => typeof requiredId !== 'string')))
+                errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список requiresAnyObjectIds.`);
             const scale = object && formatRecord(object.scale);
             ['x', 'y', 'z'].forEach(key => {
                 if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0))
@@ -844,10 +860,20 @@ function validationObjectLinksTyped(rooms) {
             result.errors.push(message);
             result.issues.push({ roomId: room.id, objectId: object.id, message });
         });
+        const alternativeRequiredIds = (Array.isArray(object.requiresAnyObjectIds) ? object.requiresAnyObjectIds : [])
+            .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
+            .filter((requiredId, index, all) => !!requiredId && all.indexOf(requiredId) === index);
+        alternativeRequiredIds.forEach(requiredId => {
+            if (objects.has(requiredId))
+                return;
+            const message = `❌ Объект "${object.name || object.id}" в комнате "${room.name}" требует отсутствующий альтернативный объект "${requiredId}".`;
+            result.errors.push(message);
+            result.issues.push({ roomId: room.id, objectId: object.id, message });
+        });
     }));
     const requirementGraph = new Map();
     objects.forEach(({ object }, objectId) => {
-        const requiredIds = (Array.isArray(object.requiresObjectIds) ? object.requiresObjectIds : [])
+        const requiredIds = [...(Array.isArray(object.requiresObjectIds) ? object.requiresObjectIds : []), ...(Array.isArray(object.requiresAnyObjectIds) ? object.requiresAnyObjectIds : [])]
             .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
             .filter((requiredId, index, all) => !!requiredId && objects.has(requiredId) && all.indexOf(requiredId) === index);
         requirementGraph.set(objectId, requiredIds);
@@ -1689,6 +1715,9 @@ function buildRequirementsEditor(room,object){
   const values=()=>Array.isArray(object.requiresObjectIds)?object.requiresObjectIds:[];
   const input=inputText(values().join(', '),value=>{object.requiresObjectIds=value.split(',').map(id=>id.trim()).filter(Boolean);});
   section.appendChild(field('Требуемые объекты (ID через запятую)',input));
+  const anyValues=()=>Array.isArray(object.requiresAnyObjectIds)?object.requiresAnyObjectIds:[];
+  const anyInput=inputText(anyValues().join(', '),value=>{object.requiresAnyObjectIds=value.split(',').map(id=>id.trim()).filter(Boolean);});
+  section.appendChild(field('Любой из объектов (ID через запятую)',anyInput));
   const chips=document.createElement('div');chips.className='chips';
   const renderChips=()=>{
     chips.innerHTML='';const current=values();
@@ -1704,7 +1733,7 @@ function buildRequirementsEditor(room,object){
   };
   select.addEventListener('change',()=>{if(!select.value)return;object.requiresObjectIds=[...new Set([...values(),select.value])];input.value=object.requiresObjectIds.join(', ');renderChips();renderSelect();select.value='';});
   section.appendChild(field('Выбрать объект из карты',select));
-  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Выберите событие из списка, чтобы добавить его в prerequisites. Можно также ввести ID вручную для старых или специальных объектов.';section.appendChild(hint);
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Первое поле требует выполнения всех указанных событий. Второе — любого одного из указанных событий. Можно вводить ID вручную для старых или специальных объектов.';section.appendChild(hint);
   renderChips();renderSelect();return section;
 }
 

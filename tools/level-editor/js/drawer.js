@@ -69,6 +69,9 @@ function buildRequirementsEditor(room,object){
   const values=()=>Array.isArray(object.requiresObjectIds)?object.requiresObjectIds:[];
   const input=inputText(values().join(', '),value=>{object.requiresObjectIds=value.split(',').map(id=>id.trim()).filter(Boolean);});
   section.appendChild(field('Требуемые объекты (ID через запятую)',input));
+  const anyValues=()=>Array.isArray(object.requiresAnyObjectIds)?object.requiresAnyObjectIds:[];
+  const anyInput=inputText(anyValues().join(', '),value=>{object.requiresAnyObjectIds=value.split(',').map(id=>id.trim()).filter(Boolean);});
+  section.appendChild(field('Любой из объектов (ID через запятую)',anyInput));
   const chips=document.createElement('div');chips.className='chips';
   const renderChips=()=>{
     chips.innerHTML='';const current=values();
@@ -84,7 +87,7 @@ function buildRequirementsEditor(room,object){
   };
   select.addEventListener('change',()=>{if(!select.value)return;object.requiresObjectIds=[...new Set([...values(),select.value])];input.value=object.requiresObjectIds.join(', ');renderChips();renderSelect();select.value='';});
   section.appendChild(field('Выбрать объект из карты',select));
-  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Выберите событие из списка, чтобы добавить его в prerequisites. Можно также ввести ID вручную для старых или специальных объектов.';section.appendChild(hint);
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Первое поле требует выполнения всех указанных событий. Второе — любого одного из указанных событий. Можно вводить ID вручную для старых или специальных объектов.';section.appendChild(hint);
   renderChips();renderSelect();return section;
 }
 

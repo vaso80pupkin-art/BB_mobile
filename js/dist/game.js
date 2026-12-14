@@ -9838,7 +9838,7 @@ function checkDollProximity(){
           room.objects.forEach(object=>{
             if(!plainObject(object)||typeof object.type!=='string'||object.type.length>40)throw new Error('Некорректный объект level design.');
             for(const key of ['x','y','z','rotation'])if(object[key]!==undefined&&(!Number.isFinite(object[key])||Math.abs(object[key])>500))throw new Error('Координата объекта вне диапазона.');
-            for(const key of ['targetObjectIds','requiresObjectIds'])if(object[key]!==undefined&&(!Array.isArray(object[key])||object[key].length>16||object[key].some(value=>typeof value!=='string')))throw new Error('Список связей объекта имеет неверный формат.');
+            for(const key of ['targetObjectIds','requiresObjectIds','requiresAnyObjectIds'])if(object[key]!==undefined&&(!Array.isArray(object[key])||object[key].length>16||object[key].some(value=>typeof value!=='string')))throw new Error('Список связей объекта имеет неверный формат.');
             const scale=object.scale||{};
             for(const key of ['x','y','z'])if(scale[key]!==undefined&&(!Number.isFinite(scale[key])||scale[key]<=0||scale[key]>20))throw new Error('Масштаб объекта должен быть в диапазоне 0.05…20.');
           });
@@ -9897,7 +9897,7 @@ function checkDollProximity(){
           x:Number.isFinite(object.x)?object.x:0,y:Number.isFinite(object.y)?object.y:0,z:Number.isFinite(object.z)?object.z:0,
           rotation:Number.isFinite(object.rotation)?object.rotation:0,
           scale:{x:Number.isFinite(object.scale?.x)?object.scale.x:1,y:Number.isFinite(object.scale?.y)?object.scale.y:1,z:Number.isFinite(object.scale?.z)?object.scale.z:1},
-          variant:String(object.variant||'default'),targetObjectId:String(object.targetObjectId||''),targetObjectIds:Array.isArray(object.targetObjectIds)?object.targetObjectIds.filter(targetId=>typeof targetId==='string').map(targetId=>targetId.trim()).filter(Boolean):[],requiresObjectIds:Array.isArray(object.requiresObjectIds)?object.requiresObjectIds.filter(requiredId=>typeof requiredId==='string').map(requiredId=>requiredId.trim()).filter(Boolean):[],enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
+          variant:String(object.variant||'default'),targetObjectId:String(object.targetObjectId||''),targetObjectIds:Array.isArray(object.targetObjectIds)?object.targetObjectIds.filter(targetId=>typeof targetId==='string').map(targetId=>targetId.trim()).filter(Boolean):[],requiresObjectIds:Array.isArray(object.requiresObjectIds)?object.requiresObjectIds.filter(requiredId=>typeof requiredId==='string').map(requiredId=>requiredId.trim()).filter(Boolean):[],requiresAnyObjectIds:Array.isArray(object.requiresAnyObjectIds)?object.requiresAnyObjectIds.filter(requiredId=>typeof requiredId==='string').map(requiredId=>requiredId.trim()).filter(Boolean):[],enemyType:String(object.enemyType||''),amount:Math.max(1,Math.floor(Number(object.amount)||1)),collidable:!!object.collidable,enabled:object.enabled!==false,
           run:Number.isFinite(object.run)?object.run:28,width:Number.isFinite(object.width)?object.width:4.8,lowerY:Number.isFinite(object.lowerY)?object.lowerY:0,upperY:Number.isFinite(object.upperY)?object.upperY:17,axis:String(object.axis||'z'),locked:object.locked!==false,opensFrom:String(object.opensFrom||''),fromRoomId:String(object.fromRoomId||''),toRoomId:String(object.toRoomId||'')
         })),
         roomSize:canonical?CANONICAL_ROOM_SIZE:ROOM_SIZE,doorWidth:canonical?CANONICAL_DOOR_WIDTH:DOOR_WIDTH,wallHeight:canonical?10.5:WALL_HEIGHT,
@@ -10472,10 +10472,13 @@ function checkDollProximity(){
 
   function devObjectRequirementsMet(object){
     const requiredIds=Array.isArray(object?.requiresObjectIds)?object.requiresObjectIds.map(requiredId=>String(requiredId||'').trim()).filter(Boolean):[];
-    return requiredIds.every(requiredId=>{
+    const allMet=requiredIds.every(requiredId=>{
       const interaction=mapRuntime?.devObjects.get(requiredId);if(!interaction)return false;
       return interaction.used===true||interaction.unlocked===true||interaction.object?.opened===true;
     });
+    const alternativeIds=Array.isArray(object?.requiresAnyObjectIds)?object.requiresAnyObjectIds.map(requiredId=>String(requiredId||'').trim()).filter(Boolean):[];
+    const anyMet=!alternativeIds.length||alternativeIds.some(requiredId=>{const interaction=mapRuntime?.devObjects.get(requiredId);return !!interaction&&(interaction.used===true||interaction.unlocked===true||interaction.object?.opened===true);});
+    return allMet&&anyMet;
   }
 
   function devObjectLockedByRequirements(object){
@@ -10709,16 +10712,17 @@ function checkDollProximity(){
     const entries=new Map();
     mapRuntime.nodes.forEach(room=>(room.objects||[]).forEach(object=>{
       const type=String(object.type||'');
-      if(object.id&&(object.requiresObjectIds?.length||['chest','lever','item','door','lift','rope','stair'].includes(type)))entries.set(object.id,{object,room});
+      if(object.id&&(object.requiresObjectIds?.length||object.requiresAnyObjectIds?.length||['chest','lever','item','door','lift','rope','stair'].includes(type)))entries.set(object.id,{object,room});
     }));
     const counts={done:0,ready:0,blocked:0};const lines=[];
     entries.forEach(({object,room},id)=>{
-      const interaction=mapRuntime.devObjects.get(id),requiredIds=Array.isArray(object.requiresObjectIds)?object.requiresObjectIds.map(requiredId=>String(requiredId||'').trim()).filter(Boolean):[];
+      const interaction=mapRuntime.devObjects.get(id),requiredIds=Array.isArray(object.requiresObjectIds)?object.requiresObjectIds.map(requiredId=>String(requiredId||'').trim()).filter(Boolean):[],alternativeIds=Array.isArray(object.requiresAnyObjectIds)?object.requiresAnyObjectIds.map(requiredId=>String(requiredId||'').trim()).filter(Boolean):[];
       const unmet=requiredIds.filter(requiredId=>{const prerequisite=mapRuntime.devObjects.get(requiredId);return !prerequisite||(prerequisite.used!==true&&prerequisite.unlocked!==true&&prerequisite.object?.opened!==true);});
+      const alternativeMet=!alternativeIds.length||alternativeIds.some(requiredId=>{const prerequisite=mapRuntime.devObjects.get(requiredId);return !!prerequisite&&(prerequisite.used===true||prerequisite.unlocked===true||prerequisite.object?.opened===true);});
       const completed=!!interaction&&(interaction.used===true||interaction.unlocked===true||interaction.object?.opened===true);
-      const blocked=!completed&&(unmet.length>0||interaction?.locked===true||object.locked===true);
+      const blocked=!completed&&(unmet.length>0||!alternativeMet||interaction?.locked===true||object.locked===true);
       const state=completed?'ВЫПОЛНЕНО':blocked?'ЗАБЛОКИРОВАНО':'ДОСТУПНО';counts[completed?'done':blocked?'blocked':'ready']++;
-      const suffix=unmet.length?' · требует: '+unmet.join(', '):'';
+      const suffix=[unmet.length?'требует: '+unmet.join(', '):'',alternativeIds.length&&!alternativeMet?'любое из: '+alternativeIds.join(', '):''].filter(Boolean).join(' · ');
       lines.push(`${state} · ${object.name||id} [${id}] · ${room.name||room.id}${suffix}`);
       if(object.type==='lever'){
         const targetIds=[object.targetObjectId,...(Array.isArray(object.targetObjectIds)?object.targetObjectIds:[])].map(targetId=>String(targetId||'').trim()).filter((targetId,index,all)=>!!targetId&&all.indexOf(targetId)===index);
