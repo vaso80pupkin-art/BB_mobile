@@ -577,6 +577,10 @@ function playabilityAlternativeRequirementIds(object) {
         .map(requiredId => typeof requiredId === 'string' ? requiredId.trim() : '')
         .filter((requiredId, index, all) => !!requiredId && all.indexOf(requiredId) === index);
 }
+function playabilityAlternativeRequirementCount(object, ids) {
+    const count = Number.isInteger(Number(object.requiresAnyCount)) ? Number(object.requiresAnyCount) : 1;
+    return Math.max(1, Math.min(ids.length || 1, count));
+}
 function playabilityObjectLabel(object, room) {
     return `"${object.name || object.id}" в комнате "${room.name}"`;
 }
@@ -652,7 +656,8 @@ function validationPlayabilityTyped(rooms, edges) {
         if (!playabilityRequirementIds(object).every(requiredId => simulatedCompleted.has(requiredId)))
             return false;
         const alternativeIds = playabilityAlternativeRequirementIds(object);
-        if (alternativeIds.length && !alternativeIds.some(requiredId => simulatedCompleted.has(requiredId)))
+        const alternativeCount = playabilityAlternativeRequirementCount(object, alternativeIds);
+        if (alternativeIds.length && alternativeIds.filter(requiredId => simulatedCompleted.has(requiredId)).length < alternativeCount)
             return false;
         const lockedDoorOrTravel = object.locked === true && (object.type === 'door' || object.type === 'lift' || object.variant === 'locked-shortcut');
         return !lockedDoorOrTravel || simulatedUnlocked.has(object.id);
@@ -704,7 +709,8 @@ function validationPlayabilityTyped(rooms, edges) {
             if (!requirementsMet)
                 return;
             const alternativeIds = playabilityAlternativeRequirementIds(object);
-            if (alternativeIds.length && !alternativeIds.some(requiredId => completed.has(requiredId)))
+            const alternativeCount = playabilityAlternativeRequirementCount(object, alternativeIds);
+            if (alternativeIds.length && alternativeIds.filter(requiredId => completed.has(requiredId)).length < alternativeCount)
                 return;
             const isLockedDoorOrTravel = object.locked === true && (object.type === 'door' || object.type === 'lift' || object.variant === 'locked-shortcut');
             if (isLockedDoorOrTravel && !unlockedByLever.has(object.id))
@@ -722,14 +728,15 @@ function validationPlayabilityTyped(rooms, edges) {
             return;
         const unmet = playabilityRequirementIds(object).filter(requiredId => !playableCompleted.has(requiredId));
         const alternativeIds = playabilityAlternativeRequirementIds(object);
-        const alternativeMet = !alternativeIds.length || alternativeIds.some(requiredId => playableCompleted.has(requiredId));
+        const alternativeCount = playabilityAlternativeRequirementCount(object, alternativeIds);
+        const alternativeMet = !alternativeIds.length || alternativeIds.filter(requiredId => playableCompleted.has(requiredId)).length >= alternativeCount;
         const isLockedDoorOrTravel = object.locked === true && (object.type === 'door' || object.type === 'lift' || object.variant === 'locked-shortcut');
         const controllers = possibleControllers.get(object.id) || [];
         if (isLockedDoorOrTravel && !playableUnlocked.has(object.id) && !controllers.length) {
             result.errors.push(`❌ Объект ${playabilityObjectLabel(object, room)} навсегда заблокирован: нет рычага, который его открывает.`);
         }
-        else if ((unmet.length && unmet.every(requiredId => !objectEntries.has(requiredId) || !completed.has(requiredId))) || (alternativeIds.length && !alternativeMet && alternativeIds.every(requiredId => !objectEntries.has(requiredId) || !completed.has(requiredId)))) {
-            const details = [...unmet, ...(alternativeIds.length && !alternativeMet ? [`любое из: ${alternativeIds.join(', ')}`] : [])];
+        else if ((unmet.length && unmet.every(requiredId => !objectEntries.has(requiredId) || !completed.has(requiredId))) || (alternativeIds.length && !alternativeMet && alternativeIds.filter(requiredId => !objectEntries.has(requiredId) || !completed.has(requiredId)).length >= alternativeIds.length - alternativeCount + 1)) {
+            const details = [...unmet, ...(alternativeIds.length && !alternativeMet ? [`нужно ${alternativeCount} из: ${alternativeIds.join(', ')}`] : [])];
             result.errors.push(`❌ Объект ${playabilityObjectLabel(object, room)} невозможно выполнить: prerequisites не могут быть завершены (${details.join(', ')}).`);
         }
         else {
@@ -806,6 +813,8 @@ function validationFormatTyped(input) {
                 errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список requiresObjectIds.`);
             if (object?.requiresAnyObjectIds !== undefined && (!Array.isArray(object.requiresAnyObjectIds) || object.requiresAnyObjectIds.length > 16 || object.requiresAnyObjectIds.some(requiredId => typeof requiredId !== 'string')))
                 errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверный список requiresAnyObjectIds.`);
+            if (object?.requiresAnyCount !== undefined && (!formatFinite(object.requiresAnyCount) || !Number.isInteger(Number(object.requiresAnyCount)) || Number(object.requiresAnyCount) < 1 || Number(object.requiresAnyCount) > 16 || (Array.isArray(object.requiresAnyObjectIds) && Number(object.requiresAnyCount) > object.requiresAnyObjectIds.length)))
+                errors.push(`❌ Объект "${object ? formatObjectName(object, index) : index}" в комнате "${name}" имеет неверное requiresAnyCount: нужно целое число от 1 до количества альтернатив.`);
             const scale = object && formatRecord(object.scale);
             ['x', 'y', 'z'].forEach(key => {
                 if (scale && scale[key] !== undefined && (!formatFinite(scale[key]) || Number(scale[key]) <= 0))
@@ -1745,6 +1754,7 @@ function buildRequirementsEditor(room,object){
   const anyValues=()=>Array.isArray(object.requiresAnyObjectIds)?object.requiresAnyObjectIds:[];
   const anyInput=inputText(anyValues().join(', '),value=>{object.requiresAnyObjectIds=value.split(',').map(id=>id.trim()).filter(Boolean);});
   section.appendChild(field('Любой из объектов (ID через запятую)',anyInput));
+  section.appendChild(field('Сколько альтернатив нужно выполнить',inputNumber(object.requiresAnyCount||1,value=>{object.requiresAnyCount=Math.max(1,Math.floor(value));})));
   const chips=document.createElement('div');chips.className='chips';
   const renderChips=()=>{
     chips.innerHTML='';const current=values();

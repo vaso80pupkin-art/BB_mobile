@@ -41,6 +41,7 @@ export interface LevelObject {
   targetObjectIds?: string[];
   requiresObjectIds?: string[];
   requiresAnyObjectIds?: string[];
+  requiresAnyCount?: number;
   fromRoomId?: string;
   toRoomId?: string;
   [property: string]: unknown;

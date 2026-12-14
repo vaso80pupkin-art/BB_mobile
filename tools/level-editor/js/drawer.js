@@ -72,6 +72,7 @@ function buildRequirementsEditor(room,object){
   const anyValues=()=>Array.isArray(object.requiresAnyObjectIds)?object.requiresAnyObjectIds:[];
   const anyInput=inputText(anyValues().join(', '),value=>{object.requiresAnyObjectIds=value.split(',').map(id=>id.trim()).filter(Boolean);});
   section.appendChild(field('Любой из объектов (ID через запятую)',anyInput));
+  section.appendChild(field('Сколько альтернатив нужно выполнить',inputNumber(object.requiresAnyCount||1,value=>{object.requiresAnyCount=Math.max(1,Math.floor(value));})));
   const chips=document.createElement('div');chips.className='chips';
   const renderChips=()=>{
     chips.innerHTML='';const current=values();

@@ -121,8 +121,11 @@ test('playability validation reports dead ends and permanently locked objects', 
   assert.match(playabilityValidation, /Полное прохождение останавливается/);
   assert.match(playabilityValidation, /edgeGateIds/);
   assert.match(playabilityValidation, /requiresAnyObjectIds/);
+  assert.match(playabilityValidation, /requiresAnyCount/);
   assert.match(formatValidation, /requiresAnyObjectIds/);
+  assert.match(formatValidation, /requiresAnyCount/);
   assert.match(sandbox, /requiresAnyObjectIds/);
+  assert.match(sandbox, /requiresAnyCount/);
   assert.match(validationRuntime, /const playability=validationPlayabilityTyped\(allRooms,allEdges\)/);
 });
 
@@ -144,6 +147,7 @@ test('editor keeps independent map versions per slot', () => {
   assert.match(storage, /function restoreMapVersion/);
   assert.match(storage, /slice\(0,20\)/);
   assert.match(editorTypes, /requiresAnyObjectIds\?: string\[\]/);
+  assert.match(editorTypes, /requiresAnyCount\?: number/);
 });
 
 test('editor supports grouped room selection and movement', () => {
@@ -162,5 +166,6 @@ test('group editor applies room kinds and exact door sides without replacing obj
   assert.match(drawer, /Общий тип комнат/);
   assert.match(drawer, /Массовая настройка проёмов/);
   assert.match(drawer, /entry\.room\.doorCells\[side\]=\[4\]/);
+  assert.match(drawer, /Сколько альтернатив нужно выполнить/);
   assert.match(drawer, /if\(multiSelection\.length>1\)\{buildGroupEditor\(\);return;\}/);
 });
