@@ -24,6 +24,8 @@
   let toolsEnabled=false,devAuthenticatedThisPage=false,devPasswordAttempts=0,devPasswordLocked=false,devPasswordVerificationPending=false;
   let editorData=null,gameData=null,sourceLabel='',statusMessage='Карта не загружена.',applyInProgress=false,selectedEditorSlot=1;
   let mapRuntime=null,snapshot=null,unlockedFloor=1,lastSpawnCheck=0;
+  let devEventReportRevision=0,devEventReportCache={runtime:null,revision:-1,text:''};
+  function invalidateDevEventReport(){devEventReportRevision++;}
   let devMaterials=new Map(),devSharedBoxGeometry=null,devSharedFloorGeometry=null;
   window.devSandboxActive=false;
   window.devSandboxToolsEnabled=toolsEnabled;
@@ -442,6 +444,7 @@
     if(!source)throw new Error('Сначала загрузите карту редактора.');
     snapshot=snapshot||captureCampaignState();
     mapRuntime={nodes:new Map(),floorSurfaces:[],roomOpenings:new Map(),roomsByFloor:new Map(),gates:new Map(),finalAccessGate:null,shortcuts:[],pending:[],items:[],devObjects:new Map(),loaded:false,sourceLabel,signature:devMapSignature(data)};
+    invalidateDevEventReport();
     devMaterials=new Map();unlockedFloor=1;
     const occupied=[];const seenIds=new Set();
     data.rooms.forEach(node=>{
@@ -715,7 +718,7 @@
 
   function setDevDoorState(entry,opened){
     if(!entry||entry.object?.type!=='door')return false;
-    const object=entry.object;object.opened=opened;entry.used=opened;entry.label=opened?'ЗАКРЫТЬ ДВЕРЬ':'ОТКРЫТЬ ДВЕРЬ';
+    const object=entry.object;object.opened=opened;entry.used=opened;entry.label=opened?'ЗАКРЫТЬ ДВЕРЬ':'ОТКРЫТЬ ДВЕРЬ';invalidateDevEventReport();
     if(entry.mesh)entry.mesh.visible=!opened;
     const collider=entry.mesh?.userData?.devCollider;
     if(collider){
@@ -892,10 +895,12 @@
       if(item.used&&type!=='door')return true;
       if(type==='chest'){
         item.used=true;object.enabled=false;
+        invalidateDevEventReport();
         if(item.mesh?.children?.[1]){item.mesh.children[1].rotation.x=-0.72;item.mesh.children[1].position.y=1.18;}
         notify('СУНДУК ОТКРЫТ · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='lever'){
         item.used=true;object.enabled=false;
+        invalidateDevEventReport();
         item.mesh?.traverse?.(child=>{if(child.material?.color)child.material.color.setHex(0x44bb66);});
         const targetIds=[object.targetObjectId,...(Array.isArray(object.targetObjectIds)?object.targetObjectIds:[])].map(targetId=>String(targetId||'').trim()).filter((targetId,index,all)=>!!targetId&&all.indexOf(targetId)===index);
         const targets=targetIds.map(targetId=>mapRuntime.devObjects.get(targetId)).filter(Boolean);let unlocked=0;
@@ -910,7 +915,7 @@
         if(unlocked)notify(unlocked>1?'ЦЕЛИ РЫЧАГА РАЗБЛОКИРОВАНЫ · DEV':'ЦЕЛЬ РЫЧАГА РАЗБЛОКИРОВАНА · DEV');
         else notify('РЫЧАГ АКТИВИРОВАН · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='item'){
-        item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;
+        item.used=true;object.enabled=false;if(item.mesh)item.mesh.visible=false;invalidateDevEventReport();
         notify('ПРЕДМЕТ ПОДОБРАН · ТЕСТОВЫЙ ОБЪЕКТ');
       }else if(type==='door'){
         if(object.locked===true&&!object.opened){notify('ДВЕРЬ ЗАПЕРТА · ТЕСТОВЫЙ ОБЪЕКТ');return true;}
@@ -975,6 +980,7 @@
   }
   function devEventReport(){
     if(!window.devSandboxActive||!mapRuntime?.loaded)return 'Запустите dev-карту, чтобы увидеть состояние событий.';
+    if(devEventReportCache.runtime===mapRuntime&&devEventReportCache.revision===devEventReportRevision)return devEventReportCache.text;
     const entries=new Map();
     mapRuntime.nodes.forEach(room=>(room.objects||[]).forEach(object=>{
       const type=String(object.type||'');
@@ -997,7 +1003,8 @@
       }
     });
     lines.sort((a,b)=>a.localeCompare(b,'ru'));
-    return `СОБЫТИЯ DEV · выполнено: ${counts.done} · доступно: ${counts.ready} · заблокировано: ${counts.blocked}\n${lines.length?lines.join('\n'):'Интерактивных событий на карте не найдено.'}`;
+    const text=`СОБЫТИЯ DEV · выполнено: ${counts.done} · доступно: ${counts.ready} · заблокировано: ${counts.blocked}\n${lines.length?lines.join('\n'):'Интерактивных событий на карте не найдено.'}`;
+    devEventReportCache={runtime:mapRuntime,revision:devEventReportRevision,text};return text;
   }
   function renderDevEventReport(){const report=$('devEventReport');if(report)report.textContent=devEventReport();}
   function drawDevSandboxMinimap(ctx,canvas){

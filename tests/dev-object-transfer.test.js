@@ -112,6 +112,14 @@ test('minimap redraw is throttled without changing its gameplay data source', ()
   assert.match(minimap, /wallColliders\.forEach/);
 });
 
+test('dev event report is cached and invalidated when event state changes', () => {
+  assert.match(sandbox, /let devEventReportRevision=0,devEventReportCache=/);
+  assert.match(sandbox, /function invalidateDevEventReport\(\)/);
+  assert.match(sandbox, /devEventReportCache\.runtime===mapRuntime&&devEventReportCache\.revision===devEventReportRevision/);
+  assert.match(sandbox, /devEventReportCache=\{runtime:mapRuntime,revision:devEventReportRevision,text\}/);
+  assert.match(sandbox, /object\.opened=opened;entry\.used=opened;entry\.label=.*invalidateDevEventReport\(\)/);
+});
+
 test('level validation reports rooms unreachable from a start room', () => {
   assert.match(topologyValidation, /const adjacency = new Map/);
   assert.match(topologyValidation, /room\.kind === 'start'/);
