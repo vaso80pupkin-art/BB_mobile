@@ -61,7 +61,7 @@ function selectRoom(floorId,roomId,addToGroup=false,keepGroup=false){
   render();
   roomCard(room.name,f.title+' · '+f.stageName,kindNames[room.kind]||'обычная комната',room.enemies,room.items,
     '<a href="#" class="editor-floor-link" data-detail-floor="'+esc(f.id)+'">← ко всему этажу</a>');
-  if(editMode){openDrawer();buildRoomEditor(room,{type:'floor',floor:f});}
+  if(editMode){openDrawer();if(multiSelection.length>1)buildGroupEditor();else buildRoomEditor(room,{type:'floor',floor:f});}
 }
 
 function selectWingRoom(wingId,roomId,addToGroup=false,keepGroup=false){
@@ -73,5 +73,5 @@ function selectWingRoom(wingId,roomId,addToGroup=false,keepGroup=false){
   const f=state.floors.filter(x=>x.stage===w.stage)[0]||state.floors[0];
   roomCard(room.name,w.title,kindNames[room.kind]||'внешняя комната',room.enemies,room.items,
     '<a href="#" class="editor-floor-link" data-detail-floor="'+esc(f.id)+'">← к этажу</a>');
-  if(editMode){openDrawer();buildRoomEditor(room,{type:'wing',wing:w});}
+  if(editMode){openDrawer();if(multiSelection.length>1)buildGroupEditor();else buildRoomEditor(room,{type:'wing',wing:w});}
 }

@@ -1531,7 +1531,7 @@ function selectRoom(floorId,roomId,addToGroup=false,keepGroup=false){
   render();
   roomCard(room.name,f.title+' · '+f.stageName,kindNames[room.kind]||'обычная комната',room.enemies,room.items,
     '<a href="#" class="editor-floor-link" data-detail-floor="'+esc(f.id)+'">← ко всему этажу</a>');
-  if(editMode){openDrawer();buildRoomEditor(room,{type:'floor',floor:f});}
+  if(editMode){openDrawer();if(multiSelection.length>1)buildGroupEditor();else buildRoomEditor(room,{type:'floor',floor:f});}
 }
 
 function selectWingRoom(wingId,roomId,addToGroup=false,keepGroup=false){
@@ -1543,7 +1543,7 @@ function selectWingRoom(wingId,roomId,addToGroup=false,keepGroup=false){
   const f=state.floors.filter(x=>x.stage===w.stage)[0]||state.floors[0];
   roomCard(room.name,w.title,kindNames[room.kind]||'внешняя комната',room.enemies,room.items,
     '<a href="#" class="editor-floor-link" data-detail-floor="'+esc(f.id)+'">← к этажу</a>');
-  if(editMode){openDrawer();buildRoomEditor(room,{type:'wing',wing:w});}
+  if(editMode){openDrawer();if(multiSelection.length>1)buildGroupEditor();else buildRoomEditor(room,{type:'wing',wing:w});}
 }
 
 ;
@@ -1867,6 +1867,32 @@ function buildFloorEditor(f){
   host.appendChild(info);
 }
 
+function selectedRoomEntries(){
+  return multiSelection.map(item=>{
+    if(item.type==='room'){
+      const floor=state.floors.find(candidate=>candidate.id===item.floorId),room=floor?.rooms.find(candidate=>candidate.id===item.roomId);
+      return room?{room,ctx:{type:'floor',floor}}:null;
+    }
+    const wing=state.wings.find(candidate=>candidate.id===item.wingId),room=wing?.rooms.find(candidate=>candidate.id===item.roomId);
+    return room?{room,ctx:{type:'wing',wing}}:null;
+  }).filter(Boolean);
+}
+function buildGroupEditor(){
+  const entries=selectedRoomEntries(),host=$('ed-object');host.innerHTML='';
+  const title=document.createElement('div');title.className='ed-title';title.textContent='ГРУППА · '+entries.length+' КОМНАТ';host.appendChild(title);
+  const hint=document.createElement('p');hint.className='ed-hint';hint.textContent='Изменения ниже применяются ко всем выбранным комнатам. Связи, координаты и объекты сохраняются.';host.appendChild(hint);
+  const kindSel=document.createElement('select');const mixed=entries.some(entry=>entry.room.kind!==entries[0]?.room.kind);
+  const empty=document.createElement('option');empty.value='';empty.textContent=mixed?'— оставить текущие типы —':'Выбрать тип комнаты…';kindSel.appendChild(empty);
+  KINDS.forEach(k=>{const option=document.createElement('option');option.value=k[0];option.textContent=k[1];kindSel.appendChild(option);});
+  kindSel.addEventListener('change',()=>{if(!kindSel.value)return;entries.forEach(entry=>entry.room.kind=kindSel.value);render();buildGroupEditor();});
+  host.appendChild(field('Общий тип комнат',kindSel));
+  const sides=[['north','Север'],['east','Восток'],['south','Юг'],['west','Запад']];
+  const doors=document.createElement('div');doors.className='ed-btns';
+  sides.forEach(([side,label])=>{doors.appendChild(btn('Открыть '+label,'',()=>{entries.forEach(entry=>{ensureRoomGeometry(entry.room);entry.room.doors[side]=true;entry.room.doorCells[side]=[4];});render();toast('Проём применён к группе');}));doors.appendChild(btn('Закрыть '+label,'',()=>{entries.forEach(entry=>{ensureRoomGeometry(entry.room);entry.room.doors[side]=false;entry.room.doorCells[side]=[];});render();toast('Стена применена к группе');}));});
+  host.appendChild(field('Массовая настройка проёмов',doors));
+  const info=document.createElement('p');info.className='ed-hint';info.textContent='Для выбора: удерживайте Shift и нажимайте комнаты. Перетаскивание любой выбранной комнаты перемещает всю группу.';host.appendChild(info);
+}
+
 function buildRoomEditor(room,ctx){
   const host=$('ed-object');host.innerHTML='';
   const t=document.createElement('div');t.className='ed-title';t.textContent=room.name||'Комната';host.appendChild(t);
@@ -1964,6 +1990,7 @@ function buildRoomEditor(room,ctx){
 
 function renderObjectEditor(){
   if(!selection){$('ed-object').innerHTML='<p class="ed-hint">Кликните по комнате или этажу на схеме.</p>';return;}
+  if(multiSelection.length>1){buildGroupEditor();return;}
   if(selection.type==='floor'){
     const f=state.floors.filter(x=>x.id===selection.floorId)[0];if(f)buildFloorEditor(f);
   }else if(selection.type==='room'){

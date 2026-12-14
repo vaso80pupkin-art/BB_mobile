@@ -155,3 +155,12 @@ test('editor supports grouped room selection and movement', () => {
   assert.match(drag, /entry\.room\.c=Math\.round/);
   assert.match(drag, /entry\.room\.r=Math\.round/);
 });
+
+test('group editor applies room kinds and exact door sides without replacing objects', () => {
+  assert.match(drawer, /function selectedRoomEntries/);
+  assert.match(drawer, /function buildGroupEditor/);
+  assert.match(drawer, /Общий тип комнат/);
+  assert.match(drawer, /Массовая настройка проёмов/);
+  assert.match(drawer, /entry\.room\.doorCells\[side\]=\[4\]/);
+  assert.match(drawer, /if\(multiSelection\.length>1\)\{buildGroupEditor\(\);return;\}/);
+});
