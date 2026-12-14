@@ -10049,8 +10049,8 @@ function checkDollProximity(){
     if(typeof notify==='function')notify('РЕДАКТОРСКИЙ СЛОТ P'+id+' ЗАПУЩЕН · F9 ДЛЯ ВОЗВРАТА');
     return true;
   }
-  function getMaterial(color,roughness=0.9){
-    const key=color+':'+roughness;if(!devMaterials.has(key))devMaterials.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness:0.035}));return devMaterials.get(key);
+  function getMaterial(color,roughness=0.9,metalness=0.035){
+    const key=color+':'+roughness+':'+metalness;if(!devMaterials.has(key))devMaterials.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness}));return devMaterials.get(key);
   }
   function makeDevBox(cx,cy,cz,w,h,d,color,kind='wall',collide=true){
     if(!devSharedBoxGeometry)devSharedBoxGeometry=new THREE.BoxGeometry(1,1,1);
@@ -10061,7 +10061,7 @@ function checkDollProximity(){
     return {mesh,box:null};
   }
   function addFloorSurface(cx,cz,w,d,y,color){
-    const geom=new THREE.PlaneGeometry(w,d),material=new THREE.MeshStandardMaterial({color,roughness:0.94,metalness:0.015});
+    const geom=new THREE.PlaneGeometry(w,d),material=getMaterial(color,0.94,0.015);
     const mesh=new THREE.Mesh(geom,material);mesh.rotation.x=-Math.PI/2;mesh.position.set(cx,y,cz);mesh.receiveShadow=true;mesh.userData.devSandbox=true;
     scene.add(mesh);floorMeshes.push(mesh);
     mapRuntime.floorSurfaces.push({minX:cx-w/2,maxX:cx+w/2,minZ:cz-d/2,maxZ:cz+d/2,y,roomId:null});

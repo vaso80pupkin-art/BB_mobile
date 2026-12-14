@@ -120,6 +120,12 @@ test('dev event report is cached and invalidated when event state changes', () =
   assert.match(sandbox, /object\.opened=opened;entry\.used=opened;entry\.label=.*invalidateDevEventReport\(\)/);
 });
 
+test('dev floor surfaces reuse cached materials across large maps', () => {
+  assert.match(sandbox, /function getMaterial\(color,roughness=0\.9,metalness=0\.035\)/);
+  assert.match(sandbox, /const key=color\+':'\+roughness\+':'\+metalness/);
+  assert.match(sandbox, /material=getMaterial\(color,0\.94,0\.015\)/);
+});
+
 test('level validation reports rooms unreachable from a start room', () => {
   assert.match(topologyValidation, /const adjacency = new Map/);
   assert.match(topologyValidation, /room\.kind === 'start'/);
