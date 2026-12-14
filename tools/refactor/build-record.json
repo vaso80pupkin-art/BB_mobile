@@ -16,7 +16,7 @@
     "js/gameplay/bloodstain.js": "f569c21a913630cd113e37cf8170c8f97a51d87fcdd006eb5867c079c89ca969",
     "js/combat/status-effects.js": "6f60d253fe7531555a02863b34281760b5bcf4c4c4f7ba7cf5009990bd313e7f",
     "js/effects/attack.js": "26cbed4a73bbca4da1c0a277dad0fb059c578c2b9e19e7de65ce155c362fc53b",
-    "js/ui/minimap.js": "8c02e5a1fc9e6c21645ed2bdf7e6a9c2ddb41a2bc63a5a14cae7bf04725796ae",
+    "js/ui/minimap.js": "095ae0e213c937ecbd477ce3bdbd674a16e8fad750e229955ce275c3507f5387",
     "js/rendering/brightness.js": "09b27f36d17619c2c0b5fd21d92ffe15e94ce2464c62b99ed78608fb9b7ec6fa",
     "js/ui/stage-plan.js": "9a123df2875e5e4b9b10eef414c8ade9f878c51f6d37d58abb0430e2f3bede34",
     "js/rendering/pipeline.js": "6bdf09efe9ad115b41bfb92b1c2016530bd7af61fd923e9371cbe7ce984ca4ca",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "dd6250d6481ccdbfb77d5ebab5c3cd152fa76594c47f70ed6505244d9f93bc89",
+    "js/dist/game.js": "039c48e778369621f1536bd9a8793e31e152ffd4ca243c99e0939ae35eae423a",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
     "tools/level-editor/editor.js": "56d97cfd06e45ca83d4e3d01e1a1d370b68ac1627c9b66215a89d561b9ab1c7c"
   }

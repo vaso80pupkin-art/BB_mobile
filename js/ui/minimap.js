@@ -1,5 +1,10 @@
+let minimapLastDrawAt=0,minimapLastState='';
 function updateMinimap(){
   if(!minimapCtx || !hunter) return;
+  const now=typeof performance!=='undefined'&&performance.now?performance.now():Date.now();
+  const stateKey=[currentFloorIndex,currentLocation,Math.round(hunter.position.x*2),Math.round(hunter.position.z*2),Math.round(hunter.rotation.y*20),enemies.length,lanterns.length,bloodStain?.x||''].join('|');
+  if(now-minimapLastDrawAt<80&&stateKey===minimapLastState)return;
+  minimapLastDrawAt=now;minimapLastState=stateKey;
   if(window.devSandboxActive&&typeof drawDevSandboxMinimap==='function'&&drawDevSandboxMinimap(minimapCtx,minimapCtx.canvas))return;
   const mapWidth=minimapCtx.canvas.width,mapHeight=minimapCtx.canvas.height;
   minimapCtx.fillStyle = 'rgba(0,0,0,0.35)';

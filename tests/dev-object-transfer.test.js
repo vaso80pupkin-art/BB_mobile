@@ -18,6 +18,7 @@ const editorHtml = fs.readFileSync(path.join(root, 'tools/level-editor/index.htm
 const storage = fs.readFileSync(path.join(root, 'tools/level-editor/js/storage.js'), 'utf8');
 const drag = fs.readFileSync(path.join(root, 'tools/level-editor/js/drag.js'), 'utf8');
 const selection = fs.readFileSync(path.join(root, 'tools/level-editor/js/selection.js'), 'utf8');
+const minimap = fs.readFileSync(path.join(root, 'js/ui/minimap.js'), 'utf8');
 
 test('dev runtime has dedicated branches for editor object visuals', () => {
   for (const branch of ["type==='chest'", "type==='lever'", "type==='door'", "type==='rope'", "type==='lift'"]) {
@@ -102,6 +103,13 @@ test('dev object transfer does not replace native campaign loaders', () => {
   assert.match(sandbox, /function exitSandbox\(reloadCampaign=true\)/);
   assert.match(sandbox, /restoreCanonicalDungeonPreset/);
   assert.match(sandbox, /P1–P5/);
+});
+
+test('minimap redraw is throttled without changing its gameplay data source', () => {
+  assert.match(minimap, /let minimapLastDrawAt=0,minimapLastState='';/);
+  assert.match(minimap, /now-minimapLastDrawAt<80&&stateKey===minimapLastState/);
+  assert.match(minimap, /drawDevSandboxMinimap\(minimapCtx,minimapCtx\.canvas\)/);
+  assert.match(minimap, /wallColliders\.forEach/);
 });
 
 test('level validation reports rooms unreachable from a start room', () => {
