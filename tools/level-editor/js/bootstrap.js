@@ -33,6 +33,7 @@ window.addEventListener('resize', () => {
 /* ================= ИНИЦИАЛИЗАЦИЯ ================= */
 function boot(){
   loadState();
+  renderMapVersions();
   resetHistory();
   renderStageButtons();
   renderKindButtons();
@@ -60,6 +61,9 @@ $('undo-btn').addEventListener('click',undoEditor);
 $('redo-btn').addEventListener('click',redoEditor);
 $('ed-close').addEventListener('click',()=>{closeDrawer();});
 $('save-btn').addEventListener('click',saveState);
+$('map-version-save')?.addEventListener('click',saveMapVersion);
+$('map-version-restore')?.addEventListener('click',restoreMapVersion);
+$('map-version-delete')?.addEventListener('click',deleteMapVersion);
 $('backup-btn').addEventListener('click',restoreBackup);
 $('export-btn').addEventListener('click',exportJSON);
 $('import-btn').addEventListener('click',()=>$('import-file').click());

@@ -9,6 +9,7 @@ const EDITOR_SLOT_PREFIX='bb-map-editor-slot-v1-P';
 let embeddedSlot=1;
 let STORAGE_KEY=embeddedMode?EDITOR_SLOT_PREFIX+'1':'bb-map-editor-v1';
 let BACKUP_KEY=STORAGE_KEY+'-backup';
+let VERSIONS_KEY=STORAGE_KEY+'-versions';
 let lastSavedStateJSON='';
 const HISTORY_LIMIT=80;
 let undoHistory=[],redoHistory=[];
@@ -100,10 +101,11 @@ function initializeEmbeddedEditor(){
       const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
       embeddedSlot=slot;STORAGE_KEY=EDITOR_SLOT_PREFIX+slot;
       BACKUP_KEY=STORAGE_KEY+'-backup';
+      VERSIONS_KEY=STORAGE_KEY+'-versions';
       if(message.map&&Array.isArray(message.map.floors)&&Array.isArray(message.map.wings))state=cloneEditorState(message.map);
       else if(!loadState())state=defaultState();
       resetHistory();
-      renderEditorState();lastSavedStateJSON=JSON.stringify(state);updateEmbeddedSlotButtons();
+      renderEditorState();renderMapVersions();lastSavedStateJSON=JSON.stringify(state);updateEmbeddedSlotButtons();
       const save=$('save-state');if(save)save.textContent='Редакторский слот P'+slot+' · изменения сохраняются отдельно';
       return;
     }

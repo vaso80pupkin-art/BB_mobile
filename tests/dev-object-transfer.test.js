@@ -14,6 +14,8 @@ const topologyValidation = fs.readFileSync(path.join(root, 'tools/level-editor/t
 const playabilityValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-playability.ts'), 'utf8');
 const validationRuntime = fs.readFileSync(path.join(root, 'tools/level-editor/js/validation.js'), 'utf8');
 const editorTypes = fs.readFileSync(path.join(root, 'tools/level-editor/types/level-editor.d.ts'), 'utf8');
+const editorHtml = fs.readFileSync(path.join(root, 'tools/level-editor/index.html'), 'utf8');
+const storage = fs.readFileSync(path.join(root, 'tools/level-editor/js/storage.js'), 'utf8');
 
 test('dev runtime has dedicated branches for editor object visuals', () => {
   for (const branch of ["type==='chest'", "type==='lever'", "type==='door'", "type==='rope'", "type==='lift'"]) {
@@ -129,4 +131,15 @@ test('3D preview labels every editor object, including vertical objects', () => 
   assert.match(preview, /function addPreviewObjectLink\(sourceRoom,sourceObject,targetRoom,targetObject\)/);
   assert.match(preview, /editorObjectLink:true/);
   assert.match(preview, /const targetIds=\[object\.targetObjectId/);
+});
+
+test('editor keeps independent map versions per slot', () => {
+  assert.match(editorHtml, /id="map-version-select"/);
+  assert.match(editorHtml, /id="map-version-save"/);
+  assert.match(editorHtml, /id="map-version-restore"/);
+  assert.match(storage, /VERSIONS_KEY/);
+  assert.match(storage, /function saveMapVersion/);
+  assert.match(storage, /function restoreMapVersion/);
+  assert.match(storage, /slice\(0,20\)/);
+  assert.match(editorTypes, /requiresAnyObjectIds\?: string\[\]/);
 });

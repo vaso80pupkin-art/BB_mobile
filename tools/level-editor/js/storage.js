@@ -16,6 +16,38 @@ function saveState(){
     toast('Не удалось сохранить в браузере');
   }
 }
+function readMapVersions(){
+  try{const parsed=JSON.parse(localStorage.getItem(VERSIONS_KEY)||'[]');return Array.isArray(parsed)?parsed:[];}catch(e){return []}
+}
+function renderMapVersions(){
+  const select=$('map-version-select');if(!select)return;
+  const versions=readMapVersions(),previous=select.value;select.innerHTML='';
+  const empty=document.createElement('option');empty.value='';empty.textContent='Выберите версию карты…';select.appendChild(empty);
+  versions.forEach(version=>{const option=document.createElement('option');option.value=version.id;option.textContent=`${version.label} · ${new Date(version.savedAt).toLocaleString()}`;select.appendChild(option);});
+  if(versions.some(version=>version.id===previous))select.value=previous;
+  const status=$('map-version-status');if(status)status.textContent=versions.length?`Сохранено версий: ${versions.length}`:'Версий пока нет';
+}
+function saveMapVersion(){
+  try{
+    const versions=readMapVersions();
+    versions.unshift({id:'v-'+Date.now(),label:'Версия '+(versions.length+1),savedAt:Date.now(),map:cloneEditorState(state)});
+    localStorage.setItem(VERSIONS_KEY,JSON.stringify(versions.slice(0,20)));
+    renderMapVersions();toast('Версия карты сохранена');
+  }catch(e){toast('Не удалось сохранить версию карты')}
+}
+function restoreMapVersion(){
+  const id=$('map-version-select')?.value;if(!id){toast('Сначала выберите версию');return;}
+  const version=readMapVersions().find(candidate=>candidate.id===id);if(!version)return;
+  if(!confirm(`Восстановить ${version.label}? Текущие изменения останутся до сохранения.`))return;
+  captureHistory();state=cloneEditorState(version.map);renderEditorState();
+  $('save-state').textContent=`${version.label} восстановлена · сохраните карту, чтобы применить`;
+  toast('Версия восстановлена');
+}
+function deleteMapVersion(){
+  const id=$('map-version-select')?.value;if(!id){toast('Сначала выберите версию');return;}
+  const versions=readMapVersions().filter(candidate=>candidate.id!==id);
+  try{localStorage.setItem(VERSIONS_KEY,JSON.stringify(versions));renderMapVersions();toast('Версия удалена');}catch(e){toast('Не удалось удалить версию')}
+}
 function restoreBackup(){
   try{
     const backup=localStorage.getItem(BACKUP_KEY);
@@ -36,6 +68,7 @@ function loadState(){
     if(!o||!o.floors||!o.stageButtons)return false;
     state=o;
     $('save-state').textContent='Загружено сохранение из браузера';
+    renderMapVersions();
     return true;
   }catch(e){return false;}
 }

@@ -1166,6 +1166,7 @@ const EDITOR_SLOT_PREFIX='bb-map-editor-slot-v1-P';
 let embeddedSlot=1;
 let STORAGE_KEY=embeddedMode?EDITOR_SLOT_PREFIX+'1':'bb-map-editor-v1';
 let BACKUP_KEY=STORAGE_KEY+'-backup';
+let VERSIONS_KEY=STORAGE_KEY+'-versions';
 let lastSavedStateJSON='';
 const HISTORY_LIMIT=80;
 let undoHistory=[],redoHistory=[];
@@ -1257,10 +1258,11 @@ function initializeEmbeddedEditor(){
       const slot=Number(message.slot);if(!Number.isInteger(slot)||slot<1||slot>5)return;
       embeddedSlot=slot;STORAGE_KEY=EDITOR_SLOT_PREFIX+slot;
       BACKUP_KEY=STORAGE_KEY+'-backup';
+      VERSIONS_KEY=STORAGE_KEY+'-versions';
       if(message.map&&Array.isArray(message.map.floors)&&Array.isArray(message.map.wings))state=cloneEditorState(message.map);
       else if(!loadState())state=defaultState();
       resetHistory();
-      renderEditorState();lastSavedStateJSON=JSON.stringify(state);updateEmbeddedSlotButtons();
+      renderEditorState();renderMapVersions();lastSavedStateJSON=JSON.stringify(state);updateEmbeddedSlotButtons();
       const save=$('save-state');if(save)save.textContent='Редакторский слот P'+slot+' · изменения сохраняются отдельно';
       return;
     }
@@ -1983,6 +1985,38 @@ function saveState(){
     toast('Не удалось сохранить в браузере');
   }
 }
+function readMapVersions(){
+  try{const parsed=JSON.parse(localStorage.getItem(VERSIONS_KEY)||'[]');return Array.isArray(parsed)?parsed:[];}catch(e){return []}
+}
+function renderMapVersions(){
+  const select=$('map-version-select');if(!select)return;
+  const versions=readMapVersions(),previous=select.value;select.innerHTML='';
+  const empty=document.createElement('option');empty.value='';empty.textContent='Выберите версию карты…';select.appendChild(empty);
+  versions.forEach(version=>{const option=document.createElement('option');option.value=version.id;option.textContent=`${version.label} · ${new Date(version.savedAt).toLocaleString()}`;select.appendChild(option);});
+  if(versions.some(version=>version.id===previous))select.value=previous;
+  const status=$('map-version-status');if(status)status.textContent=versions.length?`Сохранено версий: ${versions.length}`:'Версий пока нет';
+}
+function saveMapVersion(){
+  try{
+    const versions=readMapVersions();
+    versions.unshift({id:'v-'+Date.now(),label:'Версия '+(versions.length+1),savedAt:Date.now(),map:cloneEditorState(state)});
+    localStorage.setItem(VERSIONS_KEY,JSON.stringify(versions.slice(0,20)));
+    renderMapVersions();toast('Версия карты сохранена');
+  }catch(e){toast('Не удалось сохранить версию карты')}
+}
+function restoreMapVersion(){
+  const id=$('map-version-select')?.value;if(!id){toast('Сначала выберите версию');return;}
+  const version=readMapVersions().find(candidate=>candidate.id===id);if(!version)return;
+  if(!confirm(`Восстановить ${version.label}? Текущие изменения останутся до сохранения.`))return;
+  captureHistory();state=cloneEditorState(version.map);renderEditorState();
+  $('save-state').textContent=`${version.label} восстановлена · сохраните карту, чтобы применить`;
+  toast('Версия восстановлена');
+}
+function deleteMapVersion(){
+  const id=$('map-version-select')?.value;if(!id){toast('Сначала выберите версию');return;}
+  const versions=readMapVersions().filter(candidate=>candidate.id!==id);
+  try{localStorage.setItem(VERSIONS_KEY,JSON.stringify(versions));renderMapVersions();toast('Версия удалена');}catch(e){toast('Не удалось удалить версию')}
+}
 function restoreBackup(){
   try{
     const backup=localStorage.getItem(BACKUP_KEY);
@@ -2003,6 +2037,7 @@ function loadState(){
     if(!o||!o.floors||!o.stageButtons)return false;
     state=o;
     $('save-state').textContent='Загружено сохранение из браузера';
+    renderMapVersions();
     return true;
   }catch(e){return false;}
 }
@@ -2460,6 +2495,7 @@ window.addEventListener('resize', () => {
 /* ================= ИНИЦИАЛИЗАЦИЯ ================= */
 function boot(){
   loadState();
+  renderMapVersions();
   resetHistory();
   renderStageButtons();
   renderKindButtons();
@@ -2487,6 +2523,9 @@ $('undo-btn').addEventListener('click',undoEditor);
 $('redo-btn').addEventListener('click',redoEditor);
 $('ed-close').addEventListener('click',()=>{closeDrawer();});
 $('save-btn').addEventListener('click',saveState);
+$('map-version-save')?.addEventListener('click',saveMapVersion);
+$('map-version-restore')?.addEventListener('click',restoreMapVersion);
+$('map-version-delete')?.addEventListener('click',deleteMapVersion);
 $('backup-btn').addEventListener('click',restoreBackup);
 $('export-btn').addEventListener('click',exportJSON);
 $('import-btn').addEventListener('click',()=>$('import-file').click());
