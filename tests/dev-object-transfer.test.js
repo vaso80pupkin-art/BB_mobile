@@ -8,11 +8,13 @@ const sandbox = fs.readFileSync(path.join(root, 'js/dev/level-sandbox.js'), 'utf
 const interactables = fs.readFileSync(path.join(root, 'js/world/interactables.js'), 'utf8');
 const preview = fs.readFileSync(path.join(root, 'tools/level-editor/js/preview-3d.js'), 'utf8');
 const drawer = fs.readFileSync(path.join(root, 'tools/level-editor/js/drawer.js'), 'utf8');
+const modelRuntime = fs.readFileSync(path.join(root, 'tools/level-editor/js/model-helpers-runtime.js'), 'utf8');
 const formatValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-format.ts'), 'utf8');
 const linkValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-links.ts'), 'utf8');
 const topologyValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-topology.ts'), 'utf8');
 const playabilityValidation = fs.readFileSync(path.join(root, 'tools/level-editor/types/validation-playability.ts'), 'utf8');
 const validationRuntime = fs.readFileSync(path.join(root, 'tools/level-editor/js/validation.js'), 'utf8');
+const lifecycle = fs.readFileSync(path.join(root, 'js/world/resource-lifecycle.js'), 'utf8');
 const editorTypes = fs.readFileSync(path.join(root, 'tools/level-editor/types/level-editor.d.ts'), 'utf8');
 const editorHtml = fs.readFileSync(path.join(root, 'tools/level-editor/index.html'), 'utf8');
 const storage = fs.readFileSync(path.join(root, 'tools/level-editor/js/storage.js'), 'utf8');
@@ -62,6 +64,13 @@ test('new editor objects use dev-only interaction handling', () => {
   assert.match(sandbox, /ОТЧЁТ СОБЫТИЙ/);
   assert.match(sandbox, /выполнено: \$\{counts\.done\}/);
   assert.match(sandbox, /цели рычага/);
+});
+
+test('new editor objects are unlocked by default and can be explicitly locked', () => {
+  assert.match(modelRuntime, /variant: 'default', enemyType: '', amount: 1, collidable: false, enabled: true, locked: false/);
+  assert.match(drawer, /lockedCheckbox\.checked=object\.locked===true/);
+  assert.match(drawer, /object\.locked=lockedCheckbox\.checked/);
+  assert.match(drawer, /заперто/);
 });
 
 test('lever-door links are optional and validated without breaking old maps', () => {
@@ -211,4 +220,54 @@ test('group editor applies room kinds and exact door sides without replacing obj
   assert.match(drawer, /Множитель масштаба/);
   assert.match(drawer, /object\.scale\.x=Math\.max/);
   assert.match(drawer, /if\(multiSelection\.length>1\)\{buildGroupEditor\(\);return;\}/);
+});
+
+test('reapplying an editor map clears the previous sandbox before building the next one', () => {
+  const exitIndex = sandbox.indexOf('if(window.devSandboxActive)exitSandbox(false);');
+  const clearIndex = sandbox.indexOf('clearWorld();', exitIndex);
+  const runtimeIndex = sandbox.indexOf('mapRuntime={nodes:new Map()', clearIndex);
+  assert.ok(exitIndex >= 0, 'active sandbox must be exited before a replacement build');
+  assert.ok(clearIndex > exitIndex, 'world cleanup must happen after sandbox exit');
+  assert.ok(runtimeIndex > clearIndex, 'new runtime state must be created only after cleanup');
+  assert.match(lifecycle, /worldLoadGeneration\+\+/);
+  assert.match(lifecycle, /\[\.\.\.enemies,\.\.\.chests,\.\.\.lanterns,\.\.\.envObjects\]/);
+  assert.match(lifecycle, /floorMeshes\.forEach\(removeObject\)/);
+  assert.match(lifecycle, /wallMeshes\.forEach\(wall=>removeObject/);
+  assert.match(lifecycle, /enemies = \[\]; wallMeshes = \[\]; wallColliders=\[\]; floorMeshes=\[\]; stairs=\[\]/);
+});
+
+test('repeated dev builds reset map runtime and reusable dev caches', () => {
+  assert.match(sandbox, /mapRuntime=\{nodes:new Map\(\),floorSurfaces:\[\],roomOpenings:new Map\(\),roomsByFloor:new Map\(\),corridorPaths:new Map\(\)/);
+  assert.match(sandbox, /devMaterials=new Map\(\);unlockedFloor=1/);
+  assert.match(sandbox, /window\.resetDevSandboxTracking=\(\)=>\{mapRuntime=null;devMaterials=new Map\(\);devSharedBoxGeometry=null;devSharedFloorGeometry=null;window\.devSandboxActive=false;\}/);
+  assert.match(lifecycle, /window\.resetDevSandboxTracking\(\)/);
+});
+
+test('legacy maps without doorCells retain the center-door fallback', () => {
+  assert.match(sandbox, /const connected=!!openings\?\.has\(side\),explicit=!!doorSides\[side\],doorCells=Array\.isArray\(room\.doorCells\?\.\[side\]\)\?room\.doorCells\[side\]:null/);
+  assert.match(sandbox, /doorCells\?doorCells\.includes\(\(side==='north'\|\|side==='south'\)\?x:z\):middle&&\(connected\|\|explicit\)/);
+  assert.match(formatValidation, /room\.doorCells !== undefined && !formatDoorCellsValid/);
+});
+
+test('room and object cloning deep-copies geometry and remaps self-references', () => {
+  assert.match(drawer, /function cloneLevelObject\(room,object\)/);
+  assert.match(drawer, /copy\.id=objectId\(room\)/);
+  assert.match(drawer, /copy\.x=Number\(object\.x\|\|0\)\+1/);
+  assert.match(drawer, /copy\.z=Number\(object\.z\|\|0\)\+1/);
+  assert.match(drawer, /function cloneRoomForEditor\(room,roomSet,c,r\)/);
+  assert.match(drawer, /copy\.cloneOf=room\.id/);
+  assert.match(drawer, /copy\.objects=roomObjects\(room\)\.map/);
+  assert.match(drawer, /if\(copy\.grid\)copy\.grid=copy\.grid\.map\(row=>row\.slice\(\)\)/);
+  assert.match(drawer, /if\(copy\.doors\)copy\.doors=cloneEditorState\(copy\.doors\)/);
+  assert.match(drawer, /if\(copy\.doorCells\)copy\.doorCells=cloneEditorState\(copy\.doorCells\)/);
+  assert.match(drawer, /if\(object\.fromRoomId===room\.id\)object\.fromRoomId=copy\.id/);
+  assert.match(drawer, /if\(object\.toRoomId===room\.id\)object\.toRoomId=copy\.id/);
+});
+
+test('version storage keeps rollback data and caps saved versions', () => {
+  assert.match(storage, /if\(previousJSON&&previousJSON!==nextJSON\)localStorage\.setItem\(BACKUP_KEY,previousJSON\)/);
+  assert.match(storage, /versions\.unshift\(\{id:'v-'\+Date\.now\(\)/);
+  assert.match(storage, /localStorage\.setItem\(VERSIONS_KEY,JSON\.stringify\(versions\.slice\(0,20\)\)\)/);
+  assert.match(storage, /state=cloneEditorState\(version\.map\);renderEditorState\(\)/);
+  assert.match(storage, /state=restored;renderEditorState\(\)/);
 });

@@ -115,6 +115,7 @@ function buildLevelObjectEditor(room,object){
     const linkHint=document.createElement('p');linkHint.className='ed-hint';linkHint.textContent='Необязательно. Рычаг может управлять одной или несколькими обычными дверями, лифтами и locked-shortcut по ID объекта. Для canonical-карты доступны ID canonical-lift, shortcut_f0 и shortcut_f1. Старые карты без этого поля продолжают работать.';host.appendChild(linkHint);
   }
   host.appendChild(buildRequirementsEditor(room,object));
+  const locked=document.createElement('label');locked.className='ed-check';const lockedCheckbox=document.createElement('input');lockedCheckbox.type='checkbox';lockedCheckbox.checked=object.locked===true;lockedCheckbox.addEventListener('change',()=>object.locked=lockedCheckbox.checked);locked.append(lockedCheckbox,document.createTextNode(' заперто'));host.appendChild(locked);
   const coll=document.createElement('label');coll.className='ed-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!object.collidable;checkbox.addEventListener('change',()=>object.collidable=checkbox.checked);coll.append(checkbox,document.createTextNode(' участвует в коллизии'));host.appendChild(coll);
   const clone=btn('⧉ Клонировать объект','',()=>{roomObjects(room).push(cloneLevelObject(room,object));renderObjectEditor();});
   host.appendChild(clone);

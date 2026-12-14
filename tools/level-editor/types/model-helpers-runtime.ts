@@ -11,7 +11,7 @@ const RUNTIME_DOOR_SIDES: RuntimeDoorSide[] = ['north', 'east', 'south', 'west']
 const RUNTIME_DEFAULT_LEVEL_OBJECT: RuntimeLevelObject = {
   id: 'object-default', type: 'decoration', name: 'Новый объект',
   x: 0, y: 0, z: 0, rotation: 0, scale: { x: 1, y: 1, z: 1 },
-  variant: 'default', enemyType: '', amount: 1, collidable: false, enabled: true,
+  variant: 'default', enemyType: '', amount: 1, collidable: false, enabled: true, locked: false,
 };
 
 function runtimeFiniteOr(value: unknown, fallback: number): number {
