@@ -316,7 +316,7 @@
     const mesh=new THREE.Mesh(devSharedBoxGeometry,getMaterial(color,kind==='gate'?0.58:0.92));
     mesh.position.set(cx,cy,cz);mesh.scale.set(w,h,d);mesh.castShadow=graphicsQuality==='ultra';mesh.receiveShadow=true;mesh.userData.devSandbox=true;
     scene.add(mesh);envObjects.push({mesh});
-    if(collide){const box={minX:cx-w/2,maxX:cx+w/2,minY:cy-h/2,maxY:cy+h/2,minZ:cz-d/2,maxZ:cz+d/2,cx,cy,cz,w,h,d,floorY:cy-h/2,devSandbox:true};mesh.userData={...box,devSandbox:true,targetOpacity:1};wallMeshes.push(mesh);wallColliders.push(box);return {mesh,box};}
+    if(collide){const box={minX:cx-w/2,maxX:cx+w/2,minY:cy-h/2,maxY:cy+h/2,minZ:cz-d/2,maxZ:cz+d/2,cx,cy,cz,w,h,d,floorY:cy-h/2,devSandbox:true};mesh.userData={...box,devSandbox:true};wallMeshes.push(mesh);wallColliders.push(box);return {mesh,box};}
     return {mesh,box:null};
   }
   function addFloorSurface(cx,cz,w,d,y,color){

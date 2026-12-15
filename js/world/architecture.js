@@ -1,11 +1,11 @@
 function createGothicWall(worldX,worldY,worldZ,w,h,d,isBoundary){
   if(!scene) return null;
   const surfaces = createSurfaceTextures();
-  const mat = new THREE.MeshStandardMaterial({color:getLocationVisualPalette(currentLocation).wall,map:surfaces.wall,normalMap:surfaces.wallNormal,normalScale:new THREE.Vector2(0.62,0.62),roughnessMap:surfaces.wallRoughness,roughness:0.92,metalness:0.02,transparent:true,opacity:1});
+  const mat = new THREE.MeshStandardMaterial({color:getLocationVisualPalette(currentLocation).wall,map:surfaces.wall,normalMap:surfaces.wallNormal,normalScale:new THREE.Vector2(0.62,0.62),roughnessMap:surfaces.wallRoughness,roughness:0.92,metalness:0.02});
   const wall = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   wall.position.set(worldX,worldY,worldZ);
   wall.castShadow = false; wall.receiveShadow = true;
-  wall.userData = { minX: worldX - w/2, maxX: worldX + w/2, minY:worldY-h/2, maxY:worldY+h/2, minZ: worldZ - d/2, maxZ: worldZ + d/2, targetOpacity: 1, isBoundary, cx: worldX, cy: worldY, cz: worldZ, w, h, d };
+  wall.userData = { minX: worldX - w/2, maxX: worldX + w/2, minY:worldY-h/2, maxY:worldY+h/2, minZ: worldZ - d/2, maxZ: worldZ + d/2, isBoundary, cx: worldX, cy: worldY, cz: worldZ, w, h, d };
   scene.add(wall);
   wallMeshes.push(wall);
   wallColliders.push(wall.userData);

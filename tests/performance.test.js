@@ -12,10 +12,13 @@ const actions = fs.readFileSync(path.join(root, 'js/combat/actions.js'), 'utf8')
 const sfx = fs.readFileSync(path.join(root, 'js/audio/sfx.js'), 'utf8');
 const lifecycle = fs.readFileSync(path.join(root, 'js/world/resource-lifecycle.js'), 'utf8');
 
-test('wall transparency reuses scratch vectors instead of allocating every update', () => {
-  assert.match(visibility, /_wallCameraPositionScratch/);
-  assert.match(visibility, /_wallHunterCenterScratch\.set\(/);
-  assert.doesNotMatch(visibility, /const cPos = camera\.position\.clone\(\)/);
+test('wall transparency is disabled without removing camera collision', () => {
+  assert.doesNotMatch(visibility, /function updateWallTransparency\(/);
+  assert.doesNotMatch(visibility, /_wallCameraPositionScratch|_wallHunterCenterScratch|_wallMainDirectionScratch/);
+  assert.match(visibility, /function getCameraSafePosition\(/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'js/gameplay/loop.js'), 'utf8'), /updateWallTransparency\(\)/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'js/world/architecture.js'), 'utf8'), /transparent:true,opacity:1/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'js/world/surfaces.js'), 'utf8'), /transparent:true,opacity:1/);
 });
 
 test('renderer resize is coalesced to one RAF update', () => {

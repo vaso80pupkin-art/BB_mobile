@@ -3571,13 +3571,12 @@ function addRoomWallBatch(boxes,roomBounds,floorY,locationIndex=currentLocation)
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices); geometry.computeBoundingSphere();
   const tex=createSurfaceTextures(),palette=getLocationVisualPalette(locationIndex);
-  const material=new THREE.MeshStandardMaterial({color:palette.wall,map:tex.wall,normalMap:tex.wallNormal,normalScale:new THREE.Vector2(0.62,0.62),roughnessMap:tex.wallRoughness,roughness:0.92,metalness:0.02,transparent:true,opacity:1});
+  const material=new THREE.MeshStandardMaterial({color:palette.wall,map:tex.wall,normalMap:tex.wallNormal,normalScale:new THREE.Vector2(0.62,0.62),roughnessMap:tex.wallRoughness,roughness:0.92,metalness:0.02});
   const mesh=new THREE.Mesh(geometry,material);
   mesh.castShadow=true; mesh.receiveShadow=true;
-  mesh.userData={isRoomBatch:true,colliders:boxes,targetOpacity:1,cx:(roomBounds.minX+roomBounds.maxX)/2,cy:floorY+5.25,cz:(roomBounds.minZ+roomBounds.maxZ)/2,minX:roomBounds.minX,maxX:roomBounds.maxX,minZ:roomBounds.minZ,maxZ:roomBounds.maxZ,w:roomBounds.maxX-roomBounds.minX,h:10.5,d:roomBounds.maxZ-roomBounds.minZ,floorY};
+  mesh.userData={isRoomBatch:true,colliders:boxes,cx:(roomBounds.minX+roomBounds.maxX)/2,cy:floorY+5.25,cz:(roomBounds.minZ+roomBounds.maxZ)/2,minX:roomBounds.minX,maxX:roomBounds.maxX,minZ:roomBounds.minZ,maxZ:roomBounds.maxZ,w:roomBounds.maxX-roomBounds.minX,h:10.5,d:roomBounds.maxZ-roomBounds.minZ,floorY};
   scene.add(mesh); wallMeshes.push(mesh); wallColliders.push(...boxes);
 }
-
 
 ;
 
@@ -4869,11 +4868,11 @@ function updateStageLocationLabel(show=false){
 function createGothicWall(worldX,worldY,worldZ,w,h,d,isBoundary){
   if(!scene) return null;
   const surfaces = createSurfaceTextures();
-  const mat = new THREE.MeshStandardMaterial({color:getLocationVisualPalette(currentLocation).wall,map:surfaces.wall,normalMap:surfaces.wallNormal,normalScale:new THREE.Vector2(0.62,0.62),roughnessMap:surfaces.wallRoughness,roughness:0.92,metalness:0.02,transparent:true,opacity:1});
+  const mat = new THREE.MeshStandardMaterial({color:getLocationVisualPalette(currentLocation).wall,map:surfaces.wall,normalMap:surfaces.wallNormal,normalScale:new THREE.Vector2(0.62,0.62),roughnessMap:surfaces.wallRoughness,roughness:0.92,metalness:0.02});
   const wall = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   wall.position.set(worldX,worldY,worldZ);
   wall.castShadow = false; wall.receiveShadow = true;
-  wall.userData = { minX: worldX - w/2, maxX: worldX + w/2, minY:worldY-h/2, maxY:worldY+h/2, minZ: worldZ - d/2, maxZ: worldZ + d/2, targetOpacity: 1, isBoundary, cx: worldX, cy: worldY, cz: worldZ, w, h, d };
+  wall.userData = { minX: worldX - w/2, maxX: worldX + w/2, minY:worldY-h/2, maxY:worldY+h/2, minZ: worldZ - d/2, maxZ: worldZ + d/2, isBoundary, cx: worldX, cy: worldY, cz: worldZ, w, h, d };
   scene.add(wall);
   wallMeshes.push(wall);
   wallColliders.push(wall.userData);
@@ -5365,12 +5364,7 @@ function generateMaze(size,seed){
 ;
 
 /* --- js/rendering/world-visibility.js --- */
-let _wallCheckFrame = 0;
 const _cameraSafeOffsetScratch=new THREE.Vector3();
-const _wallCameraPositionScratch=new THREE.Vector3();
-const _wallHunterBaseScratch=new THREE.Vector3();
-const _wallHunterCenterScratch=new THREE.Vector3();
-const _wallMainDirectionScratch=new THREE.Vector3();
 function segmentAabbEntry(start,end,box,padding=0){
   if(!box||!Number.isFinite(box.minX)||!Number.isFinite(box.maxX)||!Number.isFinite(box.minY)||!Number.isFinite(box.maxY)||!Number.isFinite(box.minZ)||!Number.isFinite(box.maxZ))return null;
   let tMin=0,tMax=1,origin,delta,a,b;
@@ -5433,40 +5427,6 @@ function getCameraSafePosition(target,desired,out=new THREE.Vector3()){
     }
   }
   return out.copy(target).addScaledVector(offset.normalize(),Math.max(0.25,safeDistance));
-}
-function updateWallTransparency(){
-  _wallCheckFrame++;
-  if(_wallCheckFrame % 6 !== 0) return;
-  if(!hunter || !camera) return;
-  const cPos = _wallCameraPositionScratch.copy(camera.position);
-  const hBase = _wallHunterBaseScratch.copy(hunter.position);
-  const hCenter = _wallHunterCenterScratch.set(hBase.x, hBase.y + Math.max(2.4,hunterVisualHeight*0.55), hBase.z);
-  const hunterDist = cPos.distanceTo(hCenter);
-  const mainDir = _wallMainDirectionScratch.copy(hCenter).sub(cPos).normalize();
-  const mountainStage=currentLocation===2;
-  wallMeshes.forEach(wall => {
-    if(wall.isDeco) return;
-    if(currentLocation===1&&cathedralPbrMaterials&&wall.material===cathedralPbrMaterials.wall)return;
-    let target = 1.0;
-    const candidates=wall.userData.colliders||[wall.userData];
-    for(const box of candidates){
-      if(hunter.position.y+2.2<box.minY || hunter.position.y+2.2>box.maxY+2) continue;
-      if(segmentAabbEntry(hCenter,cPos,box)!==null){target=wall.userData.isRoomBatch?(mountainStage?0.7:0.48):(mountainStage?0.6:0.34);break;}
-      const dx=box.cx-cPos.x,dy=box.cy-cPos.y,dz=box.cz-cPos.z;
-      const distToCam=Math.sqrt(dx*dx+dy*dy+dz*dz);
-      if(distToCam<2.8){ target=wall.userData.isRoomBatch?(mountainStage?0.9:0.82):(mountainStage?0.78:0.58); break; }
-      const proj=dx*mainDir.x+dy*mainDir.y+dz*mainDir.z;
-      if(proj>0&&proj<hunterDist+1){
-        const ox=dx-mainDir.x*proj,oy=dy-mainDir.y*proj,oz=dz-mainDir.z*proj;
-        if(ox*ox+oy*oy+oz*oz<4.84){ target=wall.userData.isRoomBatch?(mountainStage?0.82:0.74):(mountainStage?0.68:0.42); break; }
-      }
-    }
-    wall.userData.targetOpacity = target;
-    const speed = target < wall.material.opacity ? 0.18 : 0.10;
-    wall.material.opacity = lerp(wall.material.opacity, target, speed);
-    wall.material.depthWrite=wall.material.opacity>0.52;
-    wall.visible = true;
-  });
 }
 
 ;
@@ -6980,7 +6940,7 @@ function mergeStageTwoRoomSurfaceMeshes(){
     const bounds=getSurfaceBounds(group.sources),colliders=group.sources.flatMap(mesh=>mesh.userData.colliders||[]);
     mergeStaticSurfaceMeshes(group.sources,materials.wall,'wall').forEach(mesh=>{
       mesh.castShadow=false;mesh.receiveShadow=false;
-      mesh.userData={isRoomBatch:true,isStage2MergedSurface:true,colliders,targetOpacity:1,
+      mesh.userData={isRoomBatch:true,isStage2MergedSurface:true,colliders,
         cx:(bounds.minX+bounds.maxX)/2,cy:group.floorY+5.25,cz:(bounds.minZ+bounds.maxZ)/2,
         minX:bounds.minX,maxX:bounds.maxX,minZ:bounds.minZ,maxZ:bounds.maxZ,
         w:bounds.maxX-bounds.minX,h:10.5,d:bounds.maxZ-bounds.minZ,floorY:group.floorY};
@@ -7066,7 +7026,6 @@ function applyUnifiedCathedralSurfaces(){
     }
   });
 }
-
 
 ;
 
@@ -10203,7 +10162,7 @@ function checkDollProximity(){
     const mesh=new THREE.Mesh(devSharedBoxGeometry,getMaterial(color,kind==='gate'?0.58:0.92));
     mesh.position.set(cx,cy,cz);mesh.scale.set(w,h,d);mesh.castShadow=graphicsQuality==='ultra';mesh.receiveShadow=true;mesh.userData.devSandbox=true;
     scene.add(mesh);envObjects.push({mesh});
-    if(collide){const box={minX:cx-w/2,maxX:cx+w/2,minY:cy-h/2,maxY:cy+h/2,minZ:cz-d/2,maxZ:cz+d/2,cx,cy,cz,w,h,d,floorY:cy-h/2,devSandbox:true};mesh.userData={...box,devSandbox:true,targetOpacity:1};wallMeshes.push(mesh);wallColliders.push(box);return {mesh,box};}
+    if(collide){const box={minX:cx-w/2,maxX:cx+w/2,minY:cy-h/2,maxY:cy+h/2,minZ:cz-d/2,maxZ:cz+d/2,cx,cy,cz,w,h,d,floorY:cy-h/2,devSandbox:true};mesh.userData={...box,devSandbox:true};wallMeshes.push(mesh);wallColliders.push(box);return {mesh,box};}
     return {mesh,box:null};
   }
   function addFloorSurface(cx,cz,w,d,y,color){
@@ -12228,7 +12187,6 @@ function loop(){
   const rigSpeed=dt>0?Math.hypot(hunter.position.x-hunterRigStartX,hunter.position.z-hunterRigStartZ)/dt:0;
   updateHunterRig(dt,rigSpeed);
   player.gunRecoil=Math.max(0,player.gunRecoil-dt);
-  updateWallTransparency();
   if(window.devSandboxActive&&typeof updateLevelSandbox==='function')updateLevelSandbox(dt);
   updateEnemies(dt,rawTime);
   updateLockOnButton();

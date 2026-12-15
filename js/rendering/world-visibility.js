@@ -1,9 +1,4 @@
-let _wallCheckFrame = 0;
 const _cameraSafeOffsetScratch=new THREE.Vector3();
-const _wallCameraPositionScratch=new THREE.Vector3();
-const _wallHunterBaseScratch=new THREE.Vector3();
-const _wallHunterCenterScratch=new THREE.Vector3();
-const _wallMainDirectionScratch=new THREE.Vector3();
 function segmentAabbEntry(start,end,box,padding=0){
   if(!box||!Number.isFinite(box.minX)||!Number.isFinite(box.maxX)||!Number.isFinite(box.minY)||!Number.isFinite(box.maxY)||!Number.isFinite(box.minZ)||!Number.isFinite(box.maxZ))return null;
   let tMin=0,tMax=1,origin,delta,a,b;
@@ -66,38 +61,4 @@ function getCameraSafePosition(target,desired,out=new THREE.Vector3()){
     }
   }
   return out.copy(target).addScaledVector(offset.normalize(),Math.max(0.25,safeDistance));
-}
-function updateWallTransparency(){
-  _wallCheckFrame++;
-  if(_wallCheckFrame % 6 !== 0) return;
-  if(!hunter || !camera) return;
-  const cPos = _wallCameraPositionScratch.copy(camera.position);
-  const hBase = _wallHunterBaseScratch.copy(hunter.position);
-  const hCenter = _wallHunterCenterScratch.set(hBase.x, hBase.y + Math.max(2.4,hunterVisualHeight*0.55), hBase.z);
-  const hunterDist = cPos.distanceTo(hCenter);
-  const mainDir = _wallMainDirectionScratch.copy(hCenter).sub(cPos).normalize();
-  const mountainStage=currentLocation===2;
-  wallMeshes.forEach(wall => {
-    if(wall.isDeco) return;
-    if(currentLocation===1&&cathedralPbrMaterials&&wall.material===cathedralPbrMaterials.wall)return;
-    let target = 1.0;
-    const candidates=wall.userData.colliders||[wall.userData];
-    for(const box of candidates){
-      if(hunter.position.y+2.2<box.minY || hunter.position.y+2.2>box.maxY+2) continue;
-      if(segmentAabbEntry(hCenter,cPos,box)!==null){target=wall.userData.isRoomBatch?(mountainStage?0.7:0.48):(mountainStage?0.6:0.34);break;}
-      const dx=box.cx-cPos.x,dy=box.cy-cPos.y,dz=box.cz-cPos.z;
-      const distToCam=Math.sqrt(dx*dx+dy*dy+dz*dz);
-      if(distToCam<2.8){ target=wall.userData.isRoomBatch?(mountainStage?0.9:0.82):(mountainStage?0.78:0.58); break; }
-      const proj=dx*mainDir.x+dy*mainDir.y+dz*mainDir.z;
-      if(proj>0&&proj<hunterDist+1){
-        const ox=dx-mainDir.x*proj,oy=dy-mainDir.y*proj,oz=dz-mainDir.z*proj;
-        if(ox*ox+oy*oy+oz*oz<4.84){ target=wall.userData.isRoomBatch?(mountainStage?0.82:0.74):(mountainStage?0.68:0.42); break; }
-      }
-    }
-    wall.userData.targetOpacity = target;
-    const speed = target < wall.material.opacity ? 0.18 : 0.10;
-    wall.material.opacity = lerp(wall.material.opacity, target, speed);
-    wall.material.depthWrite=wall.material.opacity>0.52;
-    wall.visible = true;
-  });
 }

@@ -99,7 +99,7 @@ function mergeStageTwoRoomSurfaceMeshes(){
     const bounds=getSurfaceBounds(group.sources),colliders=group.sources.flatMap(mesh=>mesh.userData.colliders||[]);
     mergeStaticSurfaceMeshes(group.sources,materials.wall,'wall').forEach(mesh=>{
       mesh.castShadow=false;mesh.receiveShadow=false;
-      mesh.userData={isRoomBatch:true,isStage2MergedSurface:true,colliders,targetOpacity:1,
+      mesh.userData={isRoomBatch:true,isStage2MergedSurface:true,colliders,
         cx:(bounds.minX+bounds.maxX)/2,cy:group.floorY+5.25,cz:(bounds.minZ+bounds.maxZ)/2,
         minX:bounds.minX,maxX:bounds.maxX,minZ:bounds.minZ,maxZ:bounds.maxZ,
         w:bounds.maxX-bounds.minX,h:10.5,d:bounds.maxZ-bounds.minZ,floorY:group.floorY};
@@ -185,4 +185,3 @@ function applyUnifiedCathedralSurfaces(){
     }
   });
 }
-

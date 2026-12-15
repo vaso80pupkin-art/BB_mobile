@@ -236,7 +236,6 @@ function loop(){
   const rigSpeed=dt>0?Math.hypot(hunter.position.x-hunterRigStartX,hunter.position.z-hunterRigStartZ)/dt:0;
   updateHunterRig(dt,rigSpeed);
   player.gunRecoil=Math.max(0,player.gunRecoil-dt);
-  updateWallTransparency();
   if(window.devSandboxActive&&typeof updateLevelSandbox==='function')updateLevelSandbox(dt);
   updateEnemies(dt,rawTime);
   updateLockOnButton();
