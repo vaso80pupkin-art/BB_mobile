@@ -53,7 +53,7 @@ window.BB_GENERATED_DUNGEON_LAYOUT={"schema":"bb-dungeon-layout/1","seed":804202
 const GameMode = { MENU:0, DREAM:1, PLAYING:2, DEAD:3, PAUSED:4 };
 const DIFFICULTY_CONFIGS = Object.freeze({
   easy:   {label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1, detectionMultiplier:1, detectionAngle:144, omnidirectionalDetection:false},
-  normal: {label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, detectionAngle:140, omnidirectionalDetection:false},
+  normal: {label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, detectionAngle:240, omnidirectionalDetection:false},
   hard:   {label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5, detectionMultiplier:2.5, detectionAngle:360, omnidirectionalDetection:true}
 });
 let selectedDifficulty = 'easy';

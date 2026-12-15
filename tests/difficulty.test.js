@@ -15,7 +15,7 @@ const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
  test('difficulty presets match the requested rules', () => {
   assert.match(state, /easy:\s*\{label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1, detectionMultiplier:1, detectionAngle:144, omnidirectionalDetection:false\}/);
-  assert.match(state, /normal:\s*\{label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, detectionAngle:140, omnidirectionalDetection:false\}/);
+  assert.match(state, /normal:\s*\{label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, detectionAngle:240, omnidirectionalDetection:false\}/);
   assert.match(state, /hard:\s*\{label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5, detectionMultiplier:2\.5, detectionAngle:360, omnidirectionalDetection:true\}/);
 });
 
@@ -54,8 +54,8 @@ test('hard enemies and bosses use enhanced awareness without a rear blind spot',
   assert.match(enemyAi, /e\.omnidirectionalDetection \|\| Math\.abs\(angDiff\) < e\.detectionHalfAngle/);
 });
 
-test('normal enemies and bosses use a 140 degree detection cone', () => {
-  assert.match(state, /normal:[^\n]*detectionAngle:140/);
+test('normal enemies and bosses use a 240 degree detection cone', () => {
+  assert.match(state, /normal:[^\n]*detectionAngle:240/);
   assert.match(enemies, /detectionHalfAngle:difficultyConfig\.detectionAngle\*Math\.PI\/360/);
   assert.match(enemyAi, /Math\.abs\(angDiff\) < e\.detectionHalfAngle/);
 });
