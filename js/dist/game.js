@@ -52,9 +52,9 @@ window.BB_GENERATED_DUNGEON_LAYOUT={"schema":"bb-dungeon-layout/1","seed":804202
 
 const GameMode = { MENU:0, DREAM:1, PLAYING:2, DEAD:3, PAUSED:4 };
 const DIFFICULTY_CONFIGS = Object.freeze({
-  easy:   {label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1},
-  normal: {label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2},
-  hard:   {label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5}
+  easy:   {label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1, detectionMultiplier:1, omnidirectionalDetection:false},
+  normal: {label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, omnidirectionalDetection:false},
+  hard:   {label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5, detectionMultiplier:2.5, omnidirectionalDetection:true}
 });
 let selectedDifficulty = 'easy';
 function getDifficultyConfig(){ return DIFFICULTY_CONFIGS[selectedDifficulty] || DIFFICULTY_CONFIGS.easy; }
@@ -6579,9 +6579,11 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
   }
 
   const ngMult = 1 + player.ngPlus * 0.5;
-  const difficultyMult = getDifficultyConfig().enemyMultiplier;
+  const difficultyConfig = getDifficultyConfig();
+  const difficultyMult = difficultyConfig.enemyMultiplier;
   hp = maxHp = Math.floor(hp * ngMult * difficultyMult);
   damage = Math.floor(damage * ngMult * difficultyMult);
+  detectionRange *= difficultyConfig.detectionMultiplier;
   echoes = Math.floor(echoes * (1 + player.ngPlus * 0.7));
 
   const hpBar = addHPBar(g,type==='beast'?2.4:(type==='spider'?2.25:(type==='goblin'?2.2:1.5)));
@@ -6590,7 +6592,7 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
   scene.add(g);
   const enemy = {
     mesh:g,type,hp,maxHp,speed,attackRange,cooldown,lastAttack:0,detected:false,
-    detectionRange,radius,echoes,hpBar,state:'idle',stateTime:0,stunned:0,damage,
+    detectionRange,omnidirectionalDetection:difficultyConfig.omnidirectionalDetection,radius,echoes,hpBar,state:'idle',stateTime:0,stunned:0,damage,
     homeX:x,homeY:floorY,homeZ:z,floorY,spawnRotationY:rotationY, attackWindup:0.4, lastAttackStartTime:0, canParry: true, burning:0,
     attackHalfAngle:Math.PI/3,attackTelegraph:null,
     legs: legs,
@@ -6661,11 +6663,12 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
   g.rotation.y=rotationY;
   scene.add(g);
   const ngMult = 1 + player.ngPlus * 0.5;
-  const difficultyMult = getDifficultyConfig().bossMultiplier;
+  const difficultyConfig = getDifficultyConfig();
+  const difficultyMult = difficultyConfig.bossMultiplier;
   const bossEnemy={
     mesh:g,type:'boss',name,hp:Math.floor(500*ngMult*difficultyMult),maxHp:Math.floor(500*ngMult*difficultyMult),speed:0.05,
     attackRange:6,cooldown:2.8,lastAttack:0,detected:false,
-    detectionRange:18,radius:4,echoes:Math.floor(800*(1+player.ngPlus*0.7)),hpBar,
+    detectionRange:18*difficultyConfig.detectionMultiplier,omnidirectionalDetection:difficultyConfig.omnidirectionalDetection,radius:4,echoes:Math.floor(800*(1+player.ngPlus*0.7)),hpBar,
     state:'idle',stateTime:0,stunned:0,damage:Math.floor(45*ngMult*difficultyMult),
     phase2:false,material:mat,homeX:x,homeY:floorY,homeZ:z,floorY,
     attackWindup:0.55, lastAttackStartTime:0, canParry: false,attackHalfAngle:Math.PI/3,attackTelegraph:null,
@@ -11575,7 +11578,8 @@ function updateEnemies(dt,time){
     let angDiff = angleToHunter - enemyAngle;
     while(angDiff>Math.PI) angDiff -= Math.PI*2;
     while(angDiff<-Math.PI) angDiff += Math.PI*2;
-    const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && d < e.detectionRange && Math.abs(angDiff) < Math.PI/2.5;
+    const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && d < e.detectionRange &&
+      (e.omnidirectionalDetection || Math.abs(angDiff) < Math.PI/2.5);
     if(e.ceilingAmbush&&!e.ambushTriggered){
       e.mesh.position.y=e.floorY+8;
       if(Math.hypot(dx,dz)<e.ambushRange){e.ambushTriggered=true;e.ambushDrop=0.45;e.state='alert';e.detected=true;notify('ПАУК ПАДАЕТ С ПОТОЛКА!');}

@@ -51,7 +51,8 @@ function updateEnemies(dt,time){
     let angDiff = angleToHunter - enemyAngle;
     while(angDiff>Math.PI) angDiff -= Math.PI*2;
     while(angDiff<-Math.PI) angDiff += Math.PI*2;
-    const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && d < e.detectionRange && Math.abs(angDiff) < Math.PI/2.5;
+    const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && d < e.detectionRange &&
+      (e.omnidirectionalDetection || Math.abs(angDiff) < Math.PI/2.5);
     if(e.ceilingAmbush&&!e.ambushTriggered){
       e.mesh.position.y=e.floorY+8;
       if(Math.hypot(dx,dz)<e.ambushRange){e.ambushTriggered=true;e.ambushDrop=0.45;e.state='alert';e.detected=true;notify('ПАУК ПАДАЕТ С ПОТОЛКА!');}
