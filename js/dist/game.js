@@ -183,7 +183,9 @@ const ACHIEVEMENTS = [
   {id:'ng_plus', name:'Новая охота', desc:'Начните NG+', icon:'🌑'},
   {id:'slayer', name:'Кровавый путь', desc:'Убейте 50 врагов', icon:'💀'},
   {id:'combo_10', name:'Серия ударов', desc:'Комбо 10 ударов', icon:'🔥'},
-  {id:'perfect_dodge', name:'Тень смерти', desc:'10 идеальных уклонений', icon:'✨'}
+  {id:'perfect_dodge', name:'Тень смерти', desc:'10 идеальных уклонений', icon:'✨'},
+  {id:'complete_normal', name:'Закалённый охотник', desc:'Завершите игру на уровне «Нормально»', icon:'🏆'},
+  {id:'complete_hard', name:'Кошмарный охотник', desc:'Завершите игру на уровне «Тяжело»', icon:'👑'}
 ];
 const BESTIARY = [
   {id:'goblin', name:'Гоблин-бродяга', desc:'Хитрый гуманоид, который охотится на путников в забытых комнатах.', icon:'👹'},
@@ -9495,6 +9497,8 @@ function killEnemy(enemy){
     $('bossWrap').classList.remove('show');
     if(!window.devSandboxActive&&currentLocation===LOCATIONS.length-1){
       completionTime=gameTime;
+      if(selectedDifficulty==='normal')unlockAchievement('complete_normal');
+      else if(selectedDifficulty==='hard')unlockAchievement('complete_hard');
       showCompletionSummary();
     }
     if(!window.devSandboxActive){

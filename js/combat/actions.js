@@ -231,6 +231,8 @@ function killEnemy(enemy){
     $('bossWrap').classList.remove('show');
     if(!window.devSandboxActive&&currentLocation===LOCATIONS.length-1){
       completionTime=gameTime;
+      if(selectedDifficulty==='normal')unlockAchievement('complete_normal');
+      else if(selectedDifficulty==='hard')unlockAchievement('complete_hard');
       showCompletionSummary();
     }
     if(!window.devSandboxActive){

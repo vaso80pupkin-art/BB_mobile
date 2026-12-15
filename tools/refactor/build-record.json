@@ -5,7 +5,7 @@
   "source_sha256": {
     "js/core/asset-paths.js": "78943a16994bc1b1b4191f2c3a7c4fecd8fb9277dc38542a9ff7c9e2bc7401c7",
     "js/data/dungeon-layout.js": "b92ece1d815062b91c514830dc74b2083615cdf5d2f88e1be0f58bdab19a5b0b",
-    "js/core/state.js": "3319f425a3a621fb05279177d5eba55933bc1f5bb9e0e5eeafe315234557fa76",
+    "js/core/state.js": "80885a6cfd6ecca630ccaa71323d9985f19d8d6a2cd4ef3b7bf5fee5c437397c",
     "js/world/stage-routes.js": "6318f8dd850817f1e52686ddc16c65e17c2d87d935d692c536070b3994c1da84",
     "js/audio/sfx.js": "4253a47e4738cbd02ec579b4fdacfd8cab9ea4d5250af69f45afc10f274fae0e",
     "js/audio/music.js": "09f18bf14d5c715dea3d91b0e6997400424e247f3a32274e353443584fb11833",
@@ -69,7 +69,7 @@
     "js/ui/settings.js": "60b2a3880445b17b481e3b3525a4c664027d04884460e4347227dc97904f0e83",
     "js/ui/fullscreen.js": "c5d194432f4e3bf5cc960ed7fd8fd47b74e31f6ac178c55cff32f58cf6cc56d0",
     "js/combat/tools.js": "650975ba9385aff0f7932985ce39735ae8fa9d65bf878c28034abd671578d893",
-    "js/combat/actions.js": "0da07199699d4921b51e7b9e064f7ffa4f58a377fa6f1e58d4914971474f8f6e",
+    "js/combat/actions.js": "59e477ebe408ad3b996823e4cda0272f382067799d9fc8e5cc0a80806dcf1b04",
     "js/combat/targeting.js": "58f93d0089f50cd3d0a59183714c90ea8fe0e53e86d5a26af700e67818a5871a",
     "js/ui/world-prompts.js": "fbf4f8f6448dbb3b9f4298b490afd0fb6cbb442616742ff88d5f41df6c45d764",
     "js/dev/level-sandbox.js": "334e68ccb8b54181e7be31042f976a568c34c0ee112649b92d3bc12aece640b7",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "d9a7fbeba60ab4d511012ebc83bbe2161a012d7135f5b598fa64d1391433b8c0",
+    "js/dist/game.js": "b9ef471cd390fe98b71fc22524d391e4e7cc0c8be2bc7237895a99e4e5e85070",
     "css/dist/game.css": "a04fcbed453706c2c5caf971ab533ae759641429b277c9711261a4fdbf1ac5c2",
     "tools/level-editor/editor.js": "8656147411dd0ee7fbd2da9c073c50fa66b3fccd981039d1f75d8d5d4a46a312"
   }

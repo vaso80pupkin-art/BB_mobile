@@ -45,3 +45,10 @@ test('completion overlay is hidden initially and has required result fields', ()
   assert.match(index, /id="completionTime"/);
   assert.match(css, /\.completion-overlay\[hidden\]\{display:none\}/);
 });
+
+test('normal and hard completion unlock separate achievements', () => {
+  assert.match(state, /\{id:'complete_normal', name:'Закалённый охотник'/);
+  assert.match(state, /\{id:'complete_hard', name:'Кошмарный охотник'/);
+  assert.match(actions, /selectedDifficulty==='normal'\)unlockAchievement\('complete_normal'\)/);
+  assert.match(actions, /selectedDifficulty==='hard'\)unlockAchievement\('complete_hard'\)/);
+});
