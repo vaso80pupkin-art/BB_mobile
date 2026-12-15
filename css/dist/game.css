@@ -60,6 +60,7 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 .fullscreen-btn{position:absolute;top:12px;right:12px;width:48px;height:48px;background:rgba(16,12,8,0.92);border:2px solid #5a3a20;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#b89848;font-size:22px;cursor:pointer;pointer-events:auto;z-index:25;line-height:1;transition:all 0.15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .fullscreen-btn:active{background:rgba(50,32,16,0.95);transform:scale(0.94)}
 .fullscreen-btn.active{border-color:#e8a838;color:#e8c878;box-shadow:0 0 18px rgba(200,140,40,0.7)}
+.fps-counter{position:absolute;top:15px;left:309px;padding:5px 9px;background:rgba(8,12,14,0.88);border:1px solid rgba(105,145,160,0.72);border-radius:4px;color:#a9d8e6;font:700 12px/1.2 Arial,sans-serif;letter-spacing:.5px;text-shadow:0 1px 3px #000;z-index:25;pointer-events:none}
 
 .echoes-box{position:absolute;top:72px;right:15px;background:linear-gradient(135deg,rgba(14,10,4,0.95),rgba(28,20,8,0.95));border:2px solid #8a6828;border-radius:6px;padding:5px 12px;display:flex;align-items:center;gap:8px;z-index:15}
 .echoes-box .icon{font-size:16px}
@@ -86,6 +87,7 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 .beast-box{position:absolute;top:324px;right:15px;background:rgba(60,6,0,0.95);border:2px solid #dd3838;border-radius:6px;padding:7px 14px;color:#dd5533;font-weight:bold;font-size:13px;opacity:0;transition:opacity 0.3s;letter-spacing:2px;z-index:15}
 .beast-box.show{opacity:1;animation:beastPulse 0.5s infinite}
 @keyframes beastPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@media (max-width:600px){.fps-counter{top:270px;left:15px;font-size:11px;padding:4px 7px}}
 
 .location-name{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-family:'Cinzel Decorative',serif;font-size:clamp(12px,1.65vw,22px);font-weight:700;color:#a88838;letter-spacing:clamp(1px,.28vw,4px);text-shadow:0 0 30px rgba(140,50,20,0.8);opacity:0;pointer-events:none;white-space:nowrap;text-align:center;z-index:14;max-width:90%}
 .location-name.show{animation:locFade 4s ease-out}
@@ -196,7 +198,6 @@ body{overflow:hidden;background:#000;font-family:'Cinzel',serif;user-select:none
 .frenzy-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(circle,transparent 30%,rgba(80,0,80,0.35) 100%);pointer-events:none;z-index:12;opacity:0;transition:opacity 0.5s}
 .frenzy-overlay.active{opacity:1;animation:frenzyPulse 2s infinite}
 @keyframes frenzyPulse{0%,100%{opacity:0.3}50%{opacity:0.6}}
-
 
 
 /* --- css/menus.css --- */

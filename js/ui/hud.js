@@ -1,3 +1,27 @@
+let fpsCounterLastTime=0;
+let fpsCounterFrames=0;
+function setFPSCounterEnabled(enabled){
+  fpsCounterEnabled=!!enabled;
+  fpsCounterLastTime=0;
+  fpsCounterFrames=0;
+  const counter=$('fpsCounter');
+  if(!counter)return;
+  counter.hidden=!fpsCounterEnabled;
+  counter.setAttribute('aria-hidden',fpsCounterEnabled?'false':'true');
+  if(!fpsCounterEnabled)counter.textContent='FPS —';
+}
+function updateFPSCounter(now=performance.now()){
+  if(!fpsCounterEnabled)return;
+  const counter=$('fpsCounter');
+  if(!counter)return;
+  if(!fpsCounterLastTime){fpsCounterLastTime=now;return;}
+  fpsCounterFrames++;
+  const elapsed=now-fpsCounterLastTime;
+  if(elapsed<500)return;
+  counter.textContent='FPS '+Math.round(fpsCounterFrames*1000/elapsed);
+  fpsCounterLastTime=now;
+  fpsCounterFrames=0;
+}
 function updateHUD(){
   if(!$('hpFill')) return;
   $('hpFill').style.width = (player.hp/player.maxHp*100)+'%';
@@ -63,4 +87,3 @@ function updateCombo(){
   if(player.comboCount > player.maxCombo) player.maxCombo = player.comboCount;
   if(player.comboCount >= 10) unlockAchievement('combo_10');
 }
-

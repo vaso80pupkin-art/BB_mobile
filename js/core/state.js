@@ -43,6 +43,7 @@ function detectInitialGraphicsQuality(){
   return graphicsMode==='auto'?'medium':graphicsMode;
 }
 let graphicsQuality = detectInitialGraphicsQuality();
+let fpsCounterEnabled = false;
 let stairFallAnimation = null;
 const MAX_VIAL_CARRY = 5;
 const MAX_VIAL_STORAGE = 99;

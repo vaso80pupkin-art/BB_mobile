@@ -91,6 +91,7 @@ function detectInitialGraphicsQuality(){
   return graphicsMode==='auto'?'medium':graphicsMode;
 }
 let graphicsQuality = detectInitialGraphicsQuality();
+let fpsCounterEnabled = false;
 let stairFallAnimation = null;
 const MAX_VIAL_CARRY = 5;
 const MAX_VIAL_STORAGE = 99;
@@ -682,7 +683,7 @@ const SaveSystem = {
           tools: {...player.tools}, unlockedLocations: player.unlockedLocations,
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
-        settings: { version: 7, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
+        settings: { version: 8, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
         currentLocation, selectedDifficulty, gameTime, completionTime, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
@@ -716,6 +717,8 @@ const SaveSystem = {
         skyBrightness = savedSettings.skyBrightness ?? skyBrightness;
         gameBrightness = savedSettings.gameBrightness ?? gameBrightness;
         currentMusicTrack = savedSettings.currentMusicTrack ?? 0;
+        fpsCounterEnabled = savedSettings.fpsCounterEnabled === true;
+        if(typeof setFPSCounterEnabled==='function') setFPSCounterEnabled(fpsCounterEnabled);
         if(GRAPHICS_MODES.includes(savedSettings.graphicsMode)){
           graphicsMode=savedSettings.graphicsMode;
           try{localStorage.setItem(GRAPHICS_MODE_KEY,graphicsMode);}catch(e){}
@@ -836,6 +839,30 @@ function showBloodstainHint(text, dur=1800){
 ;
 
 /* --- js/ui/hud.js --- */
+let fpsCounterLastTime=0;
+let fpsCounterFrames=0;
+function setFPSCounterEnabled(enabled){
+  fpsCounterEnabled=!!enabled;
+  fpsCounterLastTime=0;
+  fpsCounterFrames=0;
+  const counter=$('fpsCounter');
+  if(!counter)return;
+  counter.hidden=!fpsCounterEnabled;
+  counter.setAttribute('aria-hidden',fpsCounterEnabled?'false':'true');
+  if(!fpsCounterEnabled)counter.textContent='FPS —';
+}
+function updateFPSCounter(now=performance.now()){
+  if(!fpsCounterEnabled)return;
+  const counter=$('fpsCounter');
+  if(!counter)return;
+  if(!fpsCounterLastTime){fpsCounterLastTime=now;return;}
+  fpsCounterFrames++;
+  const elapsed=now-fpsCounterLastTime;
+  if(elapsed<500)return;
+  counter.textContent='FPS '+Math.round(fpsCounterFrames*1000/elapsed);
+  fpsCounterLastTime=now;
+  fpsCounterFrames=0;
+}
 function updateHUD(){
   if(!$('hpFill')) return;
   $('hpFill').style.width = (player.hp/player.maxHp*100)+'%';
@@ -901,7 +928,6 @@ function updateCombo(){
   if(player.comboCount > player.maxCombo) player.maxCombo = player.comboCount;
   if(player.comboCount >= 10) unlockAchievement('combo_10');
 }
-
 
 ;
 
@@ -9016,6 +9042,13 @@ function renderSettingsTab(tab){
         <div class="graphics-quality-note" id="graphicsQualityNote"></div>
       </div>
       <div class="settings-row">
+        <label class="sr-label" for="fpsCounterCheck">
+          <b>📈 СЧЁТЧИК FPS</b>
+          <input type="checkbox" id="fpsCounterCheck" class="settings-checkbox-large" ${fpsCounterEnabled?'checked':''}>
+        </label>
+        <div class="settings-help">Показывает текущую частоту кадров в левом верхнем углу. Значение усредняется примерно за полсекунды.</div>
+      </div>
+      <div class="settings-row">
         <div class="sr-label"><b>🌌 ЯРКОСТЬ НЕБА</b><span class="val" id="skyVal">${Math.round(skyBrightness*100)}%</span></div>
         <input type="range" id="skySlider" min="20" max="380" value="${Math.round(skyBrightness*100)}">
       </div>
@@ -9033,6 +9066,10 @@ function renderSettingsTab(tab){
       sfx('menu');
     }));
     updateGraphicsQualityControls();
+    $('fpsCounterCheck').addEventListener('change', e => {
+      setFPSCounterEnabled(e.target.checked);
+      SaveSystem.save();
+    });
     $('skySlider').addEventListener('input', e => {
       skyBrightness = e.target.value / 100;
       $('skyVal').textContent = e.target.value + '%';
@@ -11931,6 +11968,7 @@ function loop(){
   requestAnimationFrame(loop);
   const rawTime = Date.now()*0.001;
   if(!renderer || !scene || !camera || document.visibilityState==='hidden') return;
+  updateFPSCounter(performance.now());
   updateGraphicsAutoQuality();
   if(gameMode===GameMode.PAUSED){
     const now=performance.now();

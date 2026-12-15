@@ -73,6 +73,13 @@ function renderSettingsTab(tab){
         <div class="graphics-quality-note" id="graphicsQualityNote"></div>
       </div>
       <div class="settings-row">
+        <label class="sr-label" for="fpsCounterCheck">
+          <b>📈 СЧЁТЧИК FPS</b>
+          <input type="checkbox" id="fpsCounterCheck" class="settings-checkbox-large" ${fpsCounterEnabled?'checked':''}>
+        </label>
+        <div class="settings-help">Показывает текущую частоту кадров в левом верхнем углу. Значение усредняется примерно за полсекунды.</div>
+      </div>
+      <div class="settings-row">
         <div class="sr-label"><b>🌌 ЯРКОСТЬ НЕБА</b><span class="val" id="skyVal">${Math.round(skyBrightness*100)}%</span></div>
         <input type="range" id="skySlider" min="20" max="380" value="${Math.round(skyBrightness*100)}">
       </div>
@@ -90,6 +97,10 @@ function renderSettingsTab(tab){
       sfx('menu');
     }));
     updateGraphicsQualityControls();
+    $('fpsCounterCheck').addEventListener('change', e => {
+      setFPSCounterEnabled(e.target.checked);
+      SaveSystem.save();
+    });
     $('skySlider').addEventListener('input', e => {
       skyBrightness = e.target.value / 100;
       $('skyVal').textContent = e.target.value + '%';

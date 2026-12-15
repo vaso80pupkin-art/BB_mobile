@@ -10,6 +10,7 @@ function loop(){
   requestAnimationFrame(loop);
   const rawTime = Date.now()*0.001;
   if(!renderer || !scene || !camera || document.visibilityState==='hidden') return;
+  updateFPSCounter(performance.now());
   updateGraphicsAutoQuality();
   if(gameMode===GameMode.PAUSED){
     const now=performance.now();

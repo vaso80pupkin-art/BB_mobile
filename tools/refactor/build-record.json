@@ -5,13 +5,13 @@
   "source_sha256": {
     "js/core/asset-paths.js": "78943a16994bc1b1b4191f2c3a7c4fecd8fb9277dc38542a9ff7c9e2bc7401c7",
     "js/data/dungeon-layout.js": "b92ece1d815062b91c514830dc74b2083615cdf5d2f88e1be0f58bdab19a5b0b",
-    "js/core/state.js": "fd13828915f74b31b52b98dcf68fd75534cd0562c59db52f3f1fc8030e8d981a",
+    "js/core/state.js": "f494b10b68de3f04660768ee94d467655c5f7b3294563bab035c33e7a7f1f251",
     "js/world/stage-routes.js": "6318f8dd850817f1e52686ddc16c65e17c2d87d935d692c536070b3994c1da84",
     "js/audio/sfx.js": "4253a47e4738cbd02ec579b4fdacfd8cab9ea4d5250af69f45afc10f274fae0e",
     "js/audio/music.js": "09f18bf14d5c715dea3d91b0e6997400424e247f3a32274e353443584fb11833",
-    "js/core/save-system.js": "6ff3a62803b2318a623a11399b3516d4ccfde6cac677e8f3decd37f974160596",
+    "js/core/save-system.js": "7e8bea1f0d48f69da1d64dd4b447f596966efe00163bd99ece4dc8804cd8e2ba",
     "js/ui/notifications.js": "a643b7e67686bbcf48dac99b36ef940e62138f1fbb3c0cadbff12c4a8413f0c6",
-    "js/ui/hud.js": "047f9e919a5ddfcff223a4649517a98ee4b066cd5ec17787410c11f9038ea07a",
+    "js/ui/hud.js": "edb7ec19adc857caebcc54f157ffd0651cc6dc31c60e13e5b3ab0441e1ca47f3",
     "js/effects/transient.js": "0f3c59aece4ed2cc9c1ed17a241e49a8d6657785eddea42ce80ecd9c4a3b159d",
     "js/gameplay/bloodstain.js": "f569c21a913630cd113e37cf8170c8f97a51d87fcdd006eb5867c079c89ca969",
     "js/combat/status-effects.js": "6f60d253fe7531555a02863b34281760b5bcf4c4c4f7ba7cf5009990bd313e7f",
@@ -66,7 +66,7 @@
     "js/input/bindings.js": "1e25ffa2fc9f174263f8a81b21beb875c8954808e5a04f171fb285d698d34f14",
     "js/ui/pause.js": "37227f8e845c534f13aae0b3be88879f2841322e356da36dfb1b1977b7f93327",
     "js/ui/about.js": "cbf7798ead9d9aa875124b9ef716212016199487606769f33c06908ca3721b7f",
-    "js/ui/settings.js": "60b2a3880445b17b481e3b3525a4c664027d04884460e4347227dc97904f0e83",
+    "js/ui/settings.js": "cf55a043dfe236c7654180bd2d23480ed1bc808789bb58b6e89388cbc5b7112f",
     "js/ui/fullscreen.js": "c5d194432f4e3bf5cc960ed7fd8fd47b74e31f6ac178c55cff32f58cf6cc56d0",
     "js/combat/tools.js": "650975ba9385aff0f7932985ce39735ae8fa9d65bf878c28034abd671578d893",
     "js/combat/actions.js": "59e477ebe408ad3b996823e4cda0272f382067799d9fc8e5cc0a80806dcf1b04",
@@ -79,12 +79,12 @@
     "js/world/physics.js": "a5887162d78ef515bf7524bebb57035f022fbe97a200eea5bb4365b6018be149",
     "js/gameplay/death.js": "896762783b2b3a619ec71c7f73de1a4359c476ab40a1b0c5356fbc9e7f55368f",
     "js/effects/rain.js": "1c83592ff69cf111b813c4fdbeb032f824e559ac43ee4dbce0f4edfda36a5903",
-    "js/gameplay/loop.js": "eb37456008894c0c193c37562a051324bb80456c766d58dc769f57698fb81ad8",
+    "js/gameplay/loop.js": "5dfad2fdafabc9cb92c826c20f5f361e9914cd5b674e65fbd812aa88eab48e6f",
     "js/core/start-game.js": "ad233999d86188df919865fba0bc1d5029e67789f4b7a47d8bc747d1636a68fd",
     "js/ui/orientation.js": "8f9f6c3f1a4a8762657e57a03572aef3f8eeb54bf175135d7470c45e2a06edf5",
     "js/core/bootstrap.js": "87d9ef6c091c868ec103aa3f7dd6e09b5689d055435bd7e35a112893446ecbe1",
     "css/base.css": "e8783ec2f39a7f9f9e18a64b45d30e4e07040c53b10cfbb2d84bdcc51a96c4ce",
-    "css/hud-controls-effects.css": "83649346b7c11010aa63c7a510d04445de4fa1b7d44fe338a6dc5596bfa714ed",
+    "css/hud-controls-effects.css": "0a851c1ad26501a88df76bcb717eebf4c927ca7598e874f3b8052ab81b1dfc95",
     "css/menus.css": "3030aac647229199508556f9648ba6fbbc8d36cfb50acde1838778d5e3c7af16",
     "css/responsive.css": "f20c86174bbd999f43b1820475ea9967d7a30f6b7565740ced75d2252678e25a",
     "css/theme.css": "751ad49c8c05413f51ce4afe85073697eb6dace75ea6fc9303969cf5983b78c1",
@@ -110,8 +110,8 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "f5f597c8efaa7ded0300b62c6b4d4b1aabbd6afc9e6505ddd51205f8935896bc",
-    "css/dist/game.css": "a04fcbed453706c2c5caf971ab533ae759641429b277c9711261a4fdbf1ac5c2",
+    "js/dist/game.js": "365557b01c34c4b1e226cc9eb07a45c7edbcd8451765e81fa535c9366c6b0d39",
+    "css/dist/game.css": "6f39d4a0669790d702ef0e32af3c4b6944bd3e3bbc22882e65a8fda91a536ed9",
     "tools/level-editor/editor.js": "8656147411dd0ee7fbd2da9c073c50fa66b3fccd981039d1f75d8d5d4a46a312"
   }
 }
