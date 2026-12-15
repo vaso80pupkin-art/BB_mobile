@@ -22,8 +22,8 @@
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script defer src="js/dist/game.js?v=aaf977d3e094"></script>
-<link rel="stylesheet" href="css/dist/game.css?v=0f5507f64fa9">
+<script defer src="js/dist/game.js?v=d9a7fbeba60a"></script>
+<link rel="stylesheet" href="css/dist/game.css?v=a04fcbed4537">
 </head>
 <body>
 <div id="canvas-container"></div>
@@ -132,6 +132,19 @@
 
 <div class="prey-overlay" id="preyOverlay"><div class="prey-text" id="preyText"></div></div>
 <div class="death-overlay" id="deathOverlay"><div class="death-text" id="deathText">YOU DIED</div></div>
+<div class="completion-overlay" id="completionOverlay" hidden>
+  <div class="completion-panel">
+    <div class="completion-kicker">ОХОТА ЗАВЕРШЕНА</div>
+    <h2>ПОБЕДА</h2>
+    <div class="completion-stats">
+      <div class="stat-row"><span class="label">СЛОЖНОСТЬ</span><span class="value" id="completionDifficulty">ЛЕГКО</span></div>
+      <div class="stat-row"><span class="label">ВРЕМЯ ПРОХОЖДЕНИЯ</span><span class="value" id="completionTime">00:00</span></div>
+      <div class="stat-row"><span class="label">УБИЙСТВ</span><span class="value" id="completionKills">0</span></div>
+      <div class="stat-row"><span class="label">СМЕРТЕЙ</span><span class="value" id="completionDeaths">0</span></div>
+    </div>
+    <button class="dream-action primary" id="completionContinue">ПРОДОЛЖИТЬ ОХОТУ</button>
+  </div>
+</div>
 
 <div class="controls" id="controls">
   <div class="left-stick" id="leftStick"><div class="stick-knob" id="leftKnob"></div></div>

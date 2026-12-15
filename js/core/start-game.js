@@ -2,9 +2,12 @@ function startGame(loadSave,difficulty='easy'){
   weaponComboIndex=0;
   weaponComboLastTime=-Infinity;
   try {
+    if(typeof hideCompletionSummary==='function')hideCompletionSummary();
     if(!loadSave){
       SaveSystem.clear();
       selectedDifficulty = isValidDifficulty(difficulty) ? difficulty : 'easy';
+      gameTime = 0;
+      completionTime = null;
       campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}};
       player.hp = 100; player.maxHp = 100;
       player.level = 10;

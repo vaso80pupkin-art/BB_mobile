@@ -229,6 +229,10 @@ function killEnemy(enemy){
   if(player.lockedTarget===enemy){ player.lockedTarget = null; }
   if(enemy.type==='boss'){
     $('bossWrap').classList.remove('show');
+    if(!window.devSandboxActive&&currentLocation===LOCATIONS.length-1){
+      completionTime=gameTime;
+      showCompletionSummary();
+    }
     if(!window.devSandboxActive){
       const defeatedLocation=currentLocation;
       setTimeout(()=>{
@@ -238,6 +242,19 @@ function killEnemy(enemy){
     }
   }
   SaveSystem.save();
+}
+function showCompletionSummary(){
+  const overlay=$('completionOverlay');
+  if(!overlay)return;
+  $('completionDifficulty').textContent=getDifficultyConfig().label;
+  $('completionTime').textContent=formatPlayTime(completionTime??gameTime);
+  $('completionKills').textContent=player.kills;
+  $('completionDeaths').textContent=player.deaths;
+  overlay.hidden=false;
+}
+function hideCompletionSummary(){
+  const overlay=$('completionOverlay');
+  if(overlay)overlay.hidden=true;
 }
 function performDodge(){
   if(window.Tutorial&&!Tutorial.isInputAllowed('dodge'))return;

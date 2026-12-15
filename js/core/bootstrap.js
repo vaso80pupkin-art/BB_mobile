@@ -2,8 +2,10 @@ window.addEventListener('load', () => {
   const btnStart = $('btnStart');
   const btnContinue = $('btnContinue');
   const difficultyOverlay = $('difficultyOverlay');
+  const completionContinue = $('completionContinue');
   const btnLandscapeMode = $('btnLandscapeMode');
   if(btnLandscapeMode) btnLandscapeMode.addEventListener('click', requestLandscapeMode);
+  if(completionContinue) completionContinue.addEventListener('click',hideCompletionSummary);
   window.addEventListener('orientationchange',requestFullscreenAfterRotation);
   if(screen.orientation&&typeof screen.orientation.addEventListener==='function') screen.orientation.addEventListener('change',requestFullscreenAfterRotation);
   if(btnStart){

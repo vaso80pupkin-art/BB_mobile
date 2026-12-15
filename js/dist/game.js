@@ -293,7 +293,12 @@ function getCameraDistance(baseDistance=cameraDistance){
   const offset=Math.max(0,Math.min(CAMERA_DISTANCE_OFFSET_MAX,Number(cameraDistanceOffset)||0))/100;
   return Math.max(CAMERA_MIN_DISTANCE,baseDistance*(1+offset));
 }
-let gameTime = 0, parryCount = 0;
+let gameTime = 0, completionTime = null, parryCount = 0;
+function formatPlayTime(seconds){
+  const total=Math.max(0,Math.floor(Number(seconds)||0));
+  const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),secs=total%60;
+  return hours>0?`${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`:`${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+}
 let minimapCtx = null;
 let menuOrbitTime = 0;
 let nearbyLantern = null;
@@ -676,7 +681,7 @@ const SaveSystem = {
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
         settings: { version: 7, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
-        currentLocation, selectedDifficulty, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
+        currentLocation, selectedDifficulty, gameTime, completionTime, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
       localStorage.setItem(this.KEY, JSON.stringify(data));
@@ -728,6 +733,8 @@ const SaveSystem = {
       }
       currentLocation = Number.isInteger(d.currentLocation) ? Math.max(0,Math.min(LOCATIONS.length-1,d.currentLocation)) : 0;
       selectedDifficulty = isValidDifficulty(d.selectedDifficulty) ? d.selectedDifficulty : 'easy';
+      gameTime = Number.isFinite(d.gameTime) ? Math.max(0,d.gameTime) : 0;
+      completionTime = Number.isFinite(d.completionTime) ? Math.max(0,d.completionTime) : null;
       campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}},d.campaignProgress||{});
       campaignProgress.brokenSecrets = campaignProgress.brokenSecrets || {};
       campaignProgress.stageBossRoutes = campaignProgress.stageBossRoutes || {};
@@ -8864,7 +8871,8 @@ function renderPauseTab(tab){
         <div class="stat-row"><span class="label">ПАРИРОВАНИЯ</span><span class="value">${parryCount}</span></div>
         <div class="stat-row"><span class="label">ИДЕАЛЬН. УКЛОН.</span><span class="value">${perfectDodgeCount}</span></div>
         <div class="stat-row"><span class="label">NG+</span><span class="value">${player.ngPlus}</span></div>
-        <div class="stat-row"><span class="label">ИГРА ВРЕМЯ</span><span class="value">${Math.floor(gameTime/60)}м</span></div>
+        <div class="stat-row"><span class="label">СЛОЖНОСТЬ</span><span class="value">${getDifficultyConfig().label}</span></div>
+        <div class="stat-row"><span class="label">ВРЕМЯ ПРОХОЖДЕНИЯ</span><span class="value">${formatPlayTime(completionTime ?? gameTime)}</span></div>
       </div>
     `;
   } else if(tab === 'bestiary'){
@@ -9485,6 +9493,10 @@ function killEnemy(enemy){
   if(player.lockedTarget===enemy){ player.lockedTarget = null; }
   if(enemy.type==='boss'){
     $('bossWrap').classList.remove('show');
+    if(!window.devSandboxActive&&currentLocation===LOCATIONS.length-1){
+      completionTime=gameTime;
+      showCompletionSummary();
+    }
     if(!window.devSandboxActive){
       const defeatedLocation=currentLocation;
       setTimeout(()=>{
@@ -9494,6 +9506,19 @@ function killEnemy(enemy){
     }
   }
   SaveSystem.save();
+}
+function showCompletionSummary(){
+  const overlay=$('completionOverlay');
+  if(!overlay)return;
+  $('completionDifficulty').textContent=getDifficultyConfig().label;
+  $('completionTime').textContent=formatPlayTime(completionTime??gameTime);
+  $('completionKills').textContent=player.kills;
+  $('completionDeaths').textContent=player.deaths;
+  overlay.hidden=false;
+}
+function hideCompletionSummary(){
+  const overlay=$('completionOverlay');
+  if(overlay)overlay.hidden=true;
 }
 function performDodge(){
   if(window.Tutorial&&!Tutorial.isInputAllowed('dodge'))return;
@@ -12262,9 +12287,12 @@ function startGame(loadSave,difficulty='easy'){
   weaponComboIndex=0;
   weaponComboLastTime=-Infinity;
   try {
+    if(typeof hideCompletionSummary==='function')hideCompletionSummary();
     if(!loadSave){
       SaveSystem.clear();
       selectedDifficulty = isValidDifficulty(difficulty) ? difficulty : 'easy';
+      gameTime = 0;
+      completionTime = null;
       campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}};
       player.hp = 100; player.maxHp = 100;
       player.level = 10;
@@ -12340,8 +12368,10 @@ window.addEventListener('load', () => {
   const btnStart = $('btnStart');
   const btnContinue = $('btnContinue');
   const difficultyOverlay = $('difficultyOverlay');
+  const completionContinue = $('completionContinue');
   const btnLandscapeMode = $('btnLandscapeMode');
   if(btnLandscapeMode) btnLandscapeMode.addEventListener('click', requestLandscapeMode);
+  if(completionContinue) completionContinue.addEventListener('click',hideCompletionSummary);
   window.addEventListener('orientationchange',requestFullscreenAfterRotation);
   if(screen.orientation&&typeof screen.orientation.addEventListener==='function') screen.orientation.addEventListener('change',requestFullscreenAfterRotation);
   if(btnStart){

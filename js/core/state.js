@@ -245,7 +245,12 @@ function getCameraDistance(baseDistance=cameraDistance){
   const offset=Math.max(0,Math.min(CAMERA_DISTANCE_OFFSET_MAX,Number(cameraDistanceOffset)||0))/100;
   return Math.max(CAMERA_MIN_DISTANCE,baseDistance*(1+offset));
 }
-let gameTime = 0, parryCount = 0;
+let gameTime = 0, completionTime = null, parryCount = 0;
+function formatPlayTime(seconds){
+  const total=Math.max(0,Math.floor(Number(seconds)||0));
+  const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),secs=total%60;
+  return hours>0?`${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`:`${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+}
 let minimapCtx = null;
 let menuOrbitTime = 0;
 let nearbyLantern = null;

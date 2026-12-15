@@ -27,7 +27,7 @@ test('new hunt opens three-button difficulty dialog and starts selected mode', (
 });
 
 test('difficulty is saved and old saves default to easy', () => {
-  assert.match(saveSystem, /currentLocation, selectedDifficulty, campaignProgress/);
+  assert.match(saveSystem, /currentLocation, selectedDifficulty, gameTime, completionTime, campaignProgress/);
   assert.match(saveSystem, /selectedDifficulty = isValidDifficulty\(d\.selectedDifficulty\) \? d\.selectedDifficulty : 'easy'/);
 });
 

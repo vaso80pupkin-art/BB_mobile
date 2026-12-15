@@ -49,7 +49,8 @@ function renderPauseTab(tab){
         <div class="stat-row"><span class="label">ПАРИРОВАНИЯ</span><span class="value">${parryCount}</span></div>
         <div class="stat-row"><span class="label">ИДЕАЛЬН. УКЛОН.</span><span class="value">${perfectDodgeCount}</span></div>
         <div class="stat-row"><span class="label">NG+</span><span class="value">${player.ngPlus}</span></div>
-        <div class="stat-row"><span class="label">ИГРА ВРЕМЯ</span><span class="value">${Math.floor(gameTime/60)}м</span></div>
+        <div class="stat-row"><span class="label">СЛОЖНОСТЬ</span><span class="value">${getDifficultyConfig().label}</span></div>
+        <div class="stat-row"><span class="label">ВРЕМЯ ПРОХОЖДЕНИЯ</span><span class="value">${formatPlayTime(completionTime ?? gameTime)}</span></div>
       </div>
     `;
   } else if(tab === 'bestiary'){
