@@ -51,6 +51,14 @@ window.BB_GENERATED_DUNGEON_LAYOUT={"schema":"bb-dungeon-layout/1","seed":804202
    ========================================================================= */
 
 const GameMode = { MENU:0, DREAM:1, PLAYING:2, DEAD:3, PAUSED:4 };
+const DIFFICULTY_CONFIGS = Object.freeze({
+  easy:   {label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1},
+  normal: {label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2},
+  hard:   {label:'ТЯЖЕЛО', enemyMultiplier:2, enemyCountMultiplier:2, bossMultiplier:2.5}
+});
+let selectedDifficulty = 'easy';
+function getDifficultyConfig(){ return DIFFICULTY_CONFIGS[selectedDifficulty] || DIFFICULTY_CONFIGS.easy; }
+function isValidDifficulty(value){ return Object.prototype.hasOwnProperty.call(DIFFICULTY_CONFIGS,value); }
 let gameMode = GameMode.MENU;
 let sfxVolume = 0.7;
 let musicVolume = 0.35;
@@ -668,7 +676,7 @@ const SaveSystem = {
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
         settings: { version: 7, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode },
-        currentLocation, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
+        currentLocation, selectedDifficulty, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
       localStorage.setItem(this.KEY, JSON.stringify(data));
@@ -719,6 +727,7 @@ const SaveSystem = {
         }
       }
       currentLocation = Number.isInteger(d.currentLocation) ? Math.max(0,Math.min(LOCATIONS.length-1,d.currentLocation)) : 0;
+      selectedDifficulty = isValidDifficulty(d.selectedDifficulty) ? d.selectedDifficulty : 'easy';
       campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}},d.campaignProgress||{});
       campaignProgress.brokenSecrets = campaignProgress.brokenSecrets || {};
       campaignProgress.stageBossRoutes = campaignProgress.stageBossRoutes || {};
@@ -6535,8 +6544,9 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
   }
 
   const ngMult = 1 + player.ngPlus * 0.5;
-  hp = maxHp = Math.floor(hp * ngMult);
-  damage = Math.floor(damage * ngMult);
+  const difficultyMult = getDifficultyConfig().enemyMultiplier;
+  hp = maxHp = Math.floor(hp * ngMult * difficultyMult);
+  damage = Math.floor(damage * ngMult * difficultyMult);
   echoes = Math.floor(echoes * (1 + player.ngPlus * 0.7));
 
   const hpBar = addHPBar(g,type==='beast'?2.4:(type==='spider'?2.25:(type==='goblin'?2.2:1.5)));
@@ -6616,11 +6626,12 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
   g.rotation.y=rotationY;
   scene.add(g);
   const ngMult = 1 + player.ngPlus * 0.5;
+  const difficultyMult = getDifficultyConfig().bossMultiplier;
   const bossEnemy={
-    mesh:g,type:'boss',name,hp:Math.floor(500*ngMult),maxHp:Math.floor(500*ngMult),speed:0.05,
+    mesh:g,type:'boss',name,hp:Math.floor(500*ngMult*difficultyMult),maxHp:Math.floor(500*ngMult*difficultyMult),speed:0.05,
     attackRange:6,cooldown:2.8,lastAttack:0,detected:false,
     detectionRange:18,radius:4,echoes:Math.floor(800*(1+player.ngPlus*0.7)),hpBar,
-    state:'idle',stateTime:0,stunned:0,damage:Math.floor(45*ngMult),
+    state:'idle',stateTime:0,stunned:0,damage:Math.floor(45*ngMult*difficultyMult),
     phase2:false,material:mat,homeX:x,homeY:floorY,homeZ:z,floorY,
     attackWindup:0.55, lastAttackStartTime:0, canParry: false,attackHalfAngle:Math.PI/3,attackTelegraph:null,
     phase: 1, phase2Unlocked: false, burning:0,spawnRotationY:rotationY,
@@ -7245,6 +7256,8 @@ function loadLocation(idx,options={}){
   const mountainRoute=idx===2?getMountainRouteLayout(ox,oz):null;
   const gothicLayout=idx===2?getGothicChasmLayout(ox,oz):null;
   const floorRooms=[buildStageFloor(idx,0,ox,oz),buildStageFloor(idx,1,ox,oz)];
+  const difficultySeed=(seed,duplicate=false)=>seed+(selectedDifficulty==='hard'?10000019:0)+(duplicate?(selectedDifficulty==='hard'?17000003:11000007):0);
+  const findRoomForEnemy=enemy=>floorRooms.flat().find(room=>Math.abs(room.floorY-enemy.floorY)<0.1&&enemy.homeX>=room.roomX&&enemy.homeX<room.roomX+ROOM_WORLD_SIZE&&enemy.homeZ>=room.roomZ&&enemy.homeZ<room.roomZ+ROOM_WORLD_SIZE);
   stageRouteRoomCache=floorRooms;
   const generatedStaircases=idx===3?window.BB_GENERATED_DUNGEON_LAYOUT?.staircases:null;
   const stairSpecs=generatedStaircases&&generatedStaircases.length
@@ -7376,7 +7389,7 @@ function loadLocation(idx,options={}){
         const palette=enemyPalettes[idx]||enemyPalettes[0];
         const useDarkSpider=idx===3 && floor===1 && index===ROOMS_PER_FLOOR-2;
         const type=useDarkSpider?'spider':palette[(index+floor*2)%palette.length];
-        const point=roomSpawnPoint(room,(idx+1)*100003+(floor+1)*19997+(index+1)*7919,{type});
+        const point=roomSpawnPoint(room,difficultySeed((idx+1)*100003+(floor+1)*19997+(index+1)*7919),{type});
         // На первом этапе пауки изначально обращены к точке появления охотника.
         const spawnRotation = idx===0 && type==='spider'
           ? Math.atan2(spawnX-point.x,spawnZ-point.z)
@@ -7384,18 +7397,18 @@ function loadLocation(idx,options={}){
         spawnEnemy(type,point.x,point.z,room.floorY,spawnRotation,useDarkSpider?'dark':'default');
         if(stageBossRoutesEnabled&&floor===1&&[3,4,6,7].includes(index)){
           const threatType=palette.includes('hunter')?'hunter':'beast';
-          const threatPoint=roomSpawnPoint(room,(idx+1)*310019+index*2081,{type:threatType,avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
+          const threatPoint=roomSpawnPoint(room,difficultySeed((idx+1)*310019+index*2081),{type:threatType,avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
           spawnEnemy(threatType,threatPoint.x,threatPoint.z,room.floorY,roomSpawnRotation(room,threatPoint));
         }
         const safeSupplyRoom=stageBossRoutesEnabled&&floor===0&&[5,6,7,8].includes(index);
         if(index%2===1||safeSupplyRoom){
-          const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
+          const chestPoint=roomSpawnPoint(room,difficultySeed((idx+1)*65537+(floor+1)*8123+index*1973),{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
           spawnChest(chestPoint.x,chestPoint.z,room.floorY);
         }
         if((floor===0&&index===4)||(floor===1&&index===4)||(stageBossRoutesEnabled&&floor===0&&[5,6,7].includes(index))) spawnLantern(point.x,point.z,false,room.floorY);
       } else {
         if(index%2===1){
-          const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{type:'hunter'});
+          const chestPoint=roomSpawnPoint(room,difficultySeed((idx+1)*65537+(floor+1)*8123+index*1973),{type:'hunter'});
           spawnChest(chestPoint.x,chestPoint.z,room.floorY);
         }
       }
@@ -7419,11 +7432,27 @@ function loadLocation(idx,options={}){
     const roomEnemies=enemies.filter(enemy=>Math.abs(enemy.floorY-goblinRoom.floorY)<0.1&&
       enemy.mesh.position.x>=goblinRoom.roomX&&enemy.mesh.position.x<roomMaxX&&
       enemy.mesh.position.z>=goblinRoom.roomZ&&enemy.mesh.position.z<roomMaxZ);
-    const goblinPoint=roomSpawnPoint(goblinRoom,(idx+1)*104729+65537+(slot+1)*8191,{
+    const goblinPoint=roomSpawnPoint(goblinRoom,difficultySeed((idx+1)*104729+65537+(slot+1)*8191),{
       type:'goblin',radius:goblinSpawnRadius,bodyHeight:goblinBodyHeight,
       avoidPoints:roomEnemies.map(enemy=>({x:enemy.mesh.position.x,z:enemy.mesh.position.z,radius:enemy.radius}))
     });
     spawnEnemy('goblin',goblinPoint.x,goblinPoint.z,goblinRoom.floorY,roomSpawnRotation(goblinRoom,goblinPoint));
+  }
+  if(getDifficultyConfig().enemyCountMultiplier>1){
+    const baseEnemies=enemies.filter(enemy=>enemy.type!=='boss');
+    const roomCounts=new Map();
+    enemies.filter(enemy=>enemy.type!=='boss').forEach(enemy=>{
+      const room=findRoomForEnemy(enemy);if(room)roomCounts.set(room, (roomCounts.get(room)||0)+1);
+    });
+    baseEnemies.forEach((original,index)=>{
+      const room=findRoomForEnemy(original);if(!room||(roomCounts.get(room)||0)>=4)return;
+      const roomEnemies=enemies.filter(enemy=>enemy.type!=='boss'&&findRoomForEnemy(enemy)===room);
+      const point=roomSpawnPoint(room,difficultySeed((idx+1)*401113+index*9973,true),{
+        type:original.type,radius:original.radius,avoidPoints:roomEnemies.map(enemy=>({x:enemy.mesh.position.x,z:enemy.mesh.position.z,radius:enemy.radius}))
+      });
+      spawnEnemy(original.type,point.x,point.z,room.floorY,roomSpawnRotation(room,point),original.useDarkSpiderModel?'dark':'default');
+      roomCounts.set(room,(roomCounts.get(room)||0)+1);
+    });
   }
   const centralStair=stairSpecs[0];
   if(centralStair)spawnLantern(centralStair.x,centralStair.z+(centralStair.type==='spiral'?centralStair.radius+2:centralStair.run+2),false,FLOOR_LEVELS[1]);
@@ -12229,12 +12258,13 @@ function loop(){
 ;
 
 /* --- js/core/start-game.js --- */
-function startGame(loadSave){
+function startGame(loadSave,difficulty='easy'){
   weaponComboIndex=0;
   weaponComboLastTime=-Infinity;
   try {
     if(!loadSave){
       SaveSystem.clear();
+      selectedDifficulty = isValidDifficulty(difficulty) ? difficulty : 'easy';
       campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}};
       player.hp = 100; player.maxHp = 100;
       player.level = 10;
@@ -12266,6 +12296,7 @@ function startGame(loadSave){
     loadLocation(currentLocation);
     updateHUD();
     startAmbient();
+    SaveSystem.save();
     if(window.Tutorial)Tutorial.startIfNeeded();
     
   } catch(err){
@@ -12308,6 +12339,7 @@ function requestFullscreenAfterRotation(){
 window.addEventListener('load', () => {
   const btnStart = $('btnStart');
   const btnContinue = $('btnContinue');
+  const difficultyOverlay = $('difficultyOverlay');
   const btnLandscapeMode = $('btnLandscapeMode');
   if(btnLandscapeMode) btnLandscapeMode.addEventListener('click', requestLandscapeMode);
   window.addEventListener('orientationchange',requestFullscreenAfterRotation);
@@ -12315,18 +12347,26 @@ window.addEventListener('load', () => {
   if(btnStart){
     btnStart.addEventListener('click', () => {
       try {
-        requestLandscapeMode();
-        initAudio();
-        sfx('menu');
-        playMusicFile(currentMusicTrack);
-        loadVisualAssets();
-        startGame(false);
+        if(difficultyOverlay){ difficultyOverlay.hidden=false; difficultyOverlay.classList.add('show'); }
       } catch(err){
         console.error('[BB] btnStart handler error:', err);
         alert('Ошибка: ' + err.message);
       }
     });
   }
+  document.querySelectorAll('[data-difficulty]').forEach(button=>button.addEventListener('click',()=>{
+    const difficulty=button.dataset.difficulty;
+    if(!isValidDifficulty(difficulty))return;
+    if(difficultyOverlay){ difficultyOverlay.hidden=true; difficultyOverlay.classList.remove('show'); }
+    try {
+      requestLandscapeMode();
+      initAudio();
+      sfx('menu');
+      playMusicFile(currentMusicTrack);
+      loadVisualAssets();
+      startGame(false,difficulty);
+    } catch(err){ console.error('[BB] difficulty start error:', err); alert('Ошибка: ' + err.message); }
+  }));
   if(btnContinue){
     btnContinue.addEventListener('click', () => {
       try {

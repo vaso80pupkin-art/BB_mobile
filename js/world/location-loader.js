@@ -87,6 +87,8 @@ function loadLocation(idx,options={}){
   const mountainRoute=idx===2?getMountainRouteLayout(ox,oz):null;
   const gothicLayout=idx===2?getGothicChasmLayout(ox,oz):null;
   const floorRooms=[buildStageFloor(idx,0,ox,oz),buildStageFloor(idx,1,ox,oz)];
+  const difficultySeed=(seed,duplicate=false)=>seed+(selectedDifficulty==='hard'?10000019:0)+(duplicate?(selectedDifficulty==='hard'?17000003:11000007):0);
+  const findRoomForEnemy=enemy=>floorRooms.flat().find(room=>Math.abs(room.floorY-enemy.floorY)<0.1&&enemy.homeX>=room.roomX&&enemy.homeX<room.roomX+ROOM_WORLD_SIZE&&enemy.homeZ>=room.roomZ&&enemy.homeZ<room.roomZ+ROOM_WORLD_SIZE);
   stageRouteRoomCache=floorRooms;
   const generatedStaircases=idx===3?window.BB_GENERATED_DUNGEON_LAYOUT?.staircases:null;
   const stairSpecs=generatedStaircases&&generatedStaircases.length
@@ -218,7 +220,7 @@ function loadLocation(idx,options={}){
         const palette=enemyPalettes[idx]||enemyPalettes[0];
         const useDarkSpider=idx===3 && floor===1 && index===ROOMS_PER_FLOOR-2;
         const type=useDarkSpider?'spider':palette[(index+floor*2)%palette.length];
-        const point=roomSpawnPoint(room,(idx+1)*100003+(floor+1)*19997+(index+1)*7919,{type});
+        const point=roomSpawnPoint(room,difficultySeed((idx+1)*100003+(floor+1)*19997+(index+1)*7919),{type});
         // На первом этапе пауки изначально обращены к точке появления охотника.
         const spawnRotation = idx===0 && type==='spider'
           ? Math.atan2(spawnX-point.x,spawnZ-point.z)
@@ -226,18 +228,18 @@ function loadLocation(idx,options={}){
         spawnEnemy(type,point.x,point.z,room.floorY,spawnRotation,useDarkSpider?'dark':'default');
         if(stageBossRoutesEnabled&&floor===1&&[3,4,6,7].includes(index)){
           const threatType=palette.includes('hunter')?'hunter':'beast';
-          const threatPoint=roomSpawnPoint(room,(idx+1)*310019+index*2081,{type:threatType,avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
+          const threatPoint=roomSpawnPoint(room,difficultySeed((idx+1)*310019+index*2081),{type:threatType,avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
           spawnEnemy(threatType,threatPoint.x,threatPoint.z,room.floorY,roomSpawnRotation(room,threatPoint));
         }
         const safeSupplyRoom=stageBossRoutesEnabled&&floor===0&&[5,6,7,8].includes(index);
         if(index%2===1||safeSupplyRoom){
-          const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
+          const chestPoint=roomSpawnPoint(room,difficultySeed((idx+1)*65537+(floor+1)*8123+index*1973),{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
           spawnChest(chestPoint.x,chestPoint.z,room.floorY);
         }
         if((floor===0&&index===4)||(floor===1&&index===4)||(stageBossRoutesEnabled&&floor===0&&[5,6,7].includes(index))) spawnLantern(point.x,point.z,false,room.floorY);
       } else {
         if(index%2===1){
-          const chestPoint=roomSpawnPoint(room,(idx+1)*65537+(floor+1)*8123+index*1973,{type:'hunter'});
+          const chestPoint=roomSpawnPoint(room,difficultySeed((idx+1)*65537+(floor+1)*8123+index*1973),{type:'hunter'});
           spawnChest(chestPoint.x,chestPoint.z,room.floorY);
         }
       }
@@ -261,11 +263,27 @@ function loadLocation(idx,options={}){
     const roomEnemies=enemies.filter(enemy=>Math.abs(enemy.floorY-goblinRoom.floorY)<0.1&&
       enemy.mesh.position.x>=goblinRoom.roomX&&enemy.mesh.position.x<roomMaxX&&
       enemy.mesh.position.z>=goblinRoom.roomZ&&enemy.mesh.position.z<roomMaxZ);
-    const goblinPoint=roomSpawnPoint(goblinRoom,(idx+1)*104729+65537+(slot+1)*8191,{
+    const goblinPoint=roomSpawnPoint(goblinRoom,difficultySeed((idx+1)*104729+65537+(slot+1)*8191),{
       type:'goblin',radius:goblinSpawnRadius,bodyHeight:goblinBodyHeight,
       avoidPoints:roomEnemies.map(enemy=>({x:enemy.mesh.position.x,z:enemy.mesh.position.z,radius:enemy.radius}))
     });
     spawnEnemy('goblin',goblinPoint.x,goblinPoint.z,goblinRoom.floorY,roomSpawnRotation(goblinRoom,goblinPoint));
+  }
+  if(getDifficultyConfig().enemyCountMultiplier>1){
+    const baseEnemies=enemies.filter(enemy=>enemy.type!=='boss');
+    const roomCounts=new Map();
+    enemies.filter(enemy=>enemy.type!=='boss').forEach(enemy=>{
+      const room=findRoomForEnemy(enemy);if(room)roomCounts.set(room, (roomCounts.get(room)||0)+1);
+    });
+    baseEnemies.forEach((original,index)=>{
+      const room=findRoomForEnemy(original);if(!room||(roomCounts.get(room)||0)>=4)return;
+      const roomEnemies=enemies.filter(enemy=>enemy.type!=='boss'&&findRoomForEnemy(enemy)===room);
+      const point=roomSpawnPoint(room,difficultySeed((idx+1)*401113+index*9973,true),{
+        type:original.type,radius:original.radius,avoidPoints:roomEnemies.map(enemy=>({x:enemy.mesh.position.x,z:enemy.mesh.position.z,radius:enemy.radius}))
+      });
+      spawnEnemy(original.type,point.x,point.z,room.floorY,roomSpawnRotation(room,point),original.useDarkSpiderModel?'dark':'default');
+      roomCounts.set(room,(roomCounts.get(room)||0)+1);
+    });
   }
   const centralStair=stairSpecs[0];
   if(centralStair)spawnLantern(centralStair.x,centralStair.z+(centralStair.type==='spiral'?centralStair.radius+2:centralStair.run+2),false,FLOOR_LEVELS[1]);

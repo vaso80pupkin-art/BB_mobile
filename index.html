@@ -22,8 +22,8 @@
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script defer src="js/dist/game.js?v=b3c2b40f9f9e"></script>
-<link rel="stylesheet" href="css/dist/game.css?v=0a78dbcd0d82">
+<script defer src="js/dist/game.js?v=aaf977d3e094"></script>
+<link rel="stylesheet" href="css/dist/game.css?v=0f5507f64fa9">
 </head>
 <body>
 <div id="canvas-container"></div>
@@ -296,6 +296,18 @@
   <button class="menu-btn" id="btnContinue">Продолжить</button>
   <button class="menu-project-btn" id="btnAboutProject">Этапы проекта</button>
   <div class="menu-footer">— <span>Hunter's Nightmare</span> —</div>
+</div>
+
+<div class="difficulty-overlay" id="difficultyOverlay" role="dialog" aria-modal="true" aria-labelledby="difficultyTitle" hidden>
+  <div class="difficulty-panel">
+    <div class="difficulty-kicker">НОВАЯ ОХОТА</div>
+    <h2 id="difficultyTitle">ВЫБЕРИТЕ СЛОЖНОСТЬ</h2>
+    <div class="difficulty-options">
+      <button class="difficulty-option" data-difficulty="easy"><strong>ЛЕГКО</strong><span>Текущая охота</span></button>
+      <button class="difficulty-option" data-difficulty="normal"><strong>НОРМАЛЬНО</strong><span>Вдвое больше врагов</span></button>
+      <button class="difficulty-option" data-difficulty="hard"><strong>ТЯЖЕЛО</strong><span>Вдвое больше и сильнее</span></button>
+    </div>
+  </div>
 </div>
 
 

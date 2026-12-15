@@ -180,8 +180,9 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
   }
 
   const ngMult = 1 + player.ngPlus * 0.5;
-  hp = maxHp = Math.floor(hp * ngMult);
-  damage = Math.floor(damage * ngMult);
+  const difficultyMult = getDifficultyConfig().enemyMultiplier;
+  hp = maxHp = Math.floor(hp * ngMult * difficultyMult);
+  damage = Math.floor(damage * ngMult * difficultyMult);
   echoes = Math.floor(echoes * (1 + player.ngPlus * 0.7));
 
   const hpBar = addHPBar(g,type==='beast'?2.4:(type==='spider'?2.25:(type==='goblin'?2.2:1.5)));
@@ -261,11 +262,12 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
   g.rotation.y=rotationY;
   scene.add(g);
   const ngMult = 1 + player.ngPlus * 0.5;
+  const difficultyMult = getDifficultyConfig().bossMultiplier;
   const bossEnemy={
-    mesh:g,type:'boss',name,hp:Math.floor(500*ngMult),maxHp:Math.floor(500*ngMult),speed:0.05,
+    mesh:g,type:'boss',name,hp:Math.floor(500*ngMult*difficultyMult),maxHp:Math.floor(500*ngMult*difficultyMult),speed:0.05,
     attackRange:6,cooldown:2.8,lastAttack:0,detected:false,
     detectionRange:18,radius:4,echoes:Math.floor(800*(1+player.ngPlus*0.7)),hpBar,
-    state:'idle',stateTime:0,stunned:0,damage:Math.floor(45*ngMult),
+    state:'idle',stateTime:0,stunned:0,damage:Math.floor(45*ngMult*difficultyMult),
     phase2:false,material:mat,homeX:x,homeY:floorY,homeZ:z,floorY,
     attackWindup:0.55, lastAttackStartTime:0, canParry: false,attackHalfAngle:Math.PI/3,attackTelegraph:null,
     phase: 1, phase2Unlocked: false, burning:0,spawnRotationY:rotationY,

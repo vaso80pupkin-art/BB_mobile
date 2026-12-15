@@ -1,6 +1,7 @@
 window.addEventListener('load', () => {
   const btnStart = $('btnStart');
   const btnContinue = $('btnContinue');
+  const difficultyOverlay = $('difficultyOverlay');
   const btnLandscapeMode = $('btnLandscapeMode');
   if(btnLandscapeMode) btnLandscapeMode.addEventListener('click', requestLandscapeMode);
   window.addEventListener('orientationchange',requestFullscreenAfterRotation);
@@ -8,18 +9,26 @@ window.addEventListener('load', () => {
   if(btnStart){
     btnStart.addEventListener('click', () => {
       try {
-        requestLandscapeMode();
-        initAudio();
-        sfx('menu');
-        playMusicFile(currentMusicTrack);
-        loadVisualAssets();
-        startGame(false);
+        if(difficultyOverlay){ difficultyOverlay.hidden=false; difficultyOverlay.classList.add('show'); }
       } catch(err){
         console.error('[BB] btnStart handler error:', err);
         alert('Ошибка: ' + err.message);
       }
     });
   }
+  document.querySelectorAll('[data-difficulty]').forEach(button=>button.addEventListener('click',()=>{
+    const difficulty=button.dataset.difficulty;
+    if(!isValidDifficulty(difficulty))return;
+    if(difficultyOverlay){ difficultyOverlay.hidden=true; difficultyOverlay.classList.remove('show'); }
+    try {
+      requestLandscapeMode();
+      initAudio();
+      sfx('menu');
+      playMusicFile(currentMusicTrack);
+      loadVisualAssets();
+      startGame(false,difficulty);
+    } catch(err){ console.error('[BB] difficulty start error:', err); alert('Ошибка: ' + err.message); }
+  }));
   if(btnContinue){
     btnContinue.addEventListener('click', () => {
       try {
