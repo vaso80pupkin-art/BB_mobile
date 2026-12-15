@@ -439,7 +439,7 @@ const SFX_TYPES={
   insight:['pickup',0.54,0.35],waystone:['pickup',0.48,0.38],doll:['pickup',0.35,0.28],parry:['parry',0.8,0.42],
   beast:['growl',0.64,0.24],gem:['pickup',0.50,0.28],frenzy:['growl',0.65,0.16],molotov:['swingHeavy',0.42,0.12],
   throw:['swingLight',0.38,0.08],empty:['dryFire',0.45,0.02],firepaper:['transform',0.40,0.12],ach:['pickup',0.72,0.4],bloop:['menu',0.26,0.03],lock:['menu',0.32,0.04],
-  enemyAttack:['enemyAttack',0.58,0.08],lever:['lever',0.64,0.18],liftStart:['liftStart',0.66,0.14],liftStop:['liftStop',0.58,0.2]
+  enemyAttack:['enemyAttack',0.58,0.08],lever:['lever',0.64,0.18],gateOpen:['gateOpen',0.78,0.28],liftStart:['liftStart',0.66,0.14],liftStop:['liftStop',0.58,0.2]
 };
 const SFX_SYNTH={
   step1:['triangle',112,48,0.09,0.42,0.10,560],step2:['triangle',94,42,0.10,0.40,0.12,460],
@@ -451,7 +451,7 @@ const SFX_SYNTH={
   menu:['sine',620,380,0.08,0.26,0.02,1800],pickup:['triangle',480,980,0.24,0.35,0.05,2400],
   lantern:['triangle',1120,540,0.30,0.40,0.10,3200],wood:['triangle',205,82,0.22,0.28,0.28,620],
   transform:['sawtooth',210,690,0.34,0.26,0.18,1500],enemyAttack:['sawtooth',300,72,0.24,0.38,0.32,1100],
-  lever:['triangle',360,145,0.25,0.40,0.20,1500],liftStart:['sawtooth',62,108,0.42,0.30,0.32,500],
+  lever:['triangle',360,145,0.25,0.40,0.20,1500],gateOpen:['sawtooth',72,220,1.35,0.34,0.36,720],liftStart:['sawtooth',62,108,0.42,0.30,0.32,500],
   liftStop:['triangle',190,54,0.20,0.48,0.34,1400]
 };
 let _lastRainTime = 0;
@@ -4583,7 +4583,7 @@ function activateNearbyWorldObject(){
     gate.opening=true;gate.openElapsed=0;
     gate.levers.forEach(lever=>lever.handle.material.color.setHex(0x44bb66));
     worldInteractables=worldInteractables.filter(entry=>entry.gate!==gate);
-    sfx('lever');notify('ВОРОТА ОТКРЫВАЮТСЯ');
+    sfx('lever');sfx('gateOpen');notify('ВОРОТА ОТКРЫВАЮТСЯ');
     return;
   }
   if(item.type==='campaignExit'){
@@ -7314,7 +7314,8 @@ function loadLocation(idx,options={}){
     for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(passageX,passageZ,FLOOR_LEVELS[floor],idx,floor,{normalAxis:'x'});
   }else{
     const lowerPlacement=idx===0?STAGE0_SHORTCUT_GATE_PASSAGE_TARGET:{x:shortcutX,z:shortcutZ};
-    addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0);
+    const lowerOptions=idx===0?{farSideOnly:true}:{};
+    addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0,lowerOptions);
     addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[1],idx,1);
   }
   if(idx===0) buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);

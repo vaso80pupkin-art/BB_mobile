@@ -167,7 +167,8 @@ function loadLocation(idx,options={}){
     for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(passageX,passageZ,FLOOR_LEVELS[floor],idx,floor,{normalAxis:'x'});
   }else{
     const lowerPlacement=idx===0?STAGE0_SHORTCUT_GATE_PASSAGE_TARGET:{x:shortcutX,z:shortcutZ};
-    addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0);
+    const lowerOptions=idx===0?{farSideOnly:true}:{};
+    addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0,lowerOptions);
     addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[1],idx,1);
   }
   if(idx===0) buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);

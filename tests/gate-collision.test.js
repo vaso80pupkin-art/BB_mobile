@@ -24,7 +24,8 @@ const collider = {
 
 test('stage 0 lower gate center is anchored to the supplied passage coordinates', () => {
   assert.match(loader, /STAGE0_SHORTCUT_GATE_PASSAGE_TARGET=\{x:12\.0875,z:-5\.3265\}/);
-  assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[0\],idx,0\)/);
+  assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[0\],idx,0,lowerOptions\)/);
+  assert.match(loader, /const lowerOptions=idx===0\?\{farSideOnly:true\}:\{\}/);
   assert.equal(gateX, target.x);
   assert.equal(gateZ, target.z);
 });
@@ -36,4 +37,11 @@ test('closed gate collider spans the whole gate width and is registered for move
   assert.match(gates, /wallColliders\.push\(collider\)/);
   assert.match(gates, /wallColliders=wallColliders\.filter\(box=>box!==gate\.collider\)/);
   assert.match(gates, /rebuildWallCollisionGrid\(\)/);
+});
+
+test('gate opening has a dedicated rising-gate sound', () => {
+  const sfx = fs.readFileSync(path.join(root, 'js/audio/sfx.js'), 'utf8');
+  assert.match(sfx, /gateOpen:\['gateOpen',0\.78,0\.28\]/);
+  assert.match(sfx, /gateOpen:\['sawtooth',72,220,1\.35/);
+  assert.match(gates, /sfx\('lever'\);sfx\('gateOpen'\);notify\('ВОРОТА ОТКРЫВАЮТСЯ'\)/);
 });

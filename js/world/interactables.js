@@ -209,7 +209,7 @@ function activateNearbyWorldObject(){
     gate.opening=true;gate.openElapsed=0;
     gate.levers.forEach(lever=>lever.handle.material.color.setHex(0x44bb66));
     worldInteractables=worldInteractables.filter(entry=>entry.gate!==gate);
-    sfx('lever');notify('ВОРОТА ОТКРЫВАЮТСЯ');
+    sfx('lever');sfx('gateOpen');notify('ВОРОТА ОТКРЫВАЮТСЯ');
     return;
   }
   if(item.type==='campaignExit'){
