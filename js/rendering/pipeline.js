@@ -83,6 +83,7 @@ function initScene(){
 let graphicsComposer=null,graphicsSSAOPass=null,graphicsBloomPass=null,graphicsFXAAPass=null;
 let graphicsPipelineBroken=false;
 let graphicsShadowAnchor=null;
+let graphicsLightSelectionCell='',graphicsLightSelectionDirty=true;
 const graphicsLightWorldPosition=new THREE.Vector3();
 
 function isMobileGraphicsDevice(){
@@ -178,7 +179,9 @@ function buildGraphicsPipeline(){
   }
 }
 
-function handleRendererResize(){
+let rendererResizePending=false;
+function applyRendererResize(){
+  rendererResizePending=false;
   if(!renderer||!camera)return;
   const viewport=getRendererViewportSize();
   camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();
@@ -186,6 +189,11 @@ function handleRendererResize(){
   renderer.setPixelRatio(ratio);renderer.setSize(viewport.width,viewport.height,false);
   if(graphicsComposer){graphicsComposer.setPixelRatio(ratio);graphicsComposer.setSize(viewport.width,viewport.height);}
   updateFXAAResolution();
+}
+function handleRendererResize(){
+  if(rendererResizePending)return;
+  rendererResizePending=true;
+  requestAnimationFrame(applyRendererResize);
 }
 
 function applyGraphicsQuality(quality,options={}){
@@ -211,7 +219,7 @@ function applyGraphicsQuality(quality,options={}){
       light.shadow.mapSize.set(profile.pointShadowMapSize,profile.pointShadowMapSize);
       light.shadow.radius=profile.ultra?2.5:1.5;
     });
-    activeGraphicsShadowPointLight=null;
+    activeGraphicsShadowPointLight=null;graphicsLightSelectionDirty=true;graphicsLightSelectionCell='';
     buildGraphicsPipeline();
     if(window._rainMesh)createRain();
     if(profile.low&&Array.isArray(dustMotes)){
@@ -287,14 +295,14 @@ function updateGraphicsAutoQuality(){
 function registerGraphicsPointLight(light){
   if(!light||!light.isPointLight)return;
   light.castShadow=false;
-  if(!graphicsPointLights.includes(light))graphicsPointLights.push(light);
+  if(!graphicsPointLights.includes(light)){graphicsPointLights.push(light);graphicsLightSelectionDirty=true;}
 }
 function clearGraphicsPointLights(){
   if(activeGraphicsShadowPointLight){
     activeGraphicsShadowPointLight.castShadow=false;
     if(activeGraphicsShadowPointLight.shadow.map){activeGraphicsShadowPointLight.shadow.map.dispose();activeGraphicsShadowPointLight.shadow.map=null;}
   }
-  graphicsPointLights.length=0;activeGraphicsShadowPointLight=null;
+  graphicsPointLights.length=0;activeGraphicsShadowPointLight=null;graphicsLightSelectionDirty=true;graphicsLightSelectionCell='';
 }
 function updateGraphicsLighting(){
   if(!hunter||!lightingRefs.moon)return;
@@ -314,8 +322,12 @@ function updateGraphicsLighting(){
     }
   }
   const shouldCast=graphicsQuality==='ultra'&&gameMode===GameMode.PLAYING;
+  const lightCell=`${Math.floor(hunter.position.x/8)}:${Math.floor(hunter.position.z/8)}:${Math.floor(hunter.position.y/8)}`;
+  const activeLightUnavailable=activeGraphicsShadowPointLight&&(!activeGraphicsShadowPointLight.parent||activeGraphicsShadowPointLight.intensity<=0.04);
+  const shouldRefreshLight=graphicsLightSelectionDirty||graphicsLightSelectionCell!==lightCell||activeLightUnavailable||(shouldCast&&!activeGraphicsShadowPointLight);
+  if(shouldRefreshLight)graphicsLightSelectionCell=lightCell;
   let nearest=null,nearestDistance=18*18;
-  if(shouldCast){
+  if(shouldCast&&shouldRefreshLight){
     for(const light of graphicsPointLights){
       if(!light||!light.parent||light.intensity<=0.04)continue;
       light.getWorldPosition(graphicsLightWorldPosition);
@@ -329,6 +341,7 @@ function updateGraphicsLighting(){
       if(activeGraphicsShadowPointLight.shadow.map){activeGraphicsShadowPointLight.shadow.map.dispose();activeGraphicsShadowPointLight.shadow.map=null;}
     }
     activeGraphicsShadowPointLight=nearest;
+    graphicsLightSelectionDirty=false;
     if(nearest){
       nearest.shadow.mapSize.set(getGraphicsProfile().pointShadowMapSize,getGraphicsProfile().pointShadowMapSize);
       nearest.shadow.camera.near=0.15;nearest.shadow.camera.far=Math.max(12,nearest.distance||22);
@@ -337,6 +350,7 @@ function updateGraphicsLighting(){
       nearest.castShadow=true;
     }
   }
+  if(shouldRefreshLight)graphicsLightSelectionDirty=false;
 }
 
 function renderGameFrame(){

@@ -35,8 +35,9 @@ function attachSpiderModelNow(enemy){
   if(!bundle || (enemy.modelRoot && enemy.modelBundle === bundle)) return;
   const previousContainer = enemy.modelContainer || enemy.modelRoot;
   if(previousContainer){
-    if(enemy.modelMixer) enemy.modelMixer.stopAllAction();
+    if(enemy.modelMixer){ enemy.modelMixer.stopAllAction(); enemy.modelMixer.uncacheRoot(previousContainer); }
     enemy.mesh.remove(previousContainer);
+    disposeWorldObjectResources(previousContainer,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
   }
   const clips = bundle.animations || [];
   const visual = fitVisualModel(bundle.scene, 4.35, 8.4, true);
@@ -88,8 +89,9 @@ function attachDarkSpiderModelNow(enemy){
   if(enemy.modelRoot && enemy.modelBundle===bundle) return;
   const previousContainer=enemy.modelContainer||enemy.modelRoot;
   if(previousContainer){
-    if(enemy.modelMixer) enemy.modelMixer.stopAllAction();
+    if(enemy.modelMixer){ enemy.modelMixer.stopAllAction(); enemy.modelMixer.uncacheRoot(previousContainer); }
     enemy.mesh.remove(previousContainer);
+    disposeWorldObjectResources(previousContainer,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
   }
   const visual=fitVisualModel(bundle.scene,4.35/2.5,8.4/2.5,true);
   if(!visual) return;
@@ -432,4 +434,3 @@ function loadSpiderFallbackModel(){
 function loadHunterEnemyModel(){
   requestEnemyVisualModel('skullHunter');
 }
-

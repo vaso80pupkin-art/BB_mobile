@@ -136,3 +136,11 @@ function startAmbient(){
     ambientNodes={src,gain,filter};
   }catch(e){}
 }
+function stopAmbient(){
+  if(!ambientNodes)return;
+  const nodes=ambientNodes;
+  ambientNodes=null;
+  if(nodes.pending)return;
+  try{nodes.src?.stop();}catch(e){}
+  [nodes.src,nodes.gain,nodes.filter].forEach(node=>{try{node?.disconnect();}catch(e){}});
+}

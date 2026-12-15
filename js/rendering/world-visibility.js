@@ -1,5 +1,9 @@
 let _wallCheckFrame = 0;
 const _cameraSafeOffsetScratch=new THREE.Vector3();
+const _wallCameraPositionScratch=new THREE.Vector3();
+const _wallHunterBaseScratch=new THREE.Vector3();
+const _wallHunterCenterScratch=new THREE.Vector3();
+const _wallMainDirectionScratch=new THREE.Vector3();
 function segmentAabbEntry(start,end,box,padding=0){
   if(!box||!Number.isFinite(box.minX)||!Number.isFinite(box.maxX)||!Number.isFinite(box.minY)||!Number.isFinite(box.maxY)||!Number.isFinite(box.minZ)||!Number.isFinite(box.maxZ))return null;
   let tMin=0,tMax=1,origin,delta,a,b;
@@ -67,11 +71,11 @@ function updateWallTransparency(){
   _wallCheckFrame++;
   if(_wallCheckFrame % 6 !== 0) return;
   if(!hunter || !camera) return;
-  const cPos = camera.position.clone();
-  const hBase = hunter.position.clone();
-  const hCenter = new THREE.Vector3(hBase.x, hBase.y + Math.max(2.4,hunterVisualHeight*0.55), hBase.z);
+  const cPos = _wallCameraPositionScratch.copy(camera.position);
+  const hBase = _wallHunterBaseScratch.copy(hunter.position);
+  const hCenter = _wallHunterCenterScratch.set(hBase.x, hBase.y + Math.max(2.4,hunterVisualHeight*0.55), hBase.z);
   const hunterDist = cPos.distanceTo(hCenter);
-  const mainDir = hCenter.clone().sub(cPos).normalize();
+  const mainDir = _wallMainDirectionScratch.copy(hCenter).sub(cPos).normalize();
   const mountainStage=currentLocation===2;
   wallMeshes.forEach(wall => {
     if(wall.isDeco) return;
@@ -97,4 +101,3 @@ function updateWallTransparency(){
     wall.visible = true;
   });
 }
-

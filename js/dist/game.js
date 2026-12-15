@@ -580,6 +580,14 @@ function startAmbient(){
     ambientNodes={src,gain,filter};
   }catch(e){}
 }
+function stopAmbient(){
+  if(!ambientNodes)return;
+  const nodes=ambientNodes;
+  ambientNodes=null;
+  if(nodes.pending)return;
+  try{nodes.src?.stop();}catch(e){}
+  [nodes.src,nodes.gain,nodes.filter].forEach(node=>{try{node?.disconnect();}catch(e){}});
+}
 
 ;
 
@@ -1365,6 +1373,7 @@ function initScene(){
 let graphicsComposer=null,graphicsSSAOPass=null,graphicsBloomPass=null,graphicsFXAAPass=null;
 let graphicsPipelineBroken=false;
 let graphicsShadowAnchor=null;
+let graphicsLightSelectionCell='',graphicsLightSelectionDirty=true;
 const graphicsLightWorldPosition=new THREE.Vector3();
 
 function isMobileGraphicsDevice(){
@@ -1460,7 +1469,9 @@ function buildGraphicsPipeline(){
   }
 }
 
-function handleRendererResize(){
+let rendererResizePending=false;
+function applyRendererResize(){
+  rendererResizePending=false;
   if(!renderer||!camera)return;
   const viewport=getRendererViewportSize();
   camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();
@@ -1468,6 +1479,11 @@ function handleRendererResize(){
   renderer.setPixelRatio(ratio);renderer.setSize(viewport.width,viewport.height,false);
   if(graphicsComposer){graphicsComposer.setPixelRatio(ratio);graphicsComposer.setSize(viewport.width,viewport.height);}
   updateFXAAResolution();
+}
+function handleRendererResize(){
+  if(rendererResizePending)return;
+  rendererResizePending=true;
+  requestAnimationFrame(applyRendererResize);
 }
 
 function applyGraphicsQuality(quality,options={}){
@@ -1493,7 +1509,7 @@ function applyGraphicsQuality(quality,options={}){
       light.shadow.mapSize.set(profile.pointShadowMapSize,profile.pointShadowMapSize);
       light.shadow.radius=profile.ultra?2.5:1.5;
     });
-    activeGraphicsShadowPointLight=null;
+    activeGraphicsShadowPointLight=null;graphicsLightSelectionDirty=true;graphicsLightSelectionCell='';
     buildGraphicsPipeline();
     if(window._rainMesh)createRain();
     if(profile.low&&Array.isArray(dustMotes)){
@@ -1569,14 +1585,14 @@ function updateGraphicsAutoQuality(){
 function registerGraphicsPointLight(light){
   if(!light||!light.isPointLight)return;
   light.castShadow=false;
-  if(!graphicsPointLights.includes(light))graphicsPointLights.push(light);
+  if(!graphicsPointLights.includes(light)){graphicsPointLights.push(light);graphicsLightSelectionDirty=true;}
 }
 function clearGraphicsPointLights(){
   if(activeGraphicsShadowPointLight){
     activeGraphicsShadowPointLight.castShadow=false;
     if(activeGraphicsShadowPointLight.shadow.map){activeGraphicsShadowPointLight.shadow.map.dispose();activeGraphicsShadowPointLight.shadow.map=null;}
   }
-  graphicsPointLights.length=0;activeGraphicsShadowPointLight=null;
+  graphicsPointLights.length=0;activeGraphicsShadowPointLight=null;graphicsLightSelectionDirty=true;graphicsLightSelectionCell='';
 }
 function updateGraphicsLighting(){
   if(!hunter||!lightingRefs.moon)return;
@@ -1596,8 +1612,12 @@ function updateGraphicsLighting(){
     }
   }
   const shouldCast=graphicsQuality==='ultra'&&gameMode===GameMode.PLAYING;
+  const lightCell=`${Math.floor(hunter.position.x/8)}:${Math.floor(hunter.position.z/8)}:${Math.floor(hunter.position.y/8)}`;
+  const activeLightUnavailable=activeGraphicsShadowPointLight&&(!activeGraphicsShadowPointLight.parent||activeGraphicsShadowPointLight.intensity<=0.04);
+  const shouldRefreshLight=graphicsLightSelectionDirty||graphicsLightSelectionCell!==lightCell||activeLightUnavailable||(shouldCast&&!activeGraphicsShadowPointLight);
+  if(shouldRefreshLight)graphicsLightSelectionCell=lightCell;
   let nearest=null,nearestDistance=18*18;
-  if(shouldCast){
+  if(shouldCast&&shouldRefreshLight){
     for(const light of graphicsPointLights){
       if(!light||!light.parent||light.intensity<=0.04)continue;
       light.getWorldPosition(graphicsLightWorldPosition);
@@ -1611,6 +1631,7 @@ function updateGraphicsLighting(){
       if(activeGraphicsShadowPointLight.shadow.map){activeGraphicsShadowPointLight.shadow.map.dispose();activeGraphicsShadowPointLight.shadow.map=null;}
     }
     activeGraphicsShadowPointLight=nearest;
+    graphicsLightSelectionDirty=false;
     if(nearest){
       nearest.shadow.mapSize.set(getGraphicsProfile().pointShadowMapSize,getGraphicsProfile().pointShadowMapSize);
       nearest.shadow.camera.near=0.15;nearest.shadow.camera.far=Math.max(12,nearest.distance||22);
@@ -1619,6 +1640,7 @@ function updateGraphicsLighting(){
       nearest.castShadow=true;
     }
   }
+  if(shouldRefreshLight)graphicsLightSelectionDirty=false;
 }
 
 function renderGameFrame(){
@@ -2804,8 +2826,9 @@ function attachSpiderModelNow(enemy){
   if(!bundle || (enemy.modelRoot && enemy.modelBundle === bundle)) return;
   const previousContainer = enemy.modelContainer || enemy.modelRoot;
   if(previousContainer){
-    if(enemy.modelMixer) enemy.modelMixer.stopAllAction();
+    if(enemy.modelMixer){ enemy.modelMixer.stopAllAction(); enemy.modelMixer.uncacheRoot(previousContainer); }
     enemy.mesh.remove(previousContainer);
+    disposeWorldObjectResources(previousContainer,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
   }
   const clips = bundle.animations || [];
   const visual = fitVisualModel(bundle.scene, 4.35, 8.4, true);
@@ -2857,8 +2880,9 @@ function attachDarkSpiderModelNow(enemy){
   if(enemy.modelRoot && enemy.modelBundle===bundle) return;
   const previousContainer=enemy.modelContainer||enemy.modelRoot;
   if(previousContainer){
-    if(enemy.modelMixer) enemy.modelMixer.stopAllAction();
+    if(enemy.modelMixer){ enemy.modelMixer.stopAllAction(); enemy.modelMixer.uncacheRoot(previousContainer); }
     enemy.mesh.remove(previousContainer);
+    disposeWorldObjectResources(previousContainer,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
   }
   const visual=fitVisualModel(bundle.scene,4.35/2.5,8.4/2.5,true);
   if(!visual) return;
@@ -3201,7 +3225,6 @@ function loadSpiderFallbackModel(){
 function loadHunterEnemyModel(){
   requestEnemyVisualModel('skullHunter');
 }
-
 
 ;
 
@@ -5344,6 +5367,10 @@ function generateMaze(size,seed){
 /* --- js/rendering/world-visibility.js --- */
 let _wallCheckFrame = 0;
 const _cameraSafeOffsetScratch=new THREE.Vector3();
+const _wallCameraPositionScratch=new THREE.Vector3();
+const _wallHunterBaseScratch=new THREE.Vector3();
+const _wallHunterCenterScratch=new THREE.Vector3();
+const _wallMainDirectionScratch=new THREE.Vector3();
 function segmentAabbEntry(start,end,box,padding=0){
   if(!box||!Number.isFinite(box.minX)||!Number.isFinite(box.maxX)||!Number.isFinite(box.minY)||!Number.isFinite(box.maxY)||!Number.isFinite(box.minZ)||!Number.isFinite(box.maxZ))return null;
   let tMin=0,tMax=1,origin,delta,a,b;
@@ -5411,11 +5438,11 @@ function updateWallTransparency(){
   _wallCheckFrame++;
   if(_wallCheckFrame % 6 !== 0) return;
   if(!hunter || !camera) return;
-  const cPos = camera.position.clone();
-  const hBase = hunter.position.clone();
-  const hCenter = new THREE.Vector3(hBase.x, hBase.y + Math.max(2.4,hunterVisualHeight*0.55), hBase.z);
+  const cPos = _wallCameraPositionScratch.copy(camera.position);
+  const hBase = _wallHunterBaseScratch.copy(hunter.position);
+  const hCenter = _wallHunterCenterScratch.set(hBase.x, hBase.y + Math.max(2.4,hunterVisualHeight*0.55), hBase.z);
   const hunterDist = cPos.distanceTo(hCenter);
-  const mainDir = hCenter.clone().sub(cPos).normalize();
+  const mainDir = _wallMainDirectionScratch.copy(hCenter).sub(cPos).normalize();
   const mountainStage=currentLocation===2;
   wallMeshes.forEach(wall => {
     if(wall.isDeco) return;
@@ -5441,7 +5468,6 @@ function updateWallTransparency(){
     wall.visible = true;
   });
 }
-
 
 ;
 
@@ -5540,6 +5566,7 @@ function disposeWorldAssetWithDetachedMeshes(root,shared,disposed){
 
 function clearWorld(){
   worldLoadGeneration++;
+  if(typeof stopAmbient==='function')stopAmbient();
   if(!scene) return;
   if(typeof clearGraphicsPointLights==='function')clearGraphicsPointLights();
   if(typeof resetCathedralGroundTierAtmosphere==='function')resetCathedralGroundTierAtmosphere();
@@ -9485,9 +9512,11 @@ function resolveAttackHits(){
 function killEnemy(enemy){
   if(!enemy || enemy._defeated) return;
   enemy._defeated=true;
+  if(enemy.modelMixer){ enemy.modelMixer.stopAllAction(); enemy.modelMixer.uncacheRoot(enemy.modelRoot||enemy.mesh); }
   if(enemy.hpBar){ scene.remove(enemy.hpBar.bg); scene.remove(enemy.hpBar.fill); }
   scene.remove(enemy.mesh);
   disposeWorldObjectResources(enemy.mesh,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
+  enemy.modelMixer=null;enemy.modelRoot=null;enemy.modelContainer=null;enemy.proceduralRig=null;
   enemies = enemies.filter(e=>e!==enemy);
   player.echoes += enemy.echoes;
   player.kills++;
@@ -11571,14 +11600,13 @@ function updateEnemies(dt,time){
     const dx = hunter.position.x - e.mesh.position.x;
     const dz = hunter.position.z - e.mesh.position.z;
     const vertical = hunter.position.y-e.floorY;
-    const d = Math.sqrt(dx*dx+dz*dz+vertical*vertical);
-    const distFromHome = Math.sqrt((e.mesh.position.x-e.homeX)**2 + (e.mesh.position.z-e.homeZ)**2);
+    const distanceSq = dx*dx+dz*dz+vertical*vertical;
     const angleToHunter = Math.atan2(dx,dz);
     const enemyAngle = e.mesh.rotation.y;
     let angDiff = angleToHunter - enemyAngle;
     while(angDiff>Math.PI) angDiff -= Math.PI*2;
     while(angDiff<-Math.PI) angDiff += Math.PI*2;
-    const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && d < e.detectionRange &&
+    const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && distanceSq < e.detectionRange*e.detectionRange &&
       (e.omnidirectionalDetection || Math.abs(angDiff) < e.detectionHalfAngle);
     if(e.ceilingAmbush&&!e.ambushTriggered){
       e.mesh.position.y=e.floorY+8;
@@ -11602,7 +11630,8 @@ function updateEnemies(dt,time){
         e.mesh.rotation.y = lerp(e.mesh.rotation.y,angleToHunter,0.1);
         if(e.stateTime > 0.4){ e.state = 'chase'; e.stateTime = 0; }
         break;
-      case 'chase':
+      case 'chase': {
+        const d = Math.sqrt(distanceSq);
         if(d>Math.max(1.2,e.radius*0.9)){
           if(typeof getFloorHeightAt==='function'){
             const routeFloor=getFloorHeightAt(e.mesh.position.x,e.mesh.position.z,e.floorY,e.mesh.position.z);
@@ -11625,6 +11654,7 @@ function updateEnemies(dt,time){
         }
         if(d > e.detectionRange*1.5){ e.state = 'returning'; e.stateTime = 0; }
         break;
+      }
       case 'attack':
         if(e.stateTime >= e.attackWindup && e.stateTime < e.attackWindup + 0.15 && !e._dealt){
           e._dealt = true;
@@ -11653,13 +11683,13 @@ function updateEnemies(dt,time){
         break;
       case 'returning':
         e.mesh.position.y=e.floorY;
-        if(distFromHome > 1){
-          const hdx = e.homeX-e.mesh.position.x;
-          const hdz = e.homeZ-e.mesh.position.z;
-          const hd = Math.sqrt(hdx*hdx+hdz*hdz);
-          e.mesh.position.x += (hdx/hd)*e.speed*0.7;
-          e.mesh.position.z += (hdz/hd)*e.speed*0.7;
-          e.mesh.rotation.y = Math.atan2(hdx,hdz);
+        const homeDx=e.homeX-e.mesh.position.x,homeDz=e.homeZ-e.mesh.position.z;
+        const distFromHomeSq=homeDx*homeDx+homeDz*homeDz;
+        if(distFromHomeSq > 1){
+          const hd = Math.sqrt(distFromHomeSq);
+          e.mesh.position.x += (homeDx/hd)*e.speed*0.7;
+          e.mesh.position.z += (homeDz/hd)*e.speed*0.7;
+          e.mesh.rotation.y = Math.atan2(homeDx,homeDz);
         } else {
           e.state = 'idle'; e.stateTime = 0; e.detected = false;
           if(e.type==='boss') $('bossWrap').classList.remove('show');

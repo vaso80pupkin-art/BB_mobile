@@ -179,9 +179,11 @@ function resolveAttackHits(){
 function killEnemy(enemy){
   if(!enemy || enemy._defeated) return;
   enemy._defeated=true;
+  if(enemy.modelMixer){ enemy.modelMixer.stopAllAction(); enemy.modelMixer.uncacheRoot(enemy.modelRoot||enemy.mesh); }
   if(enemy.hpBar){ scene.remove(enemy.hpBar.bg); scene.remove(enemy.hpBar.fill); }
   scene.remove(enemy.mesh);
   disposeWorldObjectResources(enemy.mesh,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
+  enemy.modelMixer=null;enemy.modelRoot=null;enemy.modelContainer=null;enemy.proceduralRig=null;
   enemies = enemies.filter(e=>e!==enemy);
   player.echoes += enemy.echoes;
   player.kills++;

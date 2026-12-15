@@ -44,14 +44,13 @@ function updateEnemies(dt,time){
     const dx = hunter.position.x - e.mesh.position.x;
     const dz = hunter.position.z - e.mesh.position.z;
     const vertical = hunter.position.y-e.floorY;
-    const d = Math.sqrt(dx*dx+dz*dz+vertical*vertical);
-    const distFromHome = Math.sqrt((e.mesh.position.x-e.homeX)**2 + (e.mesh.position.z-e.homeZ)**2);
+    const distanceSq = dx*dx+dz*dz+vertical*vertical;
     const angleToHunter = Math.atan2(dx,dz);
     const enemyAngle = e.mesh.rotation.y;
     let angDiff = angleToHunter - enemyAngle;
     while(angDiff>Math.PI) angDiff -= Math.PI*2;
     while(angDiff<-Math.PI) angDiff += Math.PI*2;
-    const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && d < e.detectionRange &&
+    const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && distanceSq < e.detectionRange*e.detectionRange &&
       (e.omnidirectionalDetection || Math.abs(angDiff) < e.detectionHalfAngle);
     if(e.ceilingAmbush&&!e.ambushTriggered){
       e.mesh.position.y=e.floorY+8;
@@ -75,7 +74,8 @@ function updateEnemies(dt,time){
         e.mesh.rotation.y = lerp(e.mesh.rotation.y,angleToHunter,0.1);
         if(e.stateTime > 0.4){ e.state = 'chase'; e.stateTime = 0; }
         break;
-      case 'chase':
+      case 'chase': {
+        const d = Math.sqrt(distanceSq);
         if(d>Math.max(1.2,e.radius*0.9)){
           if(typeof getFloorHeightAt==='function'){
             const routeFloor=getFloorHeightAt(e.mesh.position.x,e.mesh.position.z,e.floorY,e.mesh.position.z);
@@ -98,6 +98,7 @@ function updateEnemies(dt,time){
         }
         if(d > e.detectionRange*1.5){ e.state = 'returning'; e.stateTime = 0; }
         break;
+      }
       case 'attack':
         if(e.stateTime >= e.attackWindup && e.stateTime < e.attackWindup + 0.15 && !e._dealt){
           e._dealt = true;
@@ -126,13 +127,13 @@ function updateEnemies(dt,time){
         break;
       case 'returning':
         e.mesh.position.y=e.floorY;
-        if(distFromHome > 1){
-          const hdx = e.homeX-e.mesh.position.x;
-          const hdz = e.homeZ-e.mesh.position.z;
-          const hd = Math.sqrt(hdx*hdx+hdz*hdz);
-          e.mesh.position.x += (hdx/hd)*e.speed*0.7;
-          e.mesh.position.z += (hdz/hd)*e.speed*0.7;
-          e.mesh.rotation.y = Math.atan2(hdx,hdz);
+        const homeDx=e.homeX-e.mesh.position.x,homeDz=e.homeZ-e.mesh.position.z;
+        const distFromHomeSq=homeDx*homeDx+homeDz*homeDz;
+        if(distFromHomeSq > 1){
+          const hd = Math.sqrt(distFromHomeSq);
+          e.mesh.position.x += (homeDx/hd)*e.speed*0.7;
+          e.mesh.position.z += (homeDz/hd)*e.speed*0.7;
+          e.mesh.rotation.y = Math.atan2(homeDx,homeDz);
         } else {
           e.state = 'idle'; e.stateTime = 0; e.detected = false;
           if(e.type==='boss') $('bossWrap').classList.remove('show');
