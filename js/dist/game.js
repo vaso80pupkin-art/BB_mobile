@@ -52,9 +52,9 @@ window.BB_GENERATED_DUNGEON_LAYOUT={"schema":"bb-dungeon-layout/1","seed":804202
 
 const GameMode = { MENU:0, DREAM:1, PLAYING:2, DEAD:3, PAUSED:4 };
 const DIFFICULTY_CONFIGS = Object.freeze({
-  easy:   {label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1, detectionMultiplier:1, omnidirectionalDetection:false},
-  normal: {label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, omnidirectionalDetection:false},
-  hard:   {label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5, detectionMultiplier:2.5, omnidirectionalDetection:true}
+  easy:   {label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1, detectionMultiplier:1, detectionAngle:144, omnidirectionalDetection:false},
+  normal: {label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, detectionAngle:140, omnidirectionalDetection:false},
+  hard:   {label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5, detectionMultiplier:2.5, detectionAngle:360, omnidirectionalDetection:true}
 });
 let selectedDifficulty = 'easy';
 function getDifficultyConfig(){ return DIFFICULTY_CONFIGS[selectedDifficulty] || DIFFICULTY_CONFIGS.easy; }
@@ -6592,7 +6592,7 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
   scene.add(g);
   const enemy = {
     mesh:g,type,hp,maxHp,speed,attackRange,cooldown,lastAttack:0,detected:false,
-    detectionRange,omnidirectionalDetection:difficultyConfig.omnidirectionalDetection,radius,echoes,hpBar,state:'idle',stateTime:0,stunned:0,damage,
+    detectionRange,detectionHalfAngle:difficultyConfig.detectionAngle*Math.PI/360,omnidirectionalDetection:difficultyConfig.omnidirectionalDetection,radius,echoes,hpBar,state:'idle',stateTime:0,stunned:0,damage,
     homeX:x,homeY:floorY,homeZ:z,floorY,spawnRotationY:rotationY, attackWindup:0.4, lastAttackStartTime:0, canParry: true, burning:0,
     attackHalfAngle:Math.PI/3,attackTelegraph:null,
     legs: legs,
@@ -6668,7 +6668,7 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
   const bossEnemy={
     mesh:g,type:'boss',name,hp:Math.floor(500*ngMult*difficultyMult),maxHp:Math.floor(500*ngMult*difficultyMult),speed:0.05,
     attackRange:6,cooldown:2.8,lastAttack:0,detected:false,
-    detectionRange:18*difficultyConfig.detectionMultiplier,omnidirectionalDetection:difficultyConfig.omnidirectionalDetection,radius:4,echoes:Math.floor(800*(1+player.ngPlus*0.7)),hpBar,
+    detectionRange:18*difficultyConfig.detectionMultiplier,detectionHalfAngle:difficultyConfig.detectionAngle*Math.PI/360,omnidirectionalDetection:difficultyConfig.omnidirectionalDetection,radius:4,echoes:Math.floor(800*(1+player.ngPlus*0.7)),hpBar,
     state:'idle',stateTime:0,stunned:0,damage:Math.floor(45*ngMult*difficultyMult),
     phase2:false,material:mat,homeX:x,homeY:floorY,homeZ:z,floorY,
     attackWindup:0.55, lastAttackStartTime:0, canParry: false,attackHalfAngle:Math.PI/3,attackTelegraph:null,
@@ -11579,7 +11579,7 @@ function updateEnemies(dt,time){
     while(angDiff>Math.PI) angDiff -= Math.PI*2;
     while(angDiff<-Math.PI) angDiff += Math.PI*2;
     const canDetect = Math.abs(vertical)<FLOOR_HEIGHT*0.4 && d < e.detectionRange &&
-      (e.omnidirectionalDetection || Math.abs(angDiff) < Math.PI/2.5);
+      (e.omnidirectionalDetection || Math.abs(angDiff) < e.detectionHalfAngle);
     if(e.ceilingAmbush&&!e.ambushTriggered){
       e.mesh.position.y=e.floorY+8;
       if(Math.hypot(dx,dz)<e.ambushRange){e.ambushTriggered=true;e.ambushDrop=0.45;e.state='alert';e.detected=true;notify('ПАУК ПАДАЕТ С ПОТОЛКА!');}

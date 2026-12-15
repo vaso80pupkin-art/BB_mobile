@@ -14,9 +14,9 @@ const loader = fs.readFileSync(path.join(root, 'js/world/location-loader.js'), '
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
  test('difficulty presets match the requested rules', () => {
-  assert.match(state, /easy:\s*\{label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1, detectionMultiplier:1, omnidirectionalDetection:false\}/);
-  assert.match(state, /normal:\s*\{label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, omnidirectionalDetection:false\}/);
-  assert.match(state, /hard:\s*\{label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5, detectionMultiplier:2\.5, omnidirectionalDetection:true\}/);
+  assert.match(state, /easy:\s*\{label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1, detectionMultiplier:1, detectionAngle:144, omnidirectionalDetection:false\}/);
+  assert.match(state, /normal:\s*\{label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2, detectionMultiplier:1, detectionAngle:140, omnidirectionalDetection:false\}/);
+  assert.match(state, /hard:\s*\{label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5, detectionMultiplier:2\.5, detectionAngle:360, omnidirectionalDetection:true\}/);
 });
 
 test('new hunt opens three-button difficulty dialog and starts selected mode', () => {
@@ -50,5 +50,12 @@ test('hard enemies and normal/hard bosses use the requested strength multipliers
 test('hard enemies and bosses use enhanced awareness without a rear blind spot', () => {
   assert.match(enemies, /detectionRange \*= difficultyConfig\.detectionMultiplier/);
   assert.match(enemies, /omnidirectionalDetection:difficultyConfig\.omnidirectionalDetection/);
-  assert.match(enemyAi, /e\.omnidirectionalDetection \|\| Math\.abs\(angDiff\) < Math\.PI\/2\.5/);
+  assert.match(enemies, /detectionHalfAngle:difficultyConfig\.detectionAngle\*Math\.PI\/360/);
+  assert.match(enemyAi, /e\.omnidirectionalDetection \|\| Math\.abs\(angDiff\) < e\.detectionHalfAngle/);
+});
+
+test('normal enemies and bosses use a 140 degree detection cone', () => {
+  assert.match(state, /normal:[^\n]*detectionAngle:140/);
+  assert.match(enemies, /detectionHalfAngle:difficultyConfig\.detectionAngle\*Math\.PI\/360/);
+  assert.match(enemyAi, /Math\.abs\(angDiff\) < e\.detectionHalfAngle/);
 });
