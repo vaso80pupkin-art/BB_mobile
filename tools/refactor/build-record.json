@@ -37,7 +37,7 @@
     "js/world/generation/stage-floor.js": "74696969394d17d804620d68fcc2cb0e67c25e05ed10f4efe48a4ae52d7c49bd",
     "js/world/ambient/crypt.js": "7e0dff2239f68155004aaa668c668838b0fb79121ce084e507387589ffffc358",
     "js/world/spawn-placement.js": "e078df7ecdd7112424c55498106068aa88fd7982a766c2caba19e386ce00fe33",
-    "js/world/interactables.js": "e830d6b741c647a332d09e23ef72cc8aa8c17e81413d901ed696ab3f09ce65a1",
+    "js/world/interactables.js": "7d93ead13167c38ace6362b137db8e9a3aadbf6c5e57a174af0f1289ad03fd36",
     "js/world/floor-collision.js": "848ba3983503355c4acbc5606d4f99cfc8ff902903759e5710f6e56e4987215f",
     "js/world/architecture.js": "19f3bc0525c8b859e5a6c04aacb2dfe245df52edb2bf2ef141852fced3993dde",
     "js/world/routes/mountain.js": "4f745ea4e1cab7714b27e21704e731e35eaf8fb7a1e4985c42b576755e141d97",
@@ -57,7 +57,7 @@
     "js/world/materials/surface-merge.js": "3dce9e1bb6345b8541d8226d43916dab75d347d4df9fd739ad1d4495cad97f6e",
     "js/world/loaders/cathedral.js": "dd4f9eb70512100603d490c3c427d1582cdaa697f1ab0964df4dffc3c33c496e",
     "js/world/loaders/dungeon.js": "9258f849eff27a20e82046fa72d8ea7f8ac373c344b4e94c522053e676776b85",
-    "js/world/location-loader.js": "2cc61eaa6d9596f2b397b1500ea48882d56f539c11f964b448dfcefcd6084f7d",
+    "js/world/location-loader.js": "d941ac9f27e1a0775b91a89f379da8603974c9b62e631975cdcf6c98c5b4f09e",
     "js/world/dream.js": "02f66b243b55d8c47a2166eb245789a83372f6f5fed96a4b99ff791cc9727bc7",
     "js/ui/progression-menus.js": "787703b186964953c6e9c40568f48aad0d671e31fcf9aa969d403969cbca0cef",
     "js/input/controls.js": "6b7f747686225cf6771f8627830fe7082351712dd0a63adca35a4865d8b811ea",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "2123c09a1c74f5d5838ef708ccefc2a02b72386ef9ccd66073e29a29e65d85c9",
+    "js/dist/game.js": "7ad3b5241d814e77ff8c7fb1129cee03714beafb1e4a49a907716e9e5e325a29",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
     "tools/level-editor/editor.js": "8656147411dd0ee7fbd2da9c073c50fa66b3fccd981039d1f75d8d5d4a46a312"
   }

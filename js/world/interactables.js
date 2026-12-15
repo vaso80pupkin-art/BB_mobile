@@ -16,10 +16,13 @@ function createGateLever(parent,gate,localX,localZ,floorY,side,worldX,worldZ){
 function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
   const group=new THREE.Group();
   const normalAxisX=options.normalAxis==='x';
-  group.position.set(x,floorY,z);group.rotation.y=normalAxisX?Math.PI/2:0;
   const frameMat=new THREE.MeshStandardMaterial({color:0x302b2e,metalness:0.48,roughness:0.7});
   const panelMat=new THREE.MeshStandardMaterial({color:0x4a292a,metalness:0.38,roughness:0.68});
   const width=5.45,height=10.6,thickness=0.46;
+  const gateSpan=width+2*0.26+0.42,gateDepth=Math.max(thickness,0.62);
+  const gateX=Number.isFinite(options.postTargetX)?options.postTargetX-(width/2+0.26):x;
+  const gateZ=Number.isFinite(options.postTargetZ)?options.postTargetZ:z;
+  group.position.set(gateX,floorY,gateZ);group.rotation.y=normalAxisX?Math.PI/2:0;
   const postGeo=new THREE.BoxGeometry(0.42,height+0.5,0.62);
   for(const side of [-1,1]){
     const post=new THREE.Mesh(postGeo,frameMat);post.position.set(side*(width/2+0.26),(height+0.5)/2,0);post.castShadow=true;group.add(post);
@@ -29,12 +32,12 @@ function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
   const panel=new THREE.Mesh(new THREE.BoxGeometry(width,height,thickness),panelMat);
   panel.position.set(0,height/2,0);panel.castShadow=true;panel.receiveShadow=true;group.add(panel);
   const collider=normalAxisX
-    ?{minX:x-thickness/2,maxX:x+thickness/2,minY:floorY,maxY:floorY+height,minZ:z-width/2,maxZ:z+width/2,cx:x,cy:floorY+height/2,cz:z,w:thickness,h:height,d:width,floorY}
-    :{minX:x-width/2,maxX:x+width/2,minY:floorY,maxY:floorY+height,minZ:z-thickness/2,maxZ:z+thickness/2,cx:x,cy:floorY+height/2,cz:z,w:width,h:height,d:thickness,floorY};
+    ?{minX:gateX-gateDepth/2,maxX:gateX+gateDepth/2,minY:floorY,maxY:floorY+height,minZ:gateZ-gateSpan/2,maxZ:gateZ+gateSpan/2,cx:gateX,cy:floorY+height/2,cz:gateZ,w:gateDepth,h:height,d:gateSpan,floorY}
+    :{minX:gateX-gateSpan/2,maxX:gateX+gateSpan/2,minY:floorY,maxY:floorY+height,minZ:gateZ-gateDepth/2,maxZ:gateZ+gateDepth/2,cx:gateX,cy:floorY+height/2,cz:gateZ,w:gateSpan,h:height,d:gateDepth,floorY};
   scene.add(group);envObjects.push({mesh:group});wallColliders.push(collider);
   const gate={group,panel,collider,levers:[],opened:false,opening:false,openElapsed:0,panelStartY:panel.position.y,panelRise:height+0.7,locationIndex,floorIndex,routeRooms:options.routeRooms||[]};
   shortcutGates.push(gate);
-  const addLever=(localZ,side)=>createGateLever(group,gate,0,localZ,floorY,side,normalAxisX?x+localZ:x,normalAxisX?z:z+localZ);
+  const addLever=(localZ,side)=>createGateLever(group,gate,0,localZ,floorY,side,normalAxisX?gateX+localZ:gateX,normalAxisX?gateZ:gateZ+localZ);
   if(options.farSideOnly) addLever(3.45,normalAxisX?'east':'north');
   else{
     addLever(-3.45,normalAxisX?'west':'south');

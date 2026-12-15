@@ -1,5 +1,7 @@
 let stageRouteRoomCache=null,stageBossSpawnPosition=null,stageRouteExitCreated=false,stageCastleInteriorBuilt=false;
 let cathedralExteriorLegacyBossSpawnPosition=null;
+// Координаты прохода из read-only снимка координатного режима: сюда должна прийти правая стойка ворот.
+const STAGE0_SHORTCUT_GATE_POST_TARGET={x:-8.931139243952988,z:-10.866602729279542};
 
 function activateStageBossArena(branch,arena){
   if(!stageBossRoutesEnabled||!branch||!arena||stageRouteBranch)return false;
@@ -164,7 +166,8 @@ function loadLocation(idx,options={}){
     const passageX=arenaApproach.roomX,passageZ=arenaApproach.roomZ+ROOM_WORLD_SIZE/2;
     for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(passageX,passageZ,FLOOR_LEVELS[floor],idx,floor,{normalAxis:'x'});
   }else{
-    for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[floor],idx,floor);
+    const shortcutOptions=idx===0?{postTargetX:STAGE0_SHORTCUT_GATE_POST_TARGET.x,postTargetZ:STAGE0_SHORTCUT_GATE_POST_TARGET.z}:{};
+    for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[floor],idx,floor,shortcutOptions);
   }
   if(idx===0) buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);
   scatterCryptAtmosphere(floorRooms,idx);
