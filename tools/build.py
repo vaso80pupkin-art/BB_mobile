@@ -56,6 +56,14 @@ def build() -> None:
             result=re.sub(r'''url\([ \t]*(["']?)(\.\./[^)"']+)\1\)''',versioned_css_url,result)
         target.write_text(result,encoding='utf-8')
         print(f'Собрано: {output} ({len(seen)} модулей, {len(result.encode())} байт)')
+    output_hashes={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest()[:12] for p in config['outputs'].values()}
+    index_path=ROOT/'index.html'
+    index=index_path.read_text(encoding='utf-8')
+    updated_index=re.sub(r'(src="js/dist/game\.js\?v=)[^"]*',r'\g<1>'+output_hashes[config['outputs']['script']],index)
+    updated_index=re.sub(r'(href="css/dist/game\.css\?v=)[^"]*',r'\g<1>'+output_hashes[config['outputs']['style']],updated_index)
+    if updated_index!=index:
+        index_path.write_text(updated_index,encoding='utf-8')
+        print('Обновлены cache-busting версии в index.html')
     report={
         'version':version,
         'asset_version':asset_version,
