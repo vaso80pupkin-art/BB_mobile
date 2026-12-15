@@ -43,6 +43,14 @@ function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
     addLever(-3.45,normalAxisX?'west':'south');
     addLever(3.45,normalAxisX?'east':'north');
   }
+  const savedGateKey=`${locationIndex}:${floorIndex}`;
+  if(campaignProgress?.shortcutGates?.[savedGateKey]){
+    gate.opened=true;
+    gate.panel.position.y=gate.panelStartY+gate.panelRise;
+    wallColliders=wallColliders.filter(box=>box!==gate.collider);
+    worldInteractables=worldInteractables.filter(entry=>entry.gate!==gate);
+    rebuildWallCollisionGrid();
+  }
   return gate;
 }
 
@@ -207,9 +215,11 @@ function activateNearbyWorldObject(){
     if(gate.opened||gate.opening){notify('ВОРОТА УЖЕ ОТКРЫВАЮТСЯ');return;}
     if(typeof markStageShortcutRoute==='function')markStageShortcutRoute(gate);
     gate.opening=true;gate.openElapsed=0;
+    if(!campaignProgress.shortcutGates)campaignProgress.shortcutGates={};
+    campaignProgress.shortcutGates[`${gate.locationIndex}:${gate.floorIndex}`]=true;
     gate.levers.forEach(lever=>lever.handle.material.color.setHex(0x44bb66));
     worldInteractables=worldInteractables.filter(entry=>entry.gate!==gate);
-    sfx('lever');sfx('gateOpen');notify('ВОРОТА ОТКРЫВАЮТСЯ');
+    sfx('lever');sfx('gateOpen');notify('ВОРОТА ОТКРЫВАЮТСЯ');SaveSystem.save();
     return;
   }
   if(item.type==='campaignExit'){

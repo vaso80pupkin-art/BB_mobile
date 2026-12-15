@@ -68,9 +68,10 @@ const SaveSystem = {
         }
       }
       currentLocation = Number.isInteger(d.currentLocation) ? Math.max(0,Math.min(LOCATIONS.length-1,d.currentLocation)) : 0;
-      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{}},d.campaignProgress||{});
+      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}},d.campaignProgress||{});
       campaignProgress.brokenSecrets = campaignProgress.brokenSecrets || {};
       campaignProgress.stageBossRoutes = campaignProgress.stageBossRoutes || {};
+      campaignProgress.shortcutGates = campaignProgress.shortcutGates || {};
       if(!d.campaignProgress){
         // Legacy unlocks only imply boss victories; never infer lift activation or the chain shot.
         campaignProgress.cityBoss = (d.player.unlockedLocations||1)>=2;

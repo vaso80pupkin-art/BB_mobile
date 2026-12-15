@@ -9,7 +9,7 @@
     "js/world/stage-routes.js": "6318f8dd850817f1e52686ddc16c65e17c2d87d935d692c536070b3994c1da84",
     "js/audio/sfx.js": "4253a47e4738cbd02ec579b4fdacfd8cab9ea4d5250af69f45afc10f274fae0e",
     "js/audio/music.js": "09f18bf14d5c715dea3d91b0e6997400424e247f3a32274e353443584fb11833",
-    "js/core/save-system.js": "9abc43dbd93e039a10c61b2dd2abaaee91510ecf746cf0a670ac937d806d2533",
+    "js/core/save-system.js": "048e8c28dea1b1a08b88b2b484b882e631cd57dd8f14c6cd81bc6ea6d3ede0b3",
     "js/ui/notifications.js": "a643b7e67686bbcf48dac99b36ef940e62138f1fbb3c0cadbff12c4a8413f0c6",
     "js/ui/hud.js": "047f9e919a5ddfcff223a4649517a98ee4b066cd5ec17787410c11f9038ea07a",
     "js/effects/transient.js": "0f3c59aece4ed2cc9c1ed17a241e49a8d6657785eddea42ce80ecd9c4a3b159d",
@@ -37,7 +37,7 @@
     "js/world/generation/stage-floor.js": "74696969394d17d804620d68fcc2cb0e67c25e05ed10f4efe48a4ae52d7c49bd",
     "js/world/ambient/crypt.js": "7e0dff2239f68155004aaa668c668838b0fb79121ce084e507387589ffffc358",
     "js/world/spawn-placement.js": "e078df7ecdd7112424c55498106068aa88fd7982a766c2caba19e386ce00fe33",
-    "js/world/interactables.js": "59746ffd3d6fed681885ee064bacbb0aa5c28319408a12fe959db66ab74ce3fc",
+    "js/world/interactables.js": "2105c01ad154145c75f3c8bcea4403670fcc73464f2bd6c3f79169a6aa7f0337",
     "js/world/floor-collision.js": "848ba3983503355c4acbc5606d4f99cfc8ff902903759e5710f6e56e4987215f",
     "js/world/architecture.js": "19f3bc0525c8b859e5a6c04aacb2dfe245df52edb2bf2ef141852fced3993dde",
     "js/world/routes/mountain.js": "4f745ea4e1cab7714b27e21704e731e35eaf8fb7a1e4985c42b576755e141d97",
@@ -80,7 +80,7 @@
     "js/gameplay/death.js": "896762783b2b3a619ec71c7f73de1a4359c476ab40a1b0c5356fbc9e7f55368f",
     "js/effects/rain.js": "1c83592ff69cf111b813c4fdbeb032f824e559ac43ee4dbce0f4edfda36a5903",
     "js/gameplay/loop.js": "eb37456008894c0c193c37562a051324bb80456c766d58dc769f57698fb81ad8",
-    "js/core/start-game.js": "c56cb3ff8d19527fbc7ade1de1a5bd793bf02ece9181e4e44803b2334df67a9d",
+    "js/core/start-game.js": "5a236d4c2daaa06a321e814301963874ad8fa1218aa6a3e7d39baff9eaa83909",
     "js/ui/orientation.js": "8f9f6c3f1a4a8762657e57a03572aef3f8eeb54bf175135d7470c45e2a06edf5",
     "js/core/bootstrap.js": "9917521216917881312d3f9f04ca35046da39869366e82074533a18dbe5f9e89",
     "css/base.css": "e8783ec2f39a7f9f9e18a64b45d30e4e07040c53b10cfbb2d84bdcc51a96c4ce",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "687b64f89bc4ba7a91c8df146b0a1b623c079f70f6f8efff093a4cc97870535e",
+    "js/dist/game.js": "b3c2b40f9f9e6fa25da76b20d7ec38154488e86cc70d40235b8816019eb71eb5",
     "css/dist/game.css": "0a78dbcd0d82c48e4c1bf443f923dc0977484335948a68440c7adf0fed5e2c91",
     "tools/level-editor/editor.js": "8656147411dd0ee7fbd2da9c073c50fa66b3fccd981039d1f75d8d5d4a46a312"
   }

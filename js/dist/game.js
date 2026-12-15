@@ -719,9 +719,10 @@ const SaveSystem = {
         }
       }
       currentLocation = Number.isInteger(d.currentLocation) ? Math.max(0,Math.min(LOCATIONS.length-1,d.currentLocation)) : 0;
-      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{}},d.campaignProgress||{});
+      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}},d.campaignProgress||{});
       campaignProgress.brokenSecrets = campaignProgress.brokenSecrets || {};
       campaignProgress.stageBossRoutes = campaignProgress.stageBossRoutes || {};
+      campaignProgress.shortcutGates = campaignProgress.shortcutGates || {};
       if(!d.campaignProgress){
         // Legacy unlocks only imply boss victories; never infer lift activation or the chain shot.
         campaignProgress.cityBoss = (d.player.unlockedLocations||1)>=2;
@@ -4417,6 +4418,14 @@ function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
     addLever(-3.45,normalAxisX?'west':'south');
     addLever(3.45,normalAxisX?'east':'north');
   }
+  const savedGateKey=`${locationIndex}:${floorIndex}`;
+  if(campaignProgress?.shortcutGates?.[savedGateKey]){
+    gate.opened=true;
+    gate.panel.position.y=gate.panelStartY+gate.panelRise;
+    wallColliders=wallColliders.filter(box=>box!==gate.collider);
+    worldInteractables=worldInteractables.filter(entry=>entry.gate!==gate);
+    rebuildWallCollisionGrid();
+  }
   return gate;
 }
 
@@ -4581,9 +4590,11 @@ function activateNearbyWorldObject(){
     if(gate.opened||gate.opening){notify('ВОРОТА УЖЕ ОТКРЫВАЮТСЯ');return;}
     if(typeof markStageShortcutRoute==='function')markStageShortcutRoute(gate);
     gate.opening=true;gate.openElapsed=0;
+    if(!campaignProgress.shortcutGates)campaignProgress.shortcutGates={};
+    campaignProgress.shortcutGates[`${gate.locationIndex}:${gate.floorIndex}`]=true;
     gate.levers.forEach(lever=>lever.handle.material.color.setHex(0x44bb66));
     worldInteractables=worldInteractables.filter(entry=>entry.gate!==gate);
-    sfx('lever');sfx('gateOpen');notify('ВОРОТА ОТКРЫВАЮТСЯ');
+    sfx('lever');sfx('gateOpen');notify('ВОРОТА ОТКРЫВАЮТСЯ');SaveSystem.save();
     return;
   }
   if(item.type==='campaignExit'){
@@ -12224,7 +12235,7 @@ function startGame(loadSave){
   try {
     if(!loadSave){
       SaveSystem.clear();
-      campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{}};
+      campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}};
       player.hp = 100; player.maxHp = 100;
       player.level = 10;
       player.stats = {vig:10,end:10,str:10,skl:10,blt:10};

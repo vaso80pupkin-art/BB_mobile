@@ -6,6 +6,8 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const gates = fs.readFileSync(path.join(root, 'js/world/interactables.js'), 'utf8');
 const loader = fs.readFileSync(path.join(root, 'js/world/location-loader.js'), 'utf8');
+const saveSystem = fs.readFileSync(path.join(root, 'js/core/save-system.js'), 'utf8');
+const startGame = fs.readFileSync(path.join(root, 'js/core/start-game.js'), 'utf8');
 
 const target = {x: 12.0875, z: -5.3265};
 const width = 5.45;
@@ -44,4 +46,14 @@ test('gate opening has a dedicated rising-gate sound', () => {
   assert.match(sfx, /gateOpen:\['gateOpen',0\.78,0\.28\]/);
   assert.match(sfx, /gateOpen:\['sawtooth',72,220,1\.35/);
   assert.match(gates, /sfx\('lever'\);sfx\('gateOpen'\);notify\('ВОРОТА ОТКРЫВАЮТСЯ'\)/);
+});
+
+test('opened gate state is saved and restored after death reload', () => {
+  assert.match(gates, /campaignProgress\.shortcutGates\[`\$\{gate\.locationIndex\}:\$\{gate\.floorIndex\}`\]=true/);
+  assert.match(gates, /campaignProgress\?\.shortcutGates\?\.?\[savedGateKey\]/);
+  assert.match(gates, /gate\.panel\.position\.y=gate\.panelStartY\+gate\.panelRise/);
+  assert.match(gates, /worldInteractables=worldInteractables\.filter\(entry=>entry\.gate!==gate\)/);
+  assert.match(saveSystem, /shortcutGates:\{\}/);
+  assert.match(saveSystem, /campaignProgress\.shortcutGates = campaignProgress\.shortcutGates \|\| \{\}/);
+  assert.match(startGame, /stageBossRoutes:\{\},shortcutGates:\{\}/);
 });
