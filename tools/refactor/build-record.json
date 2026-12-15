@@ -5,7 +5,7 @@
   "source_sha256": {
     "js/core/asset-paths.js": "78943a16994bc1b1b4191f2c3a7c4fecd8fb9277dc38542a9ff7c9e2bc7401c7",
     "js/data/dungeon-layout.js": "b92ece1d815062b91c514830dc74b2083615cdf5d2f88e1be0f58bdab19a5b0b",
-    "js/core/state.js": "80885a6cfd6ecca630ccaa71323d9985f19d8d6a2cd4ef3b7bf5fee5c437397c",
+    "js/core/state.js": "fd13828915f74b31b52b98dcf68fd75534cd0562c59db52f3f1fc8030e8d981a",
     "js/world/stage-routes.js": "6318f8dd850817f1e52686ddc16c65e17c2d87d935d692c536070b3994c1da84",
     "js/audio/sfx.js": "4253a47e4738cbd02ec579b4fdacfd8cab9ea4d5250af69f45afc10f274fae0e",
     "js/audio/music.js": "09f18bf14d5c715dea3d91b0e6997400424e247f3a32274e353443584fb11833",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "b9ef471cd390fe98b71fc22524d391e4e7cc0c8be2bc7237895a99e4e5e85070",
+    "js/dist/game.js": "f5f597c8efaa7ded0300b62c6b4d4b1aabbd6afc9e6505ddd51205f8935896bc",
     "css/dist/game.css": "a04fcbed453706c2c5caf971ab533ae759641429b277c9711261a4fdbf1ac5c2",
     "tools/level-editor/editor.js": "8656147411dd0ee7fbd2da9c073c50fa66b3fccd981039d1f75d8d5d4a46a312"
   }

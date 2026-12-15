@@ -54,7 +54,7 @@ const GameMode = { MENU:0, DREAM:1, PLAYING:2, DEAD:3, PAUSED:4 };
 const DIFFICULTY_CONFIGS = Object.freeze({
   easy:   {label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1},
   normal: {label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2},
-  hard:   {label:'ТЯЖЕЛО', enemyMultiplier:2, enemyCountMultiplier:2, bossMultiplier:2.5}
+  hard:   {label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5}
 });
 let selectedDifficulty = 'easy';
 function getDifficultyConfig(){ return DIFFICULTY_CONFIGS[selectedDifficulty] || DIFFICULTY_CONFIGS.easy; }

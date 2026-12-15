@@ -15,7 +15,7 @@ const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
  test('difficulty presets match the requested rules', () => {
   assert.match(state, /easy:\s*\{label:'ЛЕГКО', enemyMultiplier:1, enemyCountMultiplier:1, bossMultiplier:1\}/);
   assert.match(state, /normal:\s*\{label:'НОРМАЛЬНО', enemyMultiplier:1, enemyCountMultiplier:2, bossMultiplier:2\}/);
-  assert.match(state, /hard:\s*\{label:'ТЯЖЕЛО', enemyMultiplier:2, enemyCountMultiplier:2, bossMultiplier:2\.5\}/);
+  assert.match(state, /hard:\s*\{label:'ТЯЖЕЛО', enemyMultiplier:4, enemyCountMultiplier:2, bossMultiplier:5\}/);
 });
 
 test('new hunt opens three-button difficulty dialog and starts selected mode', () => {
