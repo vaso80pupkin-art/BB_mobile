@@ -7,12 +7,11 @@ const root = path.resolve(__dirname, '..');
 const gates = fs.readFileSync(path.join(root, 'js/world/interactables.js'), 'utf8');
 const loader = fs.readFileSync(path.join(root, 'js/world/location-loader.js'), 'utf8');
 
-const target = {x: -8.931139243952988, z: -10.866602729279542};
+const target = {x: 12.0875, z: -5.3265};
 const width = 5.45;
 const thickness = 0.46;
 const gateSpan = width + 2 * 0.26 + 0.42;
-const postOffset = width / 2 + 0.26;
-const gateX = target.x - postOffset;
+const gateX = target.x;
 const gateZ = target.z;
 const collider = {
   minX: gateX - gateSpan / 2,
@@ -23,11 +22,10 @@ const collider = {
   maxY: 10.6
 };
 
-test('stage 0 gate right post is anchored to the supplied passage coordinates', () => {
-  assert.match(loader, /STAGE0_SHORTCUT_GATE_POST_TARGET=\{x:-8\.931139243952988,z:-10\.866602729279542\}/);
-  assert.match(loader, /postTargetX:STAGE0_SHORTCUT_GATE_POST_TARGET\.x,postTargetZ:STAGE0_SHORTCUT_GATE_POST_TARGET\.z/);
-  assert.match(gates, /const gateX=Number\.isFinite\(options\.postTargetX\)\?options\.postTargetX-\(width\/2\+0\.26\):x/);
-  assert.equal(gateX + postOffset, target.x);
+test('stage 0 lower gate center is anchored to the supplied passage coordinates', () => {
+  assert.match(loader, /STAGE0_SHORTCUT_GATE_PASSAGE_TARGET=\{x:12\.0875,z:-5\.3265\}/);
+  assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[0\],idx,0\)/);
+  assert.equal(gateX, target.x);
   assert.equal(gateZ, target.z);
 });
 
