@@ -19,7 +19,7 @@ function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
   const frameMat=new THREE.MeshStandardMaterial({color:0x302b2e,metalness:0.48,roughness:0.7});
   const panelMat=new THREE.MeshStandardMaterial({color:0x4a292a,metalness:0.38,roughness:0.68});
   const width=5.45,height=10.6,thickness=0.46;
-  const gateSpan=Number.isFinite(options.colliderSpan)?Math.max(options.colliderSpan,width+2*0.26+0.42):width+2*0.26+0.42,gateDepth=Math.max(thickness,0.62);
+  const gateSpan=width+2*0.26+0.42,gateDepth=Math.max(thickness,0.62);
   const gateX=Number.isFinite(options.postTargetX)?options.postTargetX-(width/2+0.26):x;
   const gateZ=Number.isFinite(options.postTargetZ)?options.postTargetZ:z;
   group.position.set(gateX,floorY,gateZ);group.rotation.y=normalAxisX?Math.PI/2:0;
