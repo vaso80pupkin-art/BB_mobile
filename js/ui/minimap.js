@@ -38,19 +38,6 @@ function updateMinimap(){
     minimapCtx.arc(x, y, 3, 0, Math.PI * 2);
     minimapCtx.fill();
   });
-  shortcutGates.forEach(gate => {
-    if(gate.opened || gate.opening) return;
-    if(gate.locationIndex !== currentLocation || gate.floorIndex !== currentFloorIndex) return;
-    const x = gate.group.position.x * scale + offsetX;
-    const y = gate.group.position.z * scale + offsetY;
-    const halfWidth = Math.max(4, ((gate.collider.maxX-gate.collider.minX)*scale)/2);
-    const halfDepth = Math.max(2, ((gate.collider.maxZ-gate.collider.minZ)*scale)/2);
-    minimapCtx.fillStyle = '#c93636';
-    minimapCtx.fillRect(x-halfWidth,y-halfDepth,halfWidth*2,halfDepth*2);
-    minimapCtx.strokeStyle = '#f2a04b';
-    minimapCtx.lineWidth = 1;
-    minimapCtx.strokeRect(x-halfWidth,y-halfDepth,halfWidth*2,halfDepth*2);
-  });
   if(bloodStain && bloodStain.loc === currentLocation && Math.abs((bloodStain.floorY||0)-FLOOR_LEVELS[currentFloorIndex])<=FLOOR_HEIGHT*0.4){
     minimapCtx.fillStyle = '#dd2222';
     const x = bloodStain.x * scale + offsetX;

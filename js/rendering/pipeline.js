@@ -21,7 +21,7 @@ function initScene(){
   camera = new THREE.PerspectiveCamera(62, viewport.width/viewport.height, 0.1, 1000);
   camera.position.set(0, 4, 8);
 
-  renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance',preserveDrawingBuffer:true});
+  renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
