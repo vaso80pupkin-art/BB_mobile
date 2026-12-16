@@ -4472,7 +4472,7 @@ function addShortcutGate(x,z,floorY,locationIndex,floorIndex,options={}){
   const frameMat=new THREE.MeshStandardMaterial({color:0x302b2e,metalness:0.48,roughness:0.7});
   const panelMat=new THREE.MeshStandardMaterial({color:0x4a292a,metalness:0.38,roughness:0.68});
   const width=5.45,height=10.6,thickness=0.46;
-  const gateSpan=width+2*0.26+0.42,gateDepth=Math.max(thickness,0.62);
+  const gateSpan=Number.isFinite(options.colliderSpan)?Math.max(options.colliderSpan,width+2*0.26+0.42):width+2*0.26+0.42,gateDepth=Math.max(thickness,0.62);
   const gateX=Number.isFinite(options.postTargetX)?options.postTargetX-(width/2+0.26):x;
   const gateZ=Number.isFinite(options.postTargetZ)?options.postTargetZ:z;
   group.position.set(gateX,floorY,gateZ);group.rotation.y=normalAxisX?Math.PI/2:0;
@@ -7208,8 +7208,10 @@ let cathedralExteriorLegacyBossSpawnPosition=null;
 // Координаты прохода из снимка координатного режима: сюда переносится центр нижних ворот.
 const STAGE0_SHORTCUT_GATE_PASSAGE_TARGET={x:12.0875,z:-5.3265};
 // Проход второго этапа из read-only снимка координатного режима.
-// Верхние и нижние ворота используют одну вертикальную линию прохода.
-const STAGE1_SHORTCUT_GATE_PASSAGE_TARGET={x:607.5189879795159,z:-7.578178230400209};
+// Ворота сдвинуты левее, чтобы стойки вошли в границы проёма.
+const STAGE1_SHORTCUT_GATE_PASSAGE_TARGET={x:604.5189879795159,z:-7.578178230400209};
+// Ширина перекрытия прохода с запасом относительно внешнего габарита ворот.
+const STAGE1_SHORTCUT_GATE_COLLIDER_SPAN=8;
 
 function activateStageBossArena(branch,arena){
   if(!stageBossRoutesEnabled||!branch||!arena||stageRouteBranch)return false;
@@ -7381,9 +7383,9 @@ function loadLocation(idx,options={}){
       :idx===1
         ?STAGE1_SHORTCUT_GATE_PASSAGE_TARGET
         :{x:shortcutX,z:shortcutZ};
-    const lowerOptions=idx===0?{farSideOnly:true}:{};
+    const lowerOptions=idx===0?{farSideOnly:true}:idx===1?{colliderSpan:STAGE1_SHORTCUT_GATE_COLLIDER_SPAN}:{};
     addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0,lowerOptions);
-    addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[1],idx,1);
+    addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[1],idx,1,lowerOptions);
   }
   if(idx===0) buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);
   scatterCryptAtmosphere(floorRooms,idx);

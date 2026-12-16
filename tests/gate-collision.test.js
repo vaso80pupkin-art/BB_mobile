@@ -27,22 +27,24 @@ const collider = {
 test('stage 0 lower gate center is anchored to the supplied passage coordinates', () => {
   assert.match(loader, /STAGE0_SHORTCUT_GATE_PASSAGE_TARGET=\{x:12\.0875,z:-5\.3265\}/);
   assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[0\],idx,0,lowerOptions\)/);
-  assert.match(loader, /const lowerOptions=idx===0\?\{farSideOnly:true\}:\{\}/);
+  assert.match(loader, /const lowerOptions=idx===0\?\{farSideOnly:true\}:idx===1\?\{colliderSpan:STAGE1_SHORTCUT_GATE_COLLIDER_SPAN\}:\{\}/);
   assert.equal(gateX, target.x);
   assert.equal(gateZ, target.z);
 });
 
 test('stage 1 gates move to the hunter passage on both floors', () => {
-  assert.match(loader, /STAGE1_SHORTCUT_GATE_PASSAGE_TARGET=\{x:607\.5189879795159,z:-7\.578178230400209\}/);
+  assert.match(loader, /STAGE1_SHORTCUT_GATE_PASSAGE_TARGET=\{x:604\.5189879795159,z:-7\.578178230400209\}/);
+  assert.match(loader, /STAGE1_SHORTCUT_GATE_COLLIDER_SPAN=8/);
   assert.match(loader, /:idx===1\s*\?STAGE1_SHORTCUT_GATE_PASSAGE_TARGET/);
   assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[0\],idx,0,lowerOptions\)/);
-  assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[1\],idx,1\)/);
+  assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[1\],idx,1,lowerOptions\)/);
 });
 
 test('closed gate collider spans the whole gate width and is registered for movement collision', () => {
   assert.ok(target.x > collider.minX && target.x < collider.maxX);
   assert.ok(target.z >= collider.minZ && target.z <= collider.maxZ);
-  assert.match(gates, /const gateSpan=width\+2\*0\.26\+0\.42,gateDepth=Math\.max\(thickness,0\.62\)/);
+  assert.match(gates, /const gateSpan=Number\.isFinite\(options\.colliderSpan\)\?Math\.max\(options\.colliderSpan,width\+2\*0\.26\+0\.42\):width\+2\*0\.26\+0\.42,gateDepth=Math\.max\(thickness,0\.62\)/);
+  assert.match(gates, /Number\.isFinite\(options\.colliderSpan\).*Math\.max\(options\.colliderSpan,width\+2\*0\.26\+0\.42\)/);
   assert.match(gates, /wallColliders\.push\(collider\)/);
   assert.match(gates, /wallColliders=wallColliders\.filter\(box=>box!==gate\.collider\)/);
   assert.match(gates, /rebuildWallCollisionGrid\(\)/);
