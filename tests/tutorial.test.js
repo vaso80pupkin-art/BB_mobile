@@ -449,7 +449,7 @@ function sourceWithStepActions(actions, source = tutorialSource) {
   return updated;
 }
 
-function createHarness({ mobile = false, target = null, sourceOverride = tutorialSource, gameMode = 'PLAYING' } = {}) {
+function createHarness({ mobile = false, touchPoints = mobile ? 5 : 0, finePointer = !mobile, target = null, sourceOverride = tutorialSource, gameMode = 'PLAYING' } = {}) {
   const document = new FakeDocument();
   document.viewportWidth = 1000;
   document.viewportHeight = 700;
@@ -500,7 +500,10 @@ function createHarness({ mobile = false, target = null, sourceOverride = tutoria
       if (type === 'resize') resizeCalls += 1;
       for (const callback of windowListeners.get(type) || []) callback(event);
     },
-    matchMedia() { return { matches: mobile }; },
+    matchMedia(query = '') {
+      if (query.includes('pointer: fine')) return { matches: finePointer };
+      return { matches: mobile };
+    },
     getComputedStyle,
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
@@ -514,7 +517,7 @@ function createHarness({ mobile = false, target = null, sourceOverride = tutoria
   const context = {
     window,
     document,
-    navigator: { maxTouchPoints: mobile ? 5 : 0 },
+    navigator: { maxTouchPoints: touchPoints },
     localStorage: storage,
     MutationObserver: FakeMutationObserver,
     Date: { now: clock.now },
@@ -855,6 +858,14 @@ test('desktop target highlights btnLockOn and C completes the active action', ()
   fakeC(harness);
   assert.equal(harness.api.getState().active, false);
   assert.equal(harness.storageData.get(COMPLETION_KEY), '1');
+});
+
+test('touch-capable desktop keeps desktop tutorial when a fine pointer is available', () => {
+  const harness = createHarness({ touchPoints: 5, finePointer: true });
+  harness.api.startIfNeeded();
+
+  assert.equal(harness.api.getState().device, 'desktop');
+  assert.match(harness.getElement('tutorialHeadline').textContent, /WASD/);
 });
 
 test('mobile target highlights btnLockOn and the lock-on button completes the active action', () => {

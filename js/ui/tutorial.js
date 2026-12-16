@@ -9,8 +9,14 @@
   let lockObserver=null,observedLockButton=null;
 
   const coarsePointer=()=>{
-    try{return window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints||0)>0;}
-    catch(error){return (navigator.maxTouchPoints||0)>0;}
+    try{
+      // Сенсорный Windows-ПК может иметь maxTouchPoints > 0, но играть мышью.
+      // Точный указатель и hover должны иметь приоритет, иначе desktop tutorial
+      // ошибочно показывает мобильные подсказки и ждёт touch-кнопки.
+      const fine=window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if(fine)return false;
+      return window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints||0)>0;
+    }catch(error){return (navigator.maxTouchPoints||0)>0;}
   };
   const deviceLabel=()=>coarsePointer()?'mobile':'desktop';
   const stepAction=()=>STEP_ACTIONS[state.step];
