@@ -32,6 +32,12 @@ test('stage 0 lower gate center is anchored to the supplied passage coordinates'
   assert.equal(gateZ, target.z);
 });
 
+test('stage 1 shortcut gates are anchored to the hunter passage coordinates', () => {
+  assert.match(loader, /STAGE1_SHORTCUT_GATE_PASSAGE_TARGET=\{x:607\.5189879795159,z:-7\.578178230400209\}/);
+  assert.match(loader, /:idx===1\s*\?STAGE1_SHORTCUT_GATE_PASSAGE_TARGET/);
+  assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[1\],idx,1\)/);
+});
+
 test('closed gate collider spans the whole gate width and is registered for movement collision', () => {
   assert.ok(target.x > collider.minX && target.x < collider.maxX);
   assert.ok(target.z >= collider.minZ && target.z <= collider.maxZ);

@@ -7207,6 +7207,9 @@ let stageRouteRoomCache=null,stageBossSpawnPosition=null,stageRouteExitCreated=f
 let cathedralExteriorLegacyBossSpawnPosition=null;
 // Координаты прохода из снимка координатного режима: сюда переносится центр нижних ворот.
 const STAGE0_SHORTCUT_GATE_PASSAGE_TARGET={x:12.0875,z:-5.3265};
+// Проход второго этапа из read-only снимка координатного режима.
+// Верхние и нижние ворота используют одну вертикальную линию прохода.
+const STAGE1_SHORTCUT_GATE_PASSAGE_TARGET={x:607.5189879795159,z:-7.578178230400209};
 
 function activateStageBossArena(branch,arena){
   if(!stageBossRoutesEnabled||!branch||!arena||stageRouteBranch)return false;
@@ -7373,10 +7376,14 @@ function loadLocation(idx,options={}){
     const passageX=arenaApproach.roomX,passageZ=arenaApproach.roomZ+ROOM_WORLD_SIZE/2;
     for(let floor=0;floor<FLOOR_LEVELS.length;floor++) addShortcutGate(passageX,passageZ,FLOOR_LEVELS[floor],idx,floor,{normalAxis:'x'});
   }else{
-    const lowerPlacement=idx===0?STAGE0_SHORTCUT_GATE_PASSAGE_TARGET:{x:shortcutX,z:shortcutZ};
+    const lowerPlacement=idx===0
+      ?STAGE0_SHORTCUT_GATE_PASSAGE_TARGET
+      :idx===1
+        ?STAGE1_SHORTCUT_GATE_PASSAGE_TARGET
+        :{x:shortcutX,z:shortcutZ};
     const lowerOptions=idx===0?{farSideOnly:true}:{};
     addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0,lowerOptions);
-    addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[1],idx,1);
+    addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[1],idx,1);
   }
   if(idx===0) buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);
   scatterCryptAtmosphere(floorRooms,idx);
