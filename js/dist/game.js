@@ -7383,7 +7383,7 @@ function loadLocation(idx,options={}){
         :{x:shortcutX,z:shortcutZ};
     const lowerOptions=idx===0?{farSideOnly:true}:{};
     addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0,lowerOptions);
-    addShortcutGate(shortcutX,shortcutZ,FLOOR_LEVELS[1],idx,1);
+    addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[1],idx,1);
   }
   if(idx===0) buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);
   scatterCryptAtmosphere(floorRooms,idx);
