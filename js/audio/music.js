@@ -7,6 +7,7 @@ const MUSIC_TRACKS = [
 
 // Только последний запрос может менять состояние проигрывателя.
 let musicPlayRequestId = 0;
+let musicPlaybackWanted = false;
 
 function prepareMusicTrack(trackIdx=currentMusicTrack) {
     if (!Number.isInteger(trackIdx) || trackIdx < 0 || trackIdx >= MUSIC_TRACKS.length) return false;
@@ -29,6 +30,7 @@ function playMusicFile(trackIdx) {
     // MP3 играет через HTMLAudioElement, независимо от AudioContext звуков SFX.
     if (!Number.isInteger(trackIdx) || trackIdx < 0 || trackIdx >= MUSIC_TRACKS.length) return false;
     musicPlayRequestId++;
+    musicPlaybackWanted = true;
     musicActive = false;
     try {
         // Остановить старый поток до смены src/load, даже если его play() ещё ожидает.
@@ -47,6 +49,14 @@ function playMusicFile(trackIdx) {
                 if (isCurrent()) musicActive = !audio.paused;
             }).catch(error => {
                 if (!isCurrent()) return;
+                if (error && error.name === 'AbortError') {
+                    window.setTimeout(() => {
+                        if (!isCurrent() || !musicPlaybackWanted) return;
+                        const retry = audio.play();
+                        if (retry && typeof retry.catch === 'function') retry.catch(() => {});
+                    },0);
+                    return;
+                }
                 musicActive = false;
                 console.warn('[BB] Не удалось запустить фоновую музыку:', error);
             });
@@ -64,6 +74,7 @@ function playMusicFile(trackIdx) {
 
 function stopMusic() {
     musicPlayRequestId++;
+    musicPlaybackWanted = false;
     musicActive = false;
     if (musicAudio) {
         musicAudio.pause();

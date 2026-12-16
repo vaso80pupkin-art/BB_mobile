@@ -50,7 +50,7 @@ const SaveSystem = {
         skyBrightness = savedSettings.skyBrightness ?? skyBrightness;
         gameBrightness = savedSettings.gameBrightness ?? gameBrightness;
         currentMusicTrack = savedSettings.currentMusicTrack ?? 0;
-        fpsCounterEnabled = savedSettings.fpsCounterEnabled === true;
+        fpsCounterEnabled = savedSettings.fpsCounterEnabled === true || fpsCounterURLOverride;
         if(typeof setFPSCounterEnabled==='function') setFPSCounterEnabled(fpsCounterEnabled);
         if(GRAPHICS_MODES.includes(savedSettings.graphicsMode)){
           graphicsMode=savedSettings.graphicsMode;

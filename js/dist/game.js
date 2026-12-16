@@ -91,7 +91,8 @@ function detectInitialGraphicsQuality(){
   return graphicsMode==='auto'?'medium':graphicsMode;
 }
 let graphicsQuality = detectInitialGraphicsQuality();
-let fpsCounterEnabled = false;
+const fpsCounterURLOverride = new URLSearchParams(window.location.search).get('fps') === '1';
+let fpsCounterEnabled = fpsCounterURLOverride;
 let stairFallAnimation = null;
 const MAX_VIAL_CARRY = 5;
 const MAX_VIAL_STORAGE = 99;
@@ -601,6 +602,7 @@ const MUSIC_TRACKS = [
 
 // Только последний запрос может менять состояние проигрывателя.
 let musicPlayRequestId = 0;
+let musicPlaybackWanted = false;
 
 function prepareMusicTrack(trackIdx=currentMusicTrack) {
     if (!Number.isInteger(trackIdx) || trackIdx < 0 || trackIdx >= MUSIC_TRACKS.length) return false;
@@ -623,6 +625,7 @@ function playMusicFile(trackIdx) {
     // MP3 играет через HTMLAudioElement, независимо от AudioContext звуков SFX.
     if (!Number.isInteger(trackIdx) || trackIdx < 0 || trackIdx >= MUSIC_TRACKS.length) return false;
     musicPlayRequestId++;
+    musicPlaybackWanted = true;
     musicActive = false;
     try {
         // Остановить старый поток до смены src/load, даже если его play() ещё ожидает.
@@ -641,6 +644,14 @@ function playMusicFile(trackIdx) {
                 if (isCurrent()) musicActive = !audio.paused;
             }).catch(error => {
                 if (!isCurrent()) return;
+                if (error && error.name === 'AbortError') {
+                    window.setTimeout(() => {
+                        if (!isCurrent() || !musicPlaybackWanted) return;
+                        const retry = audio.play();
+                        if (retry && typeof retry.catch === 'function') retry.catch(() => {});
+                    },0);
+                    return;
+                }
                 musicActive = false;
                 console.warn('[BB] Не удалось запустить фоновую музыку:', error);
             });
@@ -658,6 +669,7 @@ function playMusicFile(trackIdx) {
 
 function stopMusic() {
     musicPlayRequestId++;
+    musicPlaybackWanted = false;
     musicActive = false;
     if (musicAudio) {
         musicAudio.pause();
@@ -725,7 +737,7 @@ const SaveSystem = {
         skyBrightness = savedSettings.skyBrightness ?? skyBrightness;
         gameBrightness = savedSettings.gameBrightness ?? gameBrightness;
         currentMusicTrack = savedSettings.currentMusicTrack ?? 0;
-        fpsCounterEnabled = savedSettings.fpsCounterEnabled === true;
+        fpsCounterEnabled = savedSettings.fpsCounterEnabled === true || fpsCounterURLOverride;
         if(typeof setFPSCounterEnabled==='function') setFPSCounterEnabled(fpsCounterEnabled);
         if(GRAPHICS_MODES.includes(savedSettings.graphicsMode)){
           graphicsMode=savedSettings.graphicsMode;
@@ -12408,6 +12420,24 @@ window.addEventListener('load', () => {
   if(completionContinue) completionContinue.addEventListener('click',hideCompletionSummary);
   window.addEventListener('orientationchange',requestFullscreenAfterRotation);
   if(screen.orientation&&typeof screen.orientation.addEventListener==='function') screen.orientation.addEventListener('change',requestFullscreenAfterRotation);
+  function enableTapFallback(el){
+    if(!el || el.dataset.tapFallbackBound==='1')return;
+    el.dataset.tapFallbackBound='1';
+    let syntheticClickPending=false;
+    let lastTouchEndAt=0;
+    el.addEventListener('touchend',event=>{
+      if(!event.changedTouches||event.changedTouches.length!==1)return;
+      syntheticClickPending=true;
+      lastTouchEndAt=Date.now();
+      event.preventDefault();
+      el.click();
+    },{passive:false});
+    el.addEventListener('click',event=>{
+      if(syntheticClickPending){syntheticClickPending=false;return;}
+      if(Date.now()-lastTouchEndAt<800){event.preventDefault();event.stopImmediatePropagation();}
+    },true);
+  }
+  document.querySelectorAll('.menu-btn,.menu-project-btn,.difficulty-option,#btnLandscapeMode').forEach(enableTapFallback);
   if(btnStart){
     btnStart.addEventListener('click', () => {
       try {
@@ -12447,6 +12477,7 @@ window.addEventListener('load', () => {
       }
     });
   }
+  if(typeof setFPSCounterEnabled==='function')setFPSCounterEnabled(fpsCounterEnabled);
   try { setupButtons(); } catch(err){ console.error('[BB] setupButtons:', err); }
   try { setupFullscreen(); } catch(err){ console.error('[BB] setupFullscreen:', err); }
   try { initScene(); } catch(err){ console.error('[BB] initScene:', err); }

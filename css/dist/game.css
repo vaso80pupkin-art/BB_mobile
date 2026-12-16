@@ -798,6 +798,7 @@ html.desktop-input-available #lanternPrompt.show::after,html.desktop-input-avail
 .completion-stats{margin-bottom:20px}
 .completion-stats .stat-row{margin:0;border-bottom:1px solid rgba(166,130,73,.24)}
 .completion-panel .dream-action{position:static;transform:none}
+.menu-btn,.menu-project-btn,.difficulty-option,#btnLandscapeMode{touch-action:manipulation}
 
 
 /* --- css/coordinate-debug.css --- */

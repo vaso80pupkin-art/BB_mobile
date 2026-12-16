@@ -8,6 +8,24 @@ window.addEventListener('load', () => {
   if(completionContinue) completionContinue.addEventListener('click',hideCompletionSummary);
   window.addEventListener('orientationchange',requestFullscreenAfterRotation);
   if(screen.orientation&&typeof screen.orientation.addEventListener==='function') screen.orientation.addEventListener('change',requestFullscreenAfterRotation);
+  function enableTapFallback(el){
+    if(!el || el.dataset.tapFallbackBound==='1')return;
+    el.dataset.tapFallbackBound='1';
+    let syntheticClickPending=false;
+    let lastTouchEndAt=0;
+    el.addEventListener('touchend',event=>{
+      if(!event.changedTouches||event.changedTouches.length!==1)return;
+      syntheticClickPending=true;
+      lastTouchEndAt=Date.now();
+      event.preventDefault();
+      el.click();
+    },{passive:false});
+    el.addEventListener('click',event=>{
+      if(syntheticClickPending){syntheticClickPending=false;return;}
+      if(Date.now()-lastTouchEndAt<800){event.preventDefault();event.stopImmediatePropagation();}
+    },true);
+  }
+  document.querySelectorAll('.menu-btn,.menu-project-btn,.difficulty-option,#btnLandscapeMode').forEach(enableTapFallback);
   if(btnStart){
     btnStart.addEventListener('click', () => {
       try {
@@ -47,6 +65,7 @@ window.addEventListener('load', () => {
       }
     });
   }
+  if(typeof setFPSCounterEnabled==='function')setFPSCounterEnabled(fpsCounterEnabled);
   try { setupButtons(); } catch(err){ console.error('[BB] setupButtons:', err); }
   try { setupFullscreen(); } catch(err){ console.error('[BB] setupFullscreen:', err); }
   try { initScene(); } catch(err){ console.error('[BB] initScene:', err); }
