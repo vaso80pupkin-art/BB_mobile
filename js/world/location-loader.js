@@ -3,10 +3,10 @@ let cathedralExteriorLegacyBossSpawnPosition=null;
 // Координаты прохода из снимка координатного режима: сюда переносится центр нижних ворот.
 const STAGE0_SHORTCUT_GATE_PASSAGE_TARGET={x:12.0875,z:-5.3265};
 // Проход второго этапа из read-only снимка координатного режима.
-// Ворота сдвинуты в центр прохода между фактическими стенами второго этапа.
-const STAGE1_SHORTCUT_GATE_PASSAGE_TARGET={x:600,z:-7.578178230400209};
-// Границы стен прохода: X=579.36..620.64. Collider перекрывает их с запасом.
-const STAGE1_SHORTCUT_GATE_COLLIDER_SPAN=42;
+// Ворота сдвинуты левее, чтобы стойки вошли в границы проёма.
+const STAGE1_SHORTCUT_GATE_PASSAGE_TARGET={x:604.5189879795159,z:-7.578178230400209};
+// Ширина перекрытия прохода с запасом относительно внешнего габарита ворот.
+const STAGE1_SHORTCUT_GATE_COLLIDER_SPAN=8;
 
 function activateStageBossArena(branch,arena){
   if(!stageBossRoutesEnabled||!branch||!arena||stageRouteBranch)return false;
