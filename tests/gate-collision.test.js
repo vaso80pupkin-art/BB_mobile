@@ -33,8 +33,8 @@ test('stage 0 lower gate center is anchored to the supplied passage coordinates'
 });
 
 test('stage 1 gates move to the hunter passage on both floors', () => {
-  assert.match(loader, /STAGE1_SHORTCUT_GATE_PASSAGE_TARGET=\{x:573,z:-7\.578178230400209\}/);
-  assert.match(loader, /STAGE1_SHORTCUT_GATE_COLLIDER_SPAN=12/);
+  assert.match(loader, /STAGE1_SHORTCUT_GATE_PASSAGE_TARGET=\{x:600,z:-7\.578178230400209\}/);
+  assert.match(loader, /STAGE1_SHORTCUT_GATE_COLLIDER_SPAN=42/);
   assert.match(loader, /:idx===1\s*\?STAGE1_SHORTCUT_GATE_PASSAGE_TARGET/);
   assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[0\],idx,0,lowerOptions\)/);
   assert.match(loader, /addShortcutGate\(lowerPlacement\.x,lowerPlacement\.z,FLOOR_LEVELS\[1\],idx,1,lowerOptions\)/);
