@@ -121,6 +121,53 @@ function addChapelMoonBreachRubble(group,breach){
   group.add(blocks,chips);breach.rubbleAdded=true;
 }
 
+function addChapelBossExitRubble(breach){
+  if(!breach||breach.rubbleAdded)return;
+  const random=seededRandom(0xb055e17),transform=new THREE.Object3D();
+  const blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),breach.stoneMaterial,14);
+  for(let i=0;i<14;i++){
+    const side=i%2?1:-1,height=0.16+random()*0.34,width=0.35+random()*0.58,depth=0.3+random()*0.5;
+    transform.position.set(breach.centerX+side*(1.5+random()*1.15),breach.floorY+height/2,breach.wallZ+0.35+random()*1.6);
+    transform.rotation.set((random()-0.5)*0.3,random()*Math.PI*2,(random()-0.5)*0.26);
+    transform.scale.set(width,height,depth);transform.updateMatrix();blocks.setMatrixAt(i,transform.matrix);
+  }
+  const chips=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.34,0),breach.rubbleMaterial,18);
+  for(let i=0;i<18;i++){
+    const side=i%2?1:-1,size=0.2+random()*0.36;
+    transform.position.set(breach.centerX+side*(0.95+random()*1.75),breach.floorY+0.08+random()*0.1,breach.wallZ+0.3+random()*2.1);
+    transform.rotation.set(random()*Math.PI,random()*Math.PI,random()*Math.PI);transform.scale.set(size,0.5+random()*0.8,size*0.82);transform.updateMatrix();chips.setMatrixAt(i,transform.matrix);
+  }
+  blocks.name='chapel-boss-exit-masonry-rubble';blocks.instanceMatrix.needsUpdate=true;blocks.castShadow=true;blocks.receiveShadow=true;blocks.frustumCulled=false;
+  chips.name='chapel-boss-exit-stone-chips';chips.instanceMatrix.needsUpdate=true;chips.castShadow=true;chips.receiveShadow=true;chips.frustumCulled=false;
+  breach.group.add(blocks,chips);breach.rubbleAdded=true;
+}
+
+function buildChapelBossExitBreach(room){
+  if(!room||!scene)return null;
+  const maps=getChapelTextureAssets(),group=new THREE.Group(),centerX=room.roomX+ROOM_WORLD_SIZE/2,wallZ=room.roomZ+ROOM_WORLD_SIZE-cellSize;
+  const halfWidth=2.4,depth=0.72,baseTop=5.15,topHeights=[6.1,7.15,6.65,7.4,6.55,7.05],boxes=[];
+  const addBox=(minX,maxX,bottom,top)=>{
+    const minY=room.floorY+bottom,maxY=room.floorY+top,minZ=wallZ-depth/2,maxZ=wallZ+depth/2;
+    boxes.push({minX,maxX,minY,maxY,minZ,maxZ,cx:(minX+maxX)/2,cy:(minY+maxY)/2,cz:wallZ,w:maxX-minX,h:maxY-minY,d:depth,floorY:room.floorY,isChapelBossExitBreach:true});
+  };
+  addBox(centerX-halfWidth,centerX+halfWidth,0,baseTop);
+  for(let i=0;i<topHeights.length;i++){
+    const x0=centerX-halfWidth+(2*halfWidth)*i/topHeights.length,x1=centerX-halfWidth+(2*halfWidth)*(i+1)/topHeights.length;
+    addBox(x0,x1,baseTop,topHeights[i]);
+  }
+  const breach={group,mesh:null,colliders:[],centerX,wallZ,floorY:room.floorY,stoneMaterial:maps.wallDamaged,rubbleMaterial:maps.wall,rubbleAdded:false};
+  group.userData.isChapelBossExitBreach=true;group.userData.chapelBossExitBreach=breach;
+  if(campaignProgress.brokenSecrets[CHAPEL_BOSS_EXIT_BREACH_KEY])addChapelBossExitRubble(breach);
+  else{
+    const material=new THREE.MeshStandardMaterial({color:0x5c5e66,map:maps.wallDamaged,normalMap:maps.wallDamagedNormal,roughnessMap:maps.wallDamagedRoughness,roughness:0.97});
+    const mesh=new THREE.Mesh(createChapelMoonBreachGeometry(boxes),material);
+    mesh.name='chapel-boss-exit-breakable-masonry';mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={isChapelBossExitBreach:true,colliders:boxes};
+    group.add(mesh);wallColliders.push(...boxes);breach.mesh=mesh;breach.colliders=boxes;
+  }
+  scene.add(group);envObjects.push({mesh:group});
+  return breach;
+}
+
 function buildOedonChapelFoyer(room,floorY){
   if(!room||!scene) return;
   const group=new THREE.Group(),cx=room.roomX+ROOM_WORLD_SIZE/2,cz=room.roomZ+ROOM_WORLD_SIZE/2;

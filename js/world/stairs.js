@@ -2,9 +2,11 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',o
   const rise=upperY-lowerY, count=Math.ceil(run/1.05), tread=run/count, stepRise=rise/count;
   const group=new THREE.Group();
   const isStone=style==='stone',isRope=style==='rope';
-  const treadMaterial=new THREE.MeshStandardMaterial({color:isStone?0x27252a:(isRope?0x513a24:0x4d3020),roughness:isStone?0.9:0.82,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.11});
-  const edge=new THREE.MeshStandardMaterial({color:isStone?0x4a454b:(isRope?0x39281c:0x31231c),roughness:0.86,metalness:isStone?0.14:0.02});
-  const fenceMaterial=new THREE.MeshStandardMaterial({color:isStone?0x625e67:(isRope?0x59432e:0x68482f),roughness:0.82,metalness:isStone?0.08:0.02});
+  const stairAxis=options.axis==='x'?'x':'z',stairRotation=stairAxis==='x'?Math.PI/2:0;
+  const chapelMaps=options.chapelWall&&typeof getChapelTextureAssets==='function'?getChapelTextureAssets():null;
+  const treadMaterial=new THREE.MeshStandardMaterial({color:isStone?(chapelMaps?0x55545b:0x27252a):(isRope?0x513a24:0x4d3020),map:chapelMaps?.wallDamaged,normalMap:chapelMaps?.wallDamagedNormal,roughnessMap:chapelMaps?.wallDamagedRoughness,roughness:isStone?0.94:0.82,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.11});
+  const edge=new THREE.MeshStandardMaterial({color:isStone?0x4a454b:(isRope?0x39281c:0x31231c),map:chapelMaps?.wall,roughness:0.9,metalness:isStone?0.05:0.02});
+  const fenceMaterial=new THREE.MeshStandardMaterial({color:isStone?(chapelMaps?0x55545b:0x625e67):(isRope?0x59432e:0x68482f),map:chapelMaps?.wallDamaged,normalMap:chapelMaps?.wallDamagedNormal,roughnessMap:chapelMaps?.wallDamagedRoughness,roughness:0.94,metalness:isStone?0.03:0.02});
   if(isRope){
     const rungCount=Math.floor(run/1.15);
     const rungGeometry=new THREE.CylinderGeometry(0.12,0.12,width,8);
@@ -31,17 +33,25 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',o
       riser.position.set(0,lowerY+(i+0.5)*stepRise,i*tread);riser.castShadow=true;group.add(riser);
     }
     for(const side of [-1,1]){
+      if(options.openSide===side)continue;
       const railX=x+side*(width/2+0.12),railHalfWidth=isStone?0.24:0.18;
-      wallColliders.push({minX:railX-railHalfWidth,maxX:railX+railHalfWidth,minY:lowerY,maxY:upperY+1.4,minZ:z-0.2,maxZ:z+run+0.2,cx:railX,cy:(lowerY+upperY)/2,cz:z+run/2,w:railHalfWidth*2,h:upperY-lowerY+1.4,d:run+0.4,floorY:lowerY,stairGuard:true,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run});
+      const box=stairAxis==='x'?{minX:x-0.2,maxX:x+run+0.2,minZ:railX-railHalfWidth,maxZ:railX+railHalfWidth,cx:x+run/2,cz:railX}:{minX:railX-railHalfWidth,maxX:railX+railHalfWidth,minZ:z-0.2,maxZ:z+run+0.2,cx:railX,cz:z+run/2};
+      wallColliders.push({...box,minY:lowerY,maxY:upperY+1.4,cy:(lowerY+upperY)/2,w:stairAxis==='x'?run+0.4:railHalfWidth*2,h:upperY-lowerY+1.4,d:stairAxis==='x'?railHalfWidth*2:run+0.4,floorY:lowerY,stairGuard:true,stairAxis,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run});
     }
   }
-  addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope);
-  addStairSideFence(group,width,lowerY,upperY,run,fenceMaterial);
+  addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope,stairAxis);
+  addStairSideFence(group,width,lowerY,upperY,run,fenceMaterial,options.openSide);
   if(options.upperPassageFenceLength>0)addStairUpperPassageFence(x,z+run,width,upperY,options.upperPassageFenceLength);
-  else addStairLandingSideFence(group,x,z,width,upperY,run,fenceMaterial);
-  group.position.set(x,0,z);scene.add(group);envObjects.push({mesh:group});
-  stairs.push({x,z,lowerY,upperY,run,width,style});
-  return {x0:x-width/2-0.65,x1:x+width/2+0.65,z0:z-0.8,z1:z+run+0.8};
+  else addStairLandingSideFence(group,x,z,width,upperY,run,fenceMaterial,options.openSide,stairAxis);
+  group.position.set(x,0,z);group.rotation.y=stairRotation;scene.add(group);envObjects.push({mesh:group});
+  stairs.push({x,z,lowerY,upperY,run,width,style,axis:stairAxis});
+  return stairAxis==='x'?{x0:x-0.8,x1:x+run+0.8,z0:z-width/2-0.65,z1:z+width/2+0.65}:{x0:x-width/2-0.65,x1:x+width/2+0.65,z0:z-0.8,z1:z+run+0.8};
+}
+
+function getChapelExteriorBossStairSpec(ox,oz){
+  const roomX=ox+(ROOM_COLS-1)*ROOM_WORLD_SIZE,wallZ=oz+STAGE_WORLD_DEPTH-cellSize;
+  const lowerX=roomX+3,upperX=roomX+ROOM_WORLD_SIZE/2;
+  return {x:lowerX,z:wallZ+4.5,lowerY:FLOOR_LEVELS[0],upperY:FLOOR_LEVELS[1],run:upperX-lowerX,width:5.2,style:'stone',axis:'x',openSide:1,chapelWall:true,lowerDoorX:lowerX,upperDoorX:upperX,wallZ};
 }
 
 function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns=1.22){
@@ -112,24 +122,24 @@ function addStairBodyCollider(cx,cy,cz,width,height,depth,stairData={},rotationY
     cx,cy,cz,w:width,h:height,d:depth,rotationY,...stairData,stairStepBody:true});
 }
 
-function addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope=false){
-  const rise=upperY-lowerY;
+function addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope=false,axis='z'){
+  const rise=upperY-lowerY,rotationY=axis==='x'?Math.PI/2:0,axisData={stairAxis:axis};
   if(isRope){
     const rungCount=Math.max(1,Math.floor(run/1.15));
     for(let i=0;i<=rungCount;i++){
-      const t=i/rungCount,cy=lowerY+t*rise,cz=z+t*run;
-      addStairBodyCollider(x,cy,cz,width,0.24,0.24,{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:cy+0.12});
+      const t=i/rungCount,cy=lowerY+t*rise,cx=axis==='x'?x+t*run:x,cz=axis==='x'?z:z+t*run;
+      addStairBodyCollider(cx,cy,cz,width,0.24,0.24,{...axisData,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:cy+0.12},rotationY);
     }
     return;
   }
   const count=Math.ceil(run/1.05),tread=run/count,stepRise=rise/count;
   for(let i=0;i<count;i++){
-    const treadY=lowerY+(i+1)*stepRise-0.1,treadZ=z+(i+0.5)*tread;
-    addStairBodyCollider(x,treadY,treadZ,width,0.2,Math.max(0.45,tread-0.08),
-      {stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:treadY+0.1});
-    const riserHeight=Math.max(0.2,stepRise-0.16),riserY=lowerY+(i+0.5)*stepRise,riserZ=z+i*tread;
-    addStairBodyCollider(x,riserY,riserZ,width,riserHeight,0.15,
-      {stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:riserY+riserHeight/2});
+    const treadY=lowerY+(i+1)*stepRise-0.1,alongTread=axis==='x'?x+(i+0.5)*tread:z+(i+0.5)*tread;
+    addStairBodyCollider(axis==='x'?alongTread:x,treadY,axis==='x'?z:alongTread,width,0.2,Math.max(0.45,tread-0.08),
+      {...axisData,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:treadY+0.1},rotationY);
+    const riserHeight=Math.max(0.2,stepRise-0.16),riserY=lowerY+(i+0.5)*stepRise,alongRiser=axis==='x'?x+i*tread:z+i*tread;
+    addStairBodyCollider(axis==='x'?alongRiser:x,riserY,axis==='x'?z:alongRiser,width,riserHeight,0.15,
+      {...axisData,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:riserY+riserHeight/2},rotationY);
   }
 }
 
@@ -155,16 +165,16 @@ function addStairUpperPassageFence(x,startZ,width,upperY,length){
   }
 }
 
-function addStairSideFence(group,width,lowerY,upperY,run,material){
+function addStairSideFence(group,width,lowerY,upperY,run,material,openSide=null){
   const rise=upperY-lowerY;
   const fenceHeight=3.8;
   const sideOffset=width/2+0.14;
   const postCount=Math.max(2,Math.ceil(run/3.5));
   const postGeometry=new THREE.BoxGeometry(0.24,fenceHeight,0.24);
-  const posts=new THREE.InstancedMesh(postGeometry,material,(postCount+1)*2);
+  const sideCount=openSide===null?2:1,posts=new THREE.InstancedMesh(postGeometry,material,(postCount+1)*sideCount);
   const marker=new THREE.Object3D();
   let postIndex=0;
-  for(const side of [-1,1])for(let i=0;i<=postCount;i++){
+  for(const side of [-1,1])if(side!==openSide)for(let i=0;i<=postCount;i++){
     const t=i/postCount;
     marker.position.set(side*sideOffset,lowerY+rise*t+fenceHeight/2,run*t);
     marker.rotation.set(0,0,0);marker.scale.set(1,1,1);marker.updateMatrix();
@@ -175,9 +185,9 @@ function addStairSideFence(group,width,lowerY,upperY,run,material){
 
   const railLength=Math.sqrt(run*run+rise*rise),railAngle=Math.atan2(run,rise);
   const railGeometry=new THREE.BoxGeometry(0.18,railLength,0.24);
-  const rails=new THREE.InstancedMesh(railGeometry,material,4);
+  const rails=new THREE.InstancedMesh(railGeometry,material,sideCount*2);
   let railIndex=0;
-  for(const side of [-1,1])for(const heightRatio of [0.5,0.98]){
+  for(const side of [-1,1])if(side!==openSide)for(const heightRatio of [0.5,0.98]){
     marker.position.set(side*sideOffset,lowerY+rise/2+fenceHeight*heightRatio,run/2);
     marker.rotation.set(railAngle,0,0);marker.scale.set(1,1,1);marker.updateMatrix();
     rails.setMatrixAt(railIndex++,marker.matrix);
@@ -186,13 +196,13 @@ function addStairSideFence(group,width,lowerY,upperY,run,material){
   rails.castShadow=true;rails.receiveShadow=true;rails.frustumCulled=false;group.add(rails);
 }
 
-function addStairLandingSideFence(group,x,z,width,upperY,run,material){
+function addStairLandingSideFence(group,x,z,width,upperY,run,material,openSide=null,axis='z'){
   const landingDepth=3.5,fenceHeight=3.8,sideOffset=width/2+0.14;
   const marker=new THREE.Object3D();
   const postGeometry=new THREE.BoxGeometry(0.24,fenceHeight,0.24);
-  const posts=new THREE.InstancedMesh(postGeometry,material,2);
+  const sideCount=openSide===null?2:1,posts=new THREE.InstancedMesh(postGeometry,material,sideCount);
   let postIndex=0;
-  for(const side of [-1,1]){
+  for(const side of [-1,1])if(side!==openSide){
     marker.position.set(side*sideOffset,upperY+fenceHeight/2,run+landingDepth);
     marker.rotation.set(0,0,0);marker.scale.set(1,1,1);marker.updateMatrix();
     posts.setMatrixAt(postIndex++,marker.matrix);
@@ -201,9 +211,9 @@ function addStairLandingSideFence(group,x,z,width,upperY,run,material){
   posts.castShadow=true;posts.receiveShadow=true;posts.frustumCulled=false;group.add(posts);
 
   const railGeometry=new THREE.BoxGeometry(0.24,0.18,landingDepth);
-  const rails=new THREE.InstancedMesh(railGeometry,material,4);
+  const rails=new THREE.InstancedMesh(railGeometry,material,sideCount*2);
   let railIndex=0;
-  for(const side of [-1,1])for(const heightRatio of [0.5,0.98]){
+  for(const side of [-1,1])if(side!==openSide)for(const heightRatio of [0.5,0.98]){
     marker.position.set(side*sideOffset,upperY+fenceHeight*heightRatio,run+landingDepth/2);
     marker.rotation.set(0,0,0);marker.scale.set(1,1,1);marker.updateMatrix();
     rails.setMatrixAt(railIndex++,marker.matrix);
@@ -212,11 +222,17 @@ function addStairLandingSideFence(group,x,z,width,upperY,run,material){
   rails.castShadow=true;rails.receiveShadow=true;rails.frustumCulled=false;group.add(rails);
 
   const halfWidth=0.18;
-  for(const side of [-1,1]){
-    const railX=x+side*sideOffset,minZ=z+run-0.12,maxZ=z+run+landingDepth+0.12;
-    wallColliders.push({minX:railX-halfWidth,maxX:railX+halfWidth,minY:upperY,maxY:upperY+fenceHeight,
-      minZ,maxZ,cx:railX,cy:upperY+fenceHeight/2,cz:(minZ+maxZ)/2,
-      w:halfWidth*2,h:fenceHeight,d:maxZ-minZ,floorY:upperY,stairLandingFence:true});
+  for(const side of [-1,1])if(side!==openSide){
+    if(axis==='x'){
+      const railZ=z-side*sideOffset,minX=x+run-0.12,maxX=x+run+landingDepth+0.12;
+      wallColliders.push({minX,maxX,minY:upperY,maxY:upperY+fenceHeight,minZ:railZ-halfWidth,maxZ:railZ+halfWidth,
+        cx:(minX+maxX)/2,cy:upperY+fenceHeight/2,cz:railZ,w:maxX-minX,h:fenceHeight,d:halfWidth*2,floorY:upperY,stairLandingFence:true});
+    }else{
+      const railX=x+side*sideOffset,minZ=z+run-0.12,maxZ=z+run+landingDepth+0.12;
+      wallColliders.push({minX:railX-halfWidth,maxX:railX+halfWidth,minY:upperY,maxY:upperY+fenceHeight,
+        minZ,maxZ,cx:railX,cy:upperY+fenceHeight/2,cz:(minZ+maxZ)/2,
+        w:halfWidth*2,h:fenceHeight,d:maxZ-minZ,floorY:upperY,stairLandingFence:true});
+    }
   }
 }
 

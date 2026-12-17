@@ -1,4 +1,4 @@
-function getFloorHeightAt(x,z,currentY=0,previousZ=z){
+function getFloorHeightAt(x,z,currentY=0,previousZ=z,previousX=x){
   if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof getDevSandboxFloorHeightAt==='function'){
     const sandboxFloor=getDevSandboxFloorHeightAt(x,z,currentY,previousZ);
     if(sandboxFloor!==null)return sandboxFloor;
@@ -26,7 +26,7 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
     for(let j=0;j<stairs.length;j++){
       const stair=stairs[j];
       if(stair.type==='spiral')continue;
-      const side=Math.abs(x-stair.x),along=z-stair.z;
+      const side=stair.axis==='x'?Math.abs(z-stair.z):Math.abs(x-stair.x),along=(stair.axis==='x'?x-stair.x:z-stair.z);
       if(side<=stair.width/2+0.8&&along>=-1&&along<=stair.run+1&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
     }
     if(!excludedByStair&&(!hasReachable||y>highestReachable)){hasReachable=true;highestReachable=y;}
@@ -39,9 +39,9 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
       if(spiralY!==null&&spiralY<=currentY+0.8&&spiralY>=currentY-2.0&&(!hasReachable||spiralY>highestReachable)){hasReachable=true;highestReachable=spiralY;}
       continue;
     }
-    const side=Math.abs(x-stair.x),along=z-stair.z;
+    const side=stair.axis==='x'?Math.abs(z-stair.z):Math.abs(x-stair.x),along=(stair.axis==='x'?x-stair.x:z-stair.z);
     if(side>stair.width/2+0.8||along< -1||along>stair.run+1)continue;
-    const previousAlong=previousZ-stair.z;
+    const previousAlong=stair.axis==='x'?previousX-stair.x:previousZ-stair.z;
     const t=Math.max(0,Math.min(1,along/stair.run));
     const stairY=stair.lowerY+(stair.upperY-stair.lowerY)*t;
     if((stairY<=currentY+0.6&&stairY>=currentY-1.35&&(stairY<=currentY+0.0001||along>previousAlong+0.0001))||stairY<currentY-1.35){
@@ -67,10 +67,10 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
   return closest;
 }
 
-function updateHunterFloor(previousZ){
+function updateHunterFloor(previousZ,previousX=hunter?hunter.position.x:0){
   if(!hunter) return;
   if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET){
-    hunter.position.y=getFloorHeightAt(hunter.position.x,hunter.position.z,hunter.position.y,previousZ);
+    hunter.position.y=getFloorHeightAt(hunter.position.x,hunter.position.z,hunter.position.y,previousZ,previousX);
     if(typeof updateDevSandboxLocationLabel==='function')updateDevSandboxLocationLabel(false);
     return;
   }
@@ -98,7 +98,7 @@ function updateHunterFloor(previousZ){
     }
   }
   const x=hunter.position.x,z=hunter.position.z,previousY=hunter.position.y;
-  const floorY=getFloorHeightAt(x,z,previousY,Number.isFinite(previousZ)?previousZ:z);
+  const floorY=getFloorHeightAt(x,z,previousY,Number.isFinite(previousZ)?previousZ:z,Number.isFinite(previousX)?previousX:x);
   let landedOnStair=false;
   for(let i=0;i<stairs.length;i++){
     const stair=stairs[i];
@@ -107,7 +107,7 @@ function updateHunterFloor(previousZ){
       if(Math.hypot(x-stair.x,z-stair.z)<=stair.radius+stair.width/2+1.8&&spiralY!==null&&Math.abs(floorY-spiralY)<0.35){landedOnStair=true;break;}
       continue;
     }
-    const along=z-stair.z,side=Math.abs(x-stair.x);
+    const along=stair.axis==='x'?x-stair.x:z-stair.z,side=stair.axis==='x'?Math.abs(z-stair.z):Math.abs(x-stair.x);
     if(side>stair.width/2+0.8||along<0.25||along>stair.run+0.8)continue;
     const stairY=stair.lowerY+(stair.upperY-stair.lowerY)*Math.max(0,Math.min(1,along/stair.run));
     if(stairY>stair.lowerY+0.15&&Math.abs(floorY-stairY)<0.2){landedOnStair=true;break;}

@@ -238,6 +238,9 @@ const ROOM_COLS = 5, ROOM_ROWS = 2, ROOMS_PER_FLOOR = ROOM_COLS * ROOM_ROWS;
 const FLOOR_HEIGHT = 17, FLOOR_LEVELS = [0, FLOOR_HEIGHT], ROOM_WORLD_SIZE = mazeSize * cellSize;
 const STAGE_WORLD_WIDTH = ROOM_COLS * ROOM_WORLD_SIZE, STAGE_WORLD_DEPTH = ROOM_ROWS * ROOM_WORLD_SIZE;
 const CHAPEL_MOON_BREACH_KEY = 'chapel-moon-breach';
+const CHAPEL_BOSS_EXIT_BREACH_KEY = 'chapel-boss-exit-breach';
+const CHAPEL_MOON_BREACH_HITS_REQUIRED = 3;
+const CHAPEL_BOSS_EXIT_BREACH_HITS_REQUIRED = 5;
 const CHAPEL_MOON_GAP_GUARD_BOTTOM = 4.7;
 const CHAPEL_MOON_GAP_BOTTOMS = [5.8,5.25,5.95,4.92,5.58,5.12];
 const CHAPEL_MOON_GAP_TOPS = [10.48,9.88,10.3,9.72,10.46,9.96];
@@ -253,7 +256,7 @@ let currentFloorIndex = 0, lastRoomNotice = '';
 let currentLocation = 0;
 let stageSpawnExclusionsByFloor = [[], []];
 let stageSpawnFacingTargets = Object.create(null);
-let campaignProgress = { cityBoss:false, buildingBoss:false, mountainBoss:false, castleBoss:false, liftActivated:false, castleChainShot:false, brokenSecrets:{}, stageBossRoutes:{}, chapelMoonBreachHits:0 };
+let campaignProgress = { cityBoss:false, buildingBoss:false, mountainBoss:false, castleBoss:false, liftActivated:false, castleChainShot:false, brokenSecrets:{}, stageBossRoutes:{}, chapelMoonBreachHits:0, chapelBossExitBreachHits:0 };
 let stageBossRoutesEnabled=true, stageRouteBranch=null, stageRoutePreviousRoom=null, stageRouteRooms=null;
 let stageRouteExit=null;
 const LOCATIONS = ['ЦЕНТРАЛЬНЫЙ ЯРНАМ','КАФЕДРАЛЬНЫЙ КВАРТАЛ','ГОРНЫЙ ПЕРЕВАЛ','ПАУЧИЙ ЗАМОК'];
@@ -406,6 +409,10 @@ function carveStageBossArenaGrid(grid,floor,room){
   if(!stageBossRoutesEnabled||!getStageBossArenaCandidates(currentLocation).some(candidate=>candidate.floor===floor&&candidate.room===room))return;
   const {min,max}=STAGE_BOSS_ARENA_INNER_CELLS;
   for(let z=min;z<=max;z++)for(let x=min;x<=max;x++)grid[z][x]=0;
+  if(currentLocation===0&&floor===1&&room===ROOMS_PER_FLOOR-1){
+    const exitColumn=Math.floor(mazeSize/2);
+    for(let z=max;z<mazeSize;z++)grid[z][exitColumn]=0;
+  }
   const layout=currentLocation===3?window.BB_GENERATED_DUNGEON_LAYOUT:null;
   if(!layout)return;
   const row=Math.floor(room/ROOM_COLS),col=room%ROOM_COLS,globalGrid=layout.layers?.[floor]?.grid;
@@ -769,10 +776,12 @@ const SaveSystem = {
       selectedDifficulty = isValidDifficulty(d.selectedDifficulty) ? d.selectedDifficulty : 'easy';
       gameTime = Number.isFinite(d.gameTime) ? Math.max(0,d.gameTime) : 0;
       completionTime = Number.isFinite(d.completionTime) ? Math.max(0,d.completionTime) : null;
-      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{},chapelMoonBreachHits:0},d.campaignProgress||{});
+      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{},chapelMoonBreachHits:0,chapelBossExitBreachHits:0},d.campaignProgress||{});
       campaignProgress.brokenSecrets = campaignProgress.brokenSecrets || {};
       campaignProgress.stageBossRoutes = campaignProgress.stageBossRoutes || {};
       campaignProgress.shortcutGates = campaignProgress.shortcutGates || {};
+      campaignProgress.chapelMoonBreachHits=Math.max(0,Math.min(CHAPEL_MOON_BREACH_HITS_REQUIRED-1,Math.floor(Number(campaignProgress.chapelMoonBreachHits)||0)));
+      campaignProgress.chapelBossExitBreachHits=Math.max(0,Math.min(CHAPEL_BOSS_EXIT_BREACH_HITS_REQUIRED-1,Math.floor(Number(campaignProgress.chapelBossExitBreachHits)||0)));
       if(!d.campaignProgress){
         // Legacy unlocks only imply boss victories; never infer lift activation or the chain shot.
         campaignProgress.cityBoss = (d.player.unlockedLocations||1)>=2;
@@ -3614,9 +3623,11 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',o
   const rise=upperY-lowerY, count=Math.ceil(run/1.05), tread=run/count, stepRise=rise/count;
   const group=new THREE.Group();
   const isStone=style==='stone',isRope=style==='rope';
-  const treadMaterial=new THREE.MeshStandardMaterial({color:isStone?0x27252a:(isRope?0x513a24:0x4d3020),roughness:isStone?0.9:0.82,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.11});
-  const edge=new THREE.MeshStandardMaterial({color:isStone?0x4a454b:(isRope?0x39281c:0x31231c),roughness:0.86,metalness:isStone?0.14:0.02});
-  const fenceMaterial=new THREE.MeshStandardMaterial({color:isStone?0x625e67:(isRope?0x59432e:0x68482f),roughness:0.82,metalness:isStone?0.08:0.02});
+  const stairAxis=options.axis==='x'?'x':'z',stairRotation=stairAxis==='x'?Math.PI/2:0;
+  const chapelMaps=options.chapelWall&&typeof getChapelTextureAssets==='function'?getChapelTextureAssets():null;
+  const treadMaterial=new THREE.MeshStandardMaterial({color:isStone?(chapelMaps?0x55545b:0x27252a):(isRope?0x513a24:0x4d3020),map:chapelMaps?.wallDamaged,normalMap:chapelMaps?.wallDamagedNormal,roughnessMap:chapelMaps?.wallDamagedRoughness,roughness:isStone?0.94:0.82,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.11});
+  const edge=new THREE.MeshStandardMaterial({color:isStone?0x4a454b:(isRope?0x39281c:0x31231c),map:chapelMaps?.wall,roughness:0.9,metalness:isStone?0.05:0.02});
+  const fenceMaterial=new THREE.MeshStandardMaterial({color:isStone?(chapelMaps?0x55545b:0x625e67):(isRope?0x59432e:0x68482f),map:chapelMaps?.wallDamaged,normalMap:chapelMaps?.wallDamagedNormal,roughnessMap:chapelMaps?.wallDamagedRoughness,roughness:0.94,metalness:isStone?0.03:0.02});
   if(isRope){
     const rungCount=Math.floor(run/1.15);
     const rungGeometry=new THREE.CylinderGeometry(0.12,0.12,width,8);
@@ -3643,17 +3654,25 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',o
       riser.position.set(0,lowerY+(i+0.5)*stepRise,i*tread);riser.castShadow=true;group.add(riser);
     }
     for(const side of [-1,1]){
+      if(options.openSide===side)continue;
       const railX=x+side*(width/2+0.12),railHalfWidth=isStone?0.24:0.18;
-      wallColliders.push({minX:railX-railHalfWidth,maxX:railX+railHalfWidth,minY:lowerY,maxY:upperY+1.4,minZ:z-0.2,maxZ:z+run+0.2,cx:railX,cy:(lowerY+upperY)/2,cz:z+run/2,w:railHalfWidth*2,h:upperY-lowerY+1.4,d:run+0.4,floorY:lowerY,stairGuard:true,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run});
+      const box=stairAxis==='x'?{minX:x-0.2,maxX:x+run+0.2,minZ:railX-railHalfWidth,maxZ:railX+railHalfWidth,cx:x+run/2,cz:railX}:{minX:railX-railHalfWidth,maxX:railX+railHalfWidth,minZ:z-0.2,maxZ:z+run+0.2,cx:railX,cz:z+run/2};
+      wallColliders.push({...box,minY:lowerY,maxY:upperY+1.4,cy:(lowerY+upperY)/2,w:stairAxis==='x'?run+0.4:railHalfWidth*2,h:upperY-lowerY+1.4,d:stairAxis==='x'?railHalfWidth*2:run+0.4,floorY:lowerY,stairGuard:true,stairAxis,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run});
     }
   }
-  addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope);
-  addStairSideFence(group,width,lowerY,upperY,run,fenceMaterial);
+  addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope,stairAxis);
+  addStairSideFence(group,width,lowerY,upperY,run,fenceMaterial,options.openSide);
   if(options.upperPassageFenceLength>0)addStairUpperPassageFence(x,z+run,width,upperY,options.upperPassageFenceLength);
-  else addStairLandingSideFence(group,x,z,width,upperY,run,fenceMaterial);
-  group.position.set(x,0,z);scene.add(group);envObjects.push({mesh:group});
-  stairs.push({x,z,lowerY,upperY,run,width,style});
-  return {x0:x-width/2-0.65,x1:x+width/2+0.65,z0:z-0.8,z1:z+run+0.8};
+  else addStairLandingSideFence(group,x,z,width,upperY,run,fenceMaterial,options.openSide,stairAxis);
+  group.position.set(x,0,z);group.rotation.y=stairRotation;scene.add(group);envObjects.push({mesh:group});
+  stairs.push({x,z,lowerY,upperY,run,width,style,axis:stairAxis});
+  return stairAxis==='x'?{x0:x-0.8,x1:x+run+0.8,z0:z-width/2-0.65,z1:z+width/2+0.65}:{x0:x-width/2-0.65,x1:x+width/2+0.65,z0:z-0.8,z1:z+run+0.8};
+}
+
+function getChapelExteriorBossStairSpec(ox,oz){
+  const roomX=ox+(ROOM_COLS-1)*ROOM_WORLD_SIZE,wallZ=oz+STAGE_WORLD_DEPTH-cellSize;
+  const lowerX=roomX+3,upperX=roomX+ROOM_WORLD_SIZE/2;
+  return {x:lowerX,z:wallZ+4.5,lowerY:FLOOR_LEVELS[0],upperY:FLOOR_LEVELS[1],run:upperX-lowerX,width:5.2,style:'stone',axis:'x',openSide:1,chapelWall:true,lowerDoorX:lowerX,upperDoorX:upperX,wallZ};
 }
 
 function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns=1.22){
@@ -3724,24 +3743,24 @@ function addStairBodyCollider(cx,cy,cz,width,height,depth,stairData={},rotationY
     cx,cy,cz,w:width,h:height,d:depth,rotationY,...stairData,stairStepBody:true});
 }
 
-function addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope=false){
-  const rise=upperY-lowerY;
+function addStairBodyColliders(x,z,lowerY,upperY,run,width,isRope=false,axis='z'){
+  const rise=upperY-lowerY,rotationY=axis==='x'?Math.PI/2:0,axisData={stairAxis:axis};
   if(isRope){
     const rungCount=Math.max(1,Math.floor(run/1.15));
     for(let i=0;i<=rungCount;i++){
-      const t=i/rungCount,cy=lowerY+t*rise,cz=z+t*run;
-      addStairBodyCollider(x,cy,cz,width,0.24,0.24,{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:cy+0.12});
+      const t=i/rungCount,cy=lowerY+t*rise,cx=axis==='x'?x+t*run:x,cz=axis==='x'?z:z+t*run;
+      addStairBodyCollider(cx,cy,cz,width,0.24,0.24,{...axisData,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:cy+0.12},rotationY);
     }
     return;
   }
   const count=Math.ceil(run/1.05),tread=run/count,stepRise=rise/count;
   for(let i=0;i<count;i++){
-    const treadY=lowerY+(i+1)*stepRise-0.1,treadZ=z+(i+0.5)*tread;
-    addStairBodyCollider(x,treadY,treadZ,width,0.2,Math.max(0.45,tread-0.08),
-      {stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:treadY+0.1});
-    const riserHeight=Math.max(0.2,stepRise-0.16),riserY=lowerY+(i+0.5)*stepRise,riserZ=z+i*tread;
-    addStairBodyCollider(x,riserY,riserZ,width,riserHeight,0.15,
-      {stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:riserY+riserHeight/2});
+    const treadY=lowerY+(i+1)*stepRise-0.1,alongTread=axis==='x'?x+(i+0.5)*tread:z+(i+0.5)*tread;
+    addStairBodyCollider(axis==='x'?alongTread:x,treadY,axis==='x'?z:alongTread,width,0.2,Math.max(0.45,tread-0.08),
+      {...axisData,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:treadY+0.1},rotationY);
+    const riserHeight=Math.max(0.2,stepRise-0.16),riserY=lowerY+(i+0.5)*stepRise,alongRiser=axis==='x'?x+i*tread:z+i*tread;
+    addStairBodyCollider(axis==='x'?alongRiser:x,riserY,axis==='x'?z:alongRiser,width,riserHeight,0.15,
+      {...axisData,stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairRun:run,stairWidth:width,stairStepTopY:riserY+riserHeight/2},rotationY);
   }
 }
 
@@ -3767,16 +3786,16 @@ function addStairUpperPassageFence(x,startZ,width,upperY,length){
   }
 }
 
-function addStairSideFence(group,width,lowerY,upperY,run,material){
+function addStairSideFence(group,width,lowerY,upperY,run,material,openSide=null){
   const rise=upperY-lowerY;
   const fenceHeight=3.8;
   const sideOffset=width/2+0.14;
   const postCount=Math.max(2,Math.ceil(run/3.5));
   const postGeometry=new THREE.BoxGeometry(0.24,fenceHeight,0.24);
-  const posts=new THREE.InstancedMesh(postGeometry,material,(postCount+1)*2);
+  const sideCount=openSide===null?2:1,posts=new THREE.InstancedMesh(postGeometry,material,(postCount+1)*sideCount);
   const marker=new THREE.Object3D();
   let postIndex=0;
-  for(const side of [-1,1])for(let i=0;i<=postCount;i++){
+  for(const side of [-1,1])if(side!==openSide)for(let i=0;i<=postCount;i++){
     const t=i/postCount;
     marker.position.set(side*sideOffset,lowerY+rise*t+fenceHeight/2,run*t);
     marker.rotation.set(0,0,0);marker.scale.set(1,1,1);marker.updateMatrix();
@@ -3787,9 +3806,9 @@ function addStairSideFence(group,width,lowerY,upperY,run,material){
 
   const railLength=Math.sqrt(run*run+rise*rise),railAngle=Math.atan2(run,rise);
   const railGeometry=new THREE.BoxGeometry(0.18,railLength,0.24);
-  const rails=new THREE.InstancedMesh(railGeometry,material,4);
+  const rails=new THREE.InstancedMesh(railGeometry,material,sideCount*2);
   let railIndex=0;
-  for(const side of [-1,1])for(const heightRatio of [0.5,0.98]){
+  for(const side of [-1,1])if(side!==openSide)for(const heightRatio of [0.5,0.98]){
     marker.position.set(side*sideOffset,lowerY+rise/2+fenceHeight*heightRatio,run/2);
     marker.rotation.set(railAngle,0,0);marker.scale.set(1,1,1);marker.updateMatrix();
     rails.setMatrixAt(railIndex++,marker.matrix);
@@ -3798,13 +3817,13 @@ function addStairSideFence(group,width,lowerY,upperY,run,material){
   rails.castShadow=true;rails.receiveShadow=true;rails.frustumCulled=false;group.add(rails);
 }
 
-function addStairLandingSideFence(group,x,z,width,upperY,run,material){
+function addStairLandingSideFence(group,x,z,width,upperY,run,material,openSide=null,axis='z'){
   const landingDepth=3.5,fenceHeight=3.8,sideOffset=width/2+0.14;
   const marker=new THREE.Object3D();
   const postGeometry=new THREE.BoxGeometry(0.24,fenceHeight,0.24);
-  const posts=new THREE.InstancedMesh(postGeometry,material,2);
+  const sideCount=openSide===null?2:1,posts=new THREE.InstancedMesh(postGeometry,material,sideCount);
   let postIndex=0;
-  for(const side of [-1,1]){
+  for(const side of [-1,1])if(side!==openSide){
     marker.position.set(side*sideOffset,upperY+fenceHeight/2,run+landingDepth);
     marker.rotation.set(0,0,0);marker.scale.set(1,1,1);marker.updateMatrix();
     posts.setMatrixAt(postIndex++,marker.matrix);
@@ -3813,9 +3832,9 @@ function addStairLandingSideFence(group,x,z,width,upperY,run,material){
   posts.castShadow=true;posts.receiveShadow=true;posts.frustumCulled=false;group.add(posts);
 
   const railGeometry=new THREE.BoxGeometry(0.24,0.18,landingDepth);
-  const rails=new THREE.InstancedMesh(railGeometry,material,4);
+  const rails=new THREE.InstancedMesh(railGeometry,material,sideCount*2);
   let railIndex=0;
-  for(const side of [-1,1])for(const heightRatio of [0.5,0.98]){
+  for(const side of [-1,1])if(side!==openSide)for(const heightRatio of [0.5,0.98]){
     marker.position.set(side*sideOffset,upperY+fenceHeight*heightRatio,run+landingDepth/2);
     marker.rotation.set(0,0,0);marker.scale.set(1,1,1);marker.updateMatrix();
     rails.setMatrixAt(railIndex++,marker.matrix);
@@ -3824,11 +3843,17 @@ function addStairLandingSideFence(group,x,z,width,upperY,run,material){
   rails.castShadow=true;rails.receiveShadow=true;rails.frustumCulled=false;group.add(rails);
 
   const halfWidth=0.18;
-  for(const side of [-1,1]){
-    const railX=x+side*sideOffset,minZ=z+run-0.12,maxZ=z+run+landingDepth+0.12;
-    wallColliders.push({minX:railX-halfWidth,maxX:railX+halfWidth,minY:upperY,maxY:upperY+fenceHeight,
-      minZ,maxZ,cx:railX,cy:upperY+fenceHeight/2,cz:(minZ+maxZ)/2,
-      w:halfWidth*2,h:fenceHeight,d:maxZ-minZ,floorY:upperY,stairLandingFence:true});
+  for(const side of [-1,1])if(side!==openSide){
+    if(axis==='x'){
+      const railZ=z-side*sideOffset,minX=x+run-0.12,maxX=x+run+landingDepth+0.12;
+      wallColliders.push({minX,maxX,minY:upperY,maxY:upperY+fenceHeight,minZ:railZ-halfWidth,maxZ:railZ+halfWidth,
+        cx:(minX+maxX)/2,cy:upperY+fenceHeight/2,cz:railZ,w:maxX-minX,h:fenceHeight,d:halfWidth*2,floorY:upperY,stairLandingFence:true});
+    }else{
+      const railX=x+side*sideOffset,minZ=z+run-0.12,maxZ=z+run+landingDepth+0.12;
+      wallColliders.push({minX:railX-halfWidth,maxX:railX+halfWidth,minY:upperY,maxY:upperY+fenceHeight,
+        minZ,maxZ,cx:railX,cy:upperY+fenceHeight/2,cz:(minZ+maxZ)/2,
+        w:halfWidth*2,h:fenceHeight,d:maxZ-minZ,floorY:upperY,stairLandingFence:true});
+    }
   }
 }
 
@@ -3979,6 +4004,53 @@ function addChapelMoonBreachRubble(group,breach){
   }
   chips.name='chapel-moon-breach-stone-chips';chips.instanceMatrix.needsUpdate=true;chips.castShadow=true;chips.receiveShadow=true;chips.frustumCulled=false;
   group.add(blocks,chips);breach.rubbleAdded=true;
+}
+
+function addChapelBossExitRubble(breach){
+  if(!breach||breach.rubbleAdded)return;
+  const random=seededRandom(0xb055e17),transform=new THREE.Object3D();
+  const blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),breach.stoneMaterial,14);
+  for(let i=0;i<14;i++){
+    const side=i%2?1:-1,height=0.16+random()*0.34,width=0.35+random()*0.58,depth=0.3+random()*0.5;
+    transform.position.set(breach.centerX+side*(1.5+random()*1.15),breach.floorY+height/2,breach.wallZ+0.35+random()*1.6);
+    transform.rotation.set((random()-0.5)*0.3,random()*Math.PI*2,(random()-0.5)*0.26);
+    transform.scale.set(width,height,depth);transform.updateMatrix();blocks.setMatrixAt(i,transform.matrix);
+  }
+  const chips=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.34,0),breach.rubbleMaterial,18);
+  for(let i=0;i<18;i++){
+    const side=i%2?1:-1,size=0.2+random()*0.36;
+    transform.position.set(breach.centerX+side*(0.95+random()*1.75),breach.floorY+0.08+random()*0.1,breach.wallZ+0.3+random()*2.1);
+    transform.rotation.set(random()*Math.PI,random()*Math.PI,random()*Math.PI);transform.scale.set(size,0.5+random()*0.8,size*0.82);transform.updateMatrix();chips.setMatrixAt(i,transform.matrix);
+  }
+  blocks.name='chapel-boss-exit-masonry-rubble';blocks.instanceMatrix.needsUpdate=true;blocks.castShadow=true;blocks.receiveShadow=true;blocks.frustumCulled=false;
+  chips.name='chapel-boss-exit-stone-chips';chips.instanceMatrix.needsUpdate=true;chips.castShadow=true;chips.receiveShadow=true;chips.frustumCulled=false;
+  breach.group.add(blocks,chips);breach.rubbleAdded=true;
+}
+
+function buildChapelBossExitBreach(room){
+  if(!room||!scene)return null;
+  const maps=getChapelTextureAssets(),group=new THREE.Group(),centerX=room.roomX+ROOM_WORLD_SIZE/2,wallZ=room.roomZ+ROOM_WORLD_SIZE-cellSize;
+  const halfWidth=2.4,depth=0.72,baseTop=5.15,topHeights=[6.1,7.15,6.65,7.4,6.55,7.05],boxes=[];
+  const addBox=(minX,maxX,bottom,top)=>{
+    const minY=room.floorY+bottom,maxY=room.floorY+top,minZ=wallZ-depth/2,maxZ=wallZ+depth/2;
+    boxes.push({minX,maxX,minY,maxY,minZ,maxZ,cx:(minX+maxX)/2,cy:(minY+maxY)/2,cz:wallZ,w:maxX-minX,h:maxY-minY,d:depth,floorY:room.floorY,isChapelBossExitBreach:true});
+  };
+  addBox(centerX-halfWidth,centerX+halfWidth,0,baseTop);
+  for(let i=0;i<topHeights.length;i++){
+    const x0=centerX-halfWidth+(2*halfWidth)*i/topHeights.length,x1=centerX-halfWidth+(2*halfWidth)*(i+1)/topHeights.length;
+    addBox(x0,x1,baseTop,topHeights[i]);
+  }
+  const breach={group,mesh:null,colliders:[],centerX,wallZ,floorY:room.floorY,stoneMaterial:maps.wallDamaged,rubbleMaterial:maps.wall,rubbleAdded:false};
+  group.userData.isChapelBossExitBreach=true;group.userData.chapelBossExitBreach=breach;
+  if(campaignProgress.brokenSecrets[CHAPEL_BOSS_EXIT_BREACH_KEY])addChapelBossExitRubble(breach);
+  else{
+    const material=new THREE.MeshStandardMaterial({color:0x5c5e66,map:maps.wallDamaged,normalMap:maps.wallDamagedNormal,roughnessMap:maps.wallDamagedRoughness,roughness:0.97});
+    const mesh=new THREE.Mesh(createChapelMoonBreachGeometry(boxes),material);
+    mesh.name='chapel-boss-exit-breakable-masonry';mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={isChapelBossExitBreach:true,colliders:boxes};
+    group.add(mesh);wallColliders.push(...boxes);breach.mesh=mesh;breach.colliders=boxes;
+  }
+  scene.add(group);envObjects.push({mesh:group});
+  return breach;
 }
 
 function buildOedonChapelFoyer(room,floorY){
@@ -4406,6 +4478,13 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         if(locationIndex===1)for(let y=mid;y<mazeSize;y++)grid[y][mid]=0;
       }
     }
+    if(locationIndex===0&&floorIndex===0&&roomIndex===ROOMS_PER_FLOOR-1){
+      const mid=Math.floor(mazeSize/2),doorColumn=0,doorRow=mazeSize-2;
+      // Connect the existing west-entry corridor to a south-facing lower-floor exit.
+      for(let y=mid;y<=doorRow;y++)grid[y][mid-1]=0;
+      for(let x=doorColumn;x<=mid-1;x++)grid[doorRow][x]=0;
+      grid[mazeSize-1][doorColumn]=0;
+    }
     carveStageBossArenaGrid(grid,floorIndex,roomIndex);
     const roomX=ox+col*ROOM_WORLD_SIZE,roomZ=oz+row*ROOM_WORLD_SIZE;
     const bounds={minX:roomX,minZ:roomZ,maxX:roomX+ROOM_WORLD_SIZE,maxZ:roomZ+ROOM_WORLD_SIZE};
@@ -4435,6 +4514,10 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
           if(blocked(x+1,y)){const edgeX=wx+cellSize/2;addSegment(edgeX-wallThickness/2,edgeX+wallThickness/2,wz-cellSize/2,wz+cellSize/2);}
           if(blocked(x,y-1)){const edgeZ=wz-cellSize/2;addSegment(wx-cellSize/2,wx+cellSize/2,edgeZ-wallThickness/2,edgeZ+wallThickness/2);}
           if(blocked(x,y+1)){const edgeZ=wz+cellSize/2;addSegment(wx-cellSize/2,wx+cellSize/2,edgeZ-wallThickness/2,edgeZ+wallThickness/2);}
+          if(locationIndex===0&&floorIndex===0&&roomIndex===ROOMS_PER_FLOOR-1&&x===0&&y===mazeSize-1){
+            const edgeX=roomX,edgeZ0=roomZ+y*cellSize,edgeZ1=edgeZ0+cellSize;
+            addSegment(edgeX-wallThickness/2,edgeX+wallThickness/2,edgeZ0,edgeZ1);
+          }
         }
       }
     }
@@ -4980,7 +5063,7 @@ function activateNearbyWorldObject(){
 ;
 
 /* --- js/world/floor-collision.js --- */
-function getFloorHeightAt(x,z,currentY=0,previousZ=z){
+function getFloorHeightAt(x,z,currentY=0,previousZ=z,previousX=x){
   if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET&&typeof getDevSandboxFloorHeightAt==='function'){
     const sandboxFloor=getDevSandboxFloorHeightAt(x,z,currentY,previousZ);
     if(sandboxFloor!==null)return sandboxFloor;
@@ -5008,7 +5091,7 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
     for(let j=0;j<stairs.length;j++){
       const stair=stairs[j];
       if(stair.type==='spiral')continue;
-      const side=Math.abs(x-stair.x),along=z-stair.z;
+      const side=stair.axis==='x'?Math.abs(z-stair.z):Math.abs(x-stair.x),along=(stair.axis==='x'?x-stair.x:z-stair.z);
       if(side<=stair.width/2+0.8&&along>=-1&&along<=stair.run+1&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
     }
     if(!excludedByStair&&(!hasReachable||y>highestReachable)){hasReachable=true;highestReachable=y;}
@@ -5021,9 +5104,9 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
       if(spiralY!==null&&spiralY<=currentY+0.8&&spiralY>=currentY-2.0&&(!hasReachable||spiralY>highestReachable)){hasReachable=true;highestReachable=spiralY;}
       continue;
     }
-    const side=Math.abs(x-stair.x),along=z-stair.z;
+    const side=stair.axis==='x'?Math.abs(z-stair.z):Math.abs(x-stair.x),along=(stair.axis==='x'?x-stair.x:z-stair.z);
     if(side>stair.width/2+0.8||along< -1||along>stair.run+1)continue;
-    const previousAlong=previousZ-stair.z;
+    const previousAlong=stair.axis==='x'?previousX-stair.x:previousZ-stair.z;
     const t=Math.max(0,Math.min(1,along/stair.run));
     const stairY=stair.lowerY+(stair.upperY-stair.lowerY)*t;
     if((stairY<=currentY+0.6&&stairY>=currentY-1.35&&(stairY<=currentY+0.0001||along>previousAlong+0.0001))||stairY<currentY-1.35){
@@ -5049,10 +5132,10 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z){
   return closest;
 }
 
-function updateHunterFloor(previousZ){
+function updateHunterFloor(previousZ,previousX=hunter?hunter.position.x:0){
   if(!hunter) return;
   if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET){
-    hunter.position.y=getFloorHeightAt(hunter.position.x,hunter.position.z,hunter.position.y,previousZ);
+    hunter.position.y=getFloorHeightAt(hunter.position.x,hunter.position.z,hunter.position.y,previousZ,previousX);
     if(typeof updateDevSandboxLocationLabel==='function')updateDevSandboxLocationLabel(false);
     return;
   }
@@ -5080,7 +5163,7 @@ function updateHunterFloor(previousZ){
     }
   }
   const x=hunter.position.x,z=hunter.position.z,previousY=hunter.position.y;
-  const floorY=getFloorHeightAt(x,z,previousY,Number.isFinite(previousZ)?previousZ:z);
+  const floorY=getFloorHeightAt(x,z,previousY,Number.isFinite(previousZ)?previousZ:z,Number.isFinite(previousX)?previousX:x);
   let landedOnStair=false;
   for(let i=0;i<stairs.length;i++){
     const stair=stairs[i];
@@ -5089,7 +5172,7 @@ function updateHunterFloor(previousZ){
       if(Math.hypot(x-stair.x,z-stair.z)<=stair.radius+stair.width/2+1.8&&spiralY!==null&&Math.abs(floorY-spiralY)<0.35){landedOnStair=true;break;}
       continue;
     }
-    const along=z-stair.z,side=Math.abs(x-stair.x);
+    const along=stair.axis==='x'?x-stair.x:z-stair.z,side=stair.axis==='x'?Math.abs(z-stair.z):Math.abs(x-stair.x);
     if(side>stair.width/2+0.8||along<0.25||along>stair.run+0.8)continue;
     const stairY=stair.lowerY+(stair.upperY-stair.lowerY)*Math.max(0,Math.min(1,along/stair.run));
     if(stairY>stair.lowerY+0.15&&Math.abs(floorY-stairY)<0.2){landedOnStair=true;break;}
@@ -5583,16 +5666,15 @@ function damageChapelMoonBreach(attack){
   if(Math.abs(angle)>attack.attackAngle/2)return false;
   if(!attack.isCharged){
     attack.hitEnv.add(CHAPEL_MOON_BREACH_KEY);
-    notify('Только заряженные удары могут разрушить кладку');
     return false;
   }
   attack.hitEnv.add(CHAPEL_MOON_BREACH_KEY);
-  const savedHits=Number(campaignProgress.chapelMoonBreachHits),hits=Math.max(0,Math.min(2,Number.isFinite(savedHits)?Math.floor(savedHits):0))+1;
+  const savedHits=Number(campaignProgress.chapelMoonBreachHits),hits=Math.max(0,Math.min(CHAPEL_MOON_BREACH_HITS_REQUIRED-1,Number.isFinite(savedHits)?Math.floor(savedHits):0))+1;
   campaignProgress.chapelMoonBreachHits=hits;
-  if(hits<3){
+  if(hits<CHAPEL_MOON_BREACH_HITS_REQUIRED){
     sfx('hit');player.screenShake=Math.max(player.screenShake||0,0.2);breach.hits=hits;
     spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY+2.3,breach.wallZ),5);
-    notify(`Заряженный удар: ${hits}/3`);SaveSystem.save();
+    SaveSystem.save();
     return true;
   }
 
@@ -5605,7 +5687,40 @@ function damageChapelMoonBreach(attack){
   addChapelMoonBreachRubble(chapel,breach);
   spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY,breach.wallZ),28,{duration:1.6,collapse:{width:1.7,height:5.95,depth:0.72,outwardZ:-1}});
   sfx('break');player.screenShake=Math.max(player.screenShake||0,0.48);
-  notify('СТЕНА ОБРУШИЛАСЬ — СЕКРЕТНЫЙ ПРОХОД ОТКРЫТ');SaveSystem.save();
+  SaveSystem.save();
+  return true;
+}
+
+function damageChapelBossExitBreach(attack){
+  if(!attack||!hunter||currentLocation!==0||campaignProgress.brokenSecrets[CHAPEL_BOSS_EXIT_BREACH_KEY])return false;
+  const group=envObjects.find(entry=>entry.mesh?.userData?.isChapelBossExitBreach)?.mesh;
+  const breach=group?.userData?.chapelBossExitBreach;
+  if(!breach?.mesh||!breach.mesh.parent)return false;
+  attack.hitEnv=attack.hitEnv||new Set();
+  if(attack.hitEnv.has(CHAPEL_BOSS_EXIT_BREACH_KEY)||hunter.position.z>breach.wallZ-0.2)return false;
+  if(Math.abs(hunter.position.y-breach.floorY)>1.6)return false;
+  const dx=breach.centerX-hunter.position.x,dz=breach.wallZ-hunter.position.z,distance=Math.hypot(dx,dz);
+  if(distance>attack.attackRange+1.0)return false;
+  let angle=Math.atan2(dx,dz)-attack.facingAngle;
+  while(angle>Math.PI)angle-=Math.PI*2;
+  while(angle<-Math.PI)angle+=Math.PI*2;
+  if(Math.abs(angle)>attack.attackAngle/2)return false;
+  if(!attack.isCharged){attack.hitEnv.add(CHAPEL_BOSS_EXIT_BREACH_KEY);return false;}
+  attack.hitEnv.add(CHAPEL_BOSS_EXIT_BREACH_KEY);
+  const savedHits=Number(campaignProgress.chapelBossExitBreachHits),hits=Math.max(0,Math.min(CHAPEL_BOSS_EXIT_BREACH_HITS_REQUIRED-1,Number.isFinite(savedHits)?Math.floor(savedHits):0))+1;
+  campaignProgress.chapelBossExitBreachHits=hits;
+  if(hits<CHAPEL_BOSS_EXIT_BREACH_HITS_REQUIRED){
+    sfx('hit');player.screenShake=Math.max(player.screenShake||0,0.2);breach.hits=hits;
+    spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY+2.5,breach.wallZ),5);
+    SaveSystem.save();return true;
+  }
+  campaignProgress.brokenSecrets[CHAPEL_BOSS_EXIT_BREACH_KEY]=true;
+  const barrier=breach.mesh,removedColliders=new Set(breach.colliders);
+  if(barrier.parent)barrier.parent.remove(barrier);
+  barrier.geometry.dispose();wallColliders=wallColliders.filter(collider=>!removedColliders.has(collider));
+  breach.mesh=null;breach.colliders=[];rebuildWallCollisionGrid();addChapelBossExitRubble(breach);
+  spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY,breach.wallZ),28,{duration:1.6,collapse:{width:4.8,height:7.4,depth:0.72,outwardZ:1}});
+  sfx('break');player.screenShake=Math.max(player.screenShake||0,0.48);SaveSystem.save();
   return true;
 }
 
@@ -7755,12 +7870,15 @@ function loadLocation(idx,options={}){
       {col:0,row:1,run:25,width:4.6,style:'wood'},
       {col:4,row:0,run:28,width:3.4,style:'rope'}
     ];
+  const chapelExteriorStair=idx===0?getChapelExteriorBossStairSpec(ox,oz):null;
+  if(chapelExteriorStair)stairSpecs.push(chapelExteriorStair);
   const stairHoles=stairSpecs.map(spec=>{
     if(spec.col!==undefined){
       const roomX=ox+spec.col*ROOM_WORLD_SIZE,roomZ=oz+spec.row*ROOM_WORLD_SIZE;
       spec.x=roomX+ROOM_WORLD_SIZE/2;spec.z=roomZ+(spec.insetZ??12);
     }
     if(spec.type==='spiral')return {x0:spec.x-spec.radius-spec.width/2-1,x1:spec.x+spec.radius+spec.width/2+1,z0:spec.z-spec.radius-spec.width/2-1,z1:spec.z+spec.radius+spec.width/2+1};
+    if(spec.axis==='x')return {x0:spec.x-1,x1:spec.x+spec.run+1,z0:spec.z-spec.width/2-0.8,z1:spec.z+spec.width/2+0.8};
     return {x0:spec.x-spec.width/2-0.8,x1:spec.x+spec.width/2+0.8,z0:spec.z-1,z1:spec.z+spec.run+1};
   });
   const elevatorX=ox+3*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
@@ -7777,7 +7895,7 @@ function loadLocation(idx,options={}){
   stageSpawnExclusionsByFloor=[lowerFloorOpenings,upperFloorHoles];
   stageSpawnFacingTargets=Object.create(null);
   stairSpecs.forEach(spec=>{
-    const target={x:spec.x,z:spec.z+(spec.type==='spiral'?spec.radius:spec.run*0.5)};
+    const target=spec.axis==='x'?{x:spec.x+spec.run*0.5,z:spec.z}:{x:spec.x,z:spec.z+(spec.type==='spiral'?spec.radius:spec.run*0.5)};
     if(spec.col!==undefined&&spec.row!==undefined){
       const roomIndex=spec.row*ROOM_COLS+spec.col;
       stageSpawnFacingTargets[`0:${roomIndex}`]=target;
@@ -7809,7 +7927,7 @@ function loadLocation(idx,options={}){
       else registerGeneratedDungeonStaircase(spec);
     }
     else if(spec.type==='spiral')addWalkableSpiralStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.radius,spec.width,spec.turns);
-    else addWalkableStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength});
+    else addWalkableStaircase(spec.x,spec.z,spec.lowerY??FLOOR_LEVELS[0],spec.upperY??FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength,axis:spec.axis,openSide:spec.openSide,chapelWall:spec.chapelWall});
   });
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
   addStageElevator(elevatorX,elevatorZ,FLOOR_LEVELS[0],FLOOR_LEVELS[1],idx>0);
@@ -7833,7 +7951,10 @@ function loadLocation(idx,options={}){
     addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0,lowerOptions);
     addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[1],idx,1);
   }
-  if(idx===0) buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);
+  if(idx===0){
+    buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);
+    buildChapelBossExitBreach(floorRooms[1][ROOMS_PER_FLOOR-1]);
+  }
   scatterCryptAtmosphere(floorRooms,idx);
   buildLocationLandmarks(idx,ox,oz);
   buildCampaignTargets(idx,ox,oz);
@@ -9865,6 +9986,7 @@ function resolveAttackHits(){
   const ca = player.currentAttack;
   damageBreakableBarrier(ca);
   damageChapelMoonBreach(ca);
+  damageChapelBossExitBreach(ca);
   breakCathedralRockClusterFromMelee(ca);
   const pAng = ca.facingAngle ?? hunter.rotation.y;
   const weaponBonus = 1 + player.weaponLevel * 0.08;
@@ -12264,8 +12386,9 @@ function canTraverseStairBody(w,nx,nz,entityY){
       surface.y<=entityY+0.6&&surface.y>=entityY-1.35);
   }
   if(w.stairRun>0){
-    if(Math.abs(nx-w.stairX)>w.stairWidth/2+0.8)return false;
-    const along=nz-w.stairZ;
+    const along=w.stairAxis==='x'?nx-w.stairX:nz-w.stairZ;
+    const side=w.stairAxis==='x'?Math.abs(nz-w.stairZ):Math.abs(nx-w.stairX);
+    if(side>(w.stairWidth||0)/2+0.8)return false;
     if(along< -0.8||along>w.stairRun+0.8)return false;
     const t=Math.max(0,Math.min(1,along/w.stairRun));
     const surface=w.stairLowerY+(w.stairUpperY-w.stairLowerY)*t;
@@ -12311,7 +12434,7 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
     if(canTraverseStairBody(w,nx,nz,entityY))continue;
     if(entityY+bodyHeight<w.minY || entityY>w.maxY) continue;
     if(w.stairGuard&&w.stairRun>0){
-      const along=Math.max(0,Math.min(1,(nz-w.stairZ)/w.stairRun));
+      const along=Math.max(0,Math.min(1,((w.stairAxis==='x'?nx-w.stairX:nz-w.stairZ)/w.stairRun)));
       const stairSurface=w.stairLowerY+(w.stairUpperY-w.stairLowerY)*along;
       if(entityY+bodyHeight<stairSurface-0.35) continue;
     }
@@ -12550,7 +12673,7 @@ function loop(){
   if(stairFallAnimation){
     updateStairFallAnimation(dt);
   } else if(moveData.active && !player.isAttacking && !player.isDodging){
-    const previousZ=hunter.position.z;
+    const previousX=hunter.position.x,previousZ=hunter.position.z;
     const sprintMult = moveData.sprinting?1.7:1.0;
     let speed = 0.14*sprintMult;
     let speedGemBonus = 1.0;
@@ -12563,7 +12686,7 @@ function loop(){
     const nz = hunter.position.z+mz;
     if(!checkWall(nx,hunter.position.z,0.6,hunter.position.y,Math.min(8.6,hunterVisualHeight))) hunter.position.x = nx;
     if(!checkWall(hunter.position.x,nz,0.6,hunter.position.y,Math.min(8.6,hunterVisualHeight))) hunter.position.z = nz;
-    updateHunterFloor(previousZ);
+    updateHunterFloor(previousZ,previousX);
     updateStageLocationLabel(false);
     if(Math.hypot(mx,mz)>0.0001 && !player.lockedTarget) hunter.rotation.y = Math.atan2(mx,mz);
     player.walkTime += dt*(sprintMult>1.5?7.0:5.2);
@@ -12582,13 +12705,13 @@ function loop(){
     player.dodgeTime += dt;
     const dodgeDuration = player.dodgeType === 'quickstep' ? 0.4 : (player.dodgeType === 'roll' ? 0.7 : 0.5);
     if(player.dodgeTime < dodgeDuration){
-      const previousZ=hunter.position.z;
+      const previousX=hunter.position.x,previousZ=hunter.position.z;
       let speed = 0.3;
       if(player.dodgeType === 'roll') speed = 0.4;
       else if(player.dodgeType === 'quickstep') speed = 0.45;
       const nx = hunter.position.x + Math.sin(player.dodgeAngle)*speed;
       const nz = hunter.position.z + Math.cos(player.dodgeAngle)*speed;
-      if(!checkWall(nx,nz,0.65,hunter.position.y,Math.min(8.6,hunterVisualHeight))){ hunter.position.x = nx; hunter.position.z = nz; updateHunterFloor(previousZ); updateStageLocationLabel(false); }
+      if(!checkWall(nx,nz,0.65,hunter.position.y,Math.min(8.6,hunterVisualHeight))){ hunter.position.x = nx; hunter.position.z = nz; updateHunterFloor(previousZ,previousX); updateStageLocationLabel(false); }
       const progress=Math.min(1,player.dodgeTime/dodgeDuration);
       hunter.rotation.x=0;
       if(!hunterRig){
@@ -12621,7 +12744,7 @@ function loop(){
       if(!checkWall(hunter.position.x,nz,0.65,hunter.position.y,Math.min(8.6,hunterVisualHeight))) hunter.position.z=nz;
       const moved=Math.hypot(hunter.position.x-oldX,hunter.position.z-oldZ);
       attack.lungeRemaining=Math.max(0,attack.lungeRemaining-moved);
-      if(moved>0){ updateHunterFloor(oldZ); updateStageLocationLabel(false); }
+      if(moved>0){ updateHunterFloor(oldZ,oldX); updateStageLocationLabel(false); }
     }
     if(attack && attackTimelineT>=attack.activeStart && attackTimelineT<=attack.activeEnd) resolveAttackHits();
     if(attackTimelineT < 0.25){
@@ -12807,7 +12930,7 @@ function startGame(loadSave,difficulty='easy'){
       selectedDifficulty = isValidDifficulty(difficulty) ? difficulty : 'easy';
       gameTime = 0;
       completionTime = null;
-      campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{},chapelMoonBreachHits:0};
+      campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{},chapelMoonBreachHits:0,chapelBossExitBreachHits:0};
       player.hp = 100; player.maxHp = 100;
       player.level = 10;
       player.stats = {vig:10,end:10,str:10,skl:10,blt:10};

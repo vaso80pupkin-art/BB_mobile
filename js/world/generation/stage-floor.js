@@ -103,6 +103,13 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         if(locationIndex===1)for(let y=mid;y<mazeSize;y++)grid[y][mid]=0;
       }
     }
+    if(locationIndex===0&&floorIndex===0&&roomIndex===ROOMS_PER_FLOOR-1){
+      const mid=Math.floor(mazeSize/2),doorColumn=0,doorRow=mazeSize-2;
+      // Connect the existing west-entry corridor to a south-facing lower-floor exit.
+      for(let y=mid;y<=doorRow;y++)grid[y][mid-1]=0;
+      for(let x=doorColumn;x<=mid-1;x++)grid[doorRow][x]=0;
+      grid[mazeSize-1][doorColumn]=0;
+    }
     carveStageBossArenaGrid(grid,floorIndex,roomIndex);
     const roomX=ox+col*ROOM_WORLD_SIZE,roomZ=oz+row*ROOM_WORLD_SIZE;
     const bounds={minX:roomX,minZ:roomZ,maxX:roomX+ROOM_WORLD_SIZE,maxZ:roomZ+ROOM_WORLD_SIZE};
@@ -132,6 +139,10 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
           if(blocked(x+1,y)){const edgeX=wx+cellSize/2;addSegment(edgeX-wallThickness/2,edgeX+wallThickness/2,wz-cellSize/2,wz+cellSize/2);}
           if(blocked(x,y-1)){const edgeZ=wz-cellSize/2;addSegment(wx-cellSize/2,wx+cellSize/2,edgeZ-wallThickness/2,edgeZ+wallThickness/2);}
           if(blocked(x,y+1)){const edgeZ=wz+cellSize/2;addSegment(wx-cellSize/2,wx+cellSize/2,edgeZ-wallThickness/2,edgeZ+wallThickness/2);}
+          if(locationIndex===0&&floorIndex===0&&roomIndex===ROOMS_PER_FLOOR-1&&x===0&&y===mazeSize-1){
+            const edgeX=roomX,edgeZ0=roomZ+y*cellSize,edgeZ1=edgeZ0+cellSize;
+            addSegment(edgeX-wallThickness/2,edgeX+wallThickness/2,edgeZ0,edgeZ1);
+          }
         }
       }
     }

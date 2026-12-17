@@ -73,8 +73,9 @@ function canTraverseStairBody(w,nx,nz,entityY){
       surface.y<=entityY+0.6&&surface.y>=entityY-1.35);
   }
   if(w.stairRun>0){
-    if(Math.abs(nx-w.stairX)>w.stairWidth/2+0.8)return false;
-    const along=nz-w.stairZ;
+    const along=w.stairAxis==='x'?nx-w.stairX:nz-w.stairZ;
+    const side=w.stairAxis==='x'?Math.abs(nz-w.stairZ):Math.abs(nx-w.stairX);
+    if(side>(w.stairWidth||0)/2+0.8)return false;
     if(along< -0.8||along>w.stairRun+0.8)return false;
     const t=Math.max(0,Math.min(1,along/w.stairRun));
     const surface=w.stairLowerY+(w.stairUpperY-w.stairLowerY)*t;
@@ -120,7 +121,7 @@ function checkWall(nx,nz,radius=0.55,entityY=hunter?hunter.position.y:0,bodyHeig
     if(canTraverseStairBody(w,nx,nz,entityY))continue;
     if(entityY+bodyHeight<w.minY || entityY>w.maxY) continue;
     if(w.stairGuard&&w.stairRun>0){
-      const along=Math.max(0,Math.min(1,(nz-w.stairZ)/w.stairRun));
+      const along=Math.max(0,Math.min(1,((w.stairAxis==='x'?nx-w.stairX:nz-w.stairZ)/w.stairRun)));
       const stairSurface=w.stairLowerY+(w.stairUpperY-w.stairLowerY)*along;
       if(entityY+bodyHeight<stairSurface-0.35) continue;
     }

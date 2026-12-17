@@ -114,16 +114,15 @@ function damageChapelMoonBreach(attack){
   if(Math.abs(angle)>attack.attackAngle/2)return false;
   if(!attack.isCharged){
     attack.hitEnv.add(CHAPEL_MOON_BREACH_KEY);
-    notify('Только заряженные удары могут разрушить кладку');
     return false;
   }
   attack.hitEnv.add(CHAPEL_MOON_BREACH_KEY);
-  const savedHits=Number(campaignProgress.chapelMoonBreachHits),hits=Math.max(0,Math.min(2,Number.isFinite(savedHits)?Math.floor(savedHits):0))+1;
+  const savedHits=Number(campaignProgress.chapelMoonBreachHits),hits=Math.max(0,Math.min(CHAPEL_MOON_BREACH_HITS_REQUIRED-1,Number.isFinite(savedHits)?Math.floor(savedHits):0))+1;
   campaignProgress.chapelMoonBreachHits=hits;
-  if(hits<3){
+  if(hits<CHAPEL_MOON_BREACH_HITS_REQUIRED){
     sfx('hit');player.screenShake=Math.max(player.screenShake||0,0.2);breach.hits=hits;
     spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY+2.3,breach.wallZ),5);
-    notify(`Заряженный удар: ${hits}/3`);SaveSystem.save();
+    SaveSystem.save();
     return true;
   }
 
@@ -136,6 +135,39 @@ function damageChapelMoonBreach(attack){
   addChapelMoonBreachRubble(chapel,breach);
   spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY,breach.wallZ),28,{duration:1.6,collapse:{width:1.7,height:5.95,depth:0.72,outwardZ:-1}});
   sfx('break');player.screenShake=Math.max(player.screenShake||0,0.48);
-  notify('СТЕНА ОБРУШИЛАСЬ — СЕКРЕТНЫЙ ПРОХОД ОТКРЫТ');SaveSystem.save();
+  SaveSystem.save();
+  return true;
+}
+
+function damageChapelBossExitBreach(attack){
+  if(!attack||!hunter||currentLocation!==0||campaignProgress.brokenSecrets[CHAPEL_BOSS_EXIT_BREACH_KEY])return false;
+  const group=envObjects.find(entry=>entry.mesh?.userData?.isChapelBossExitBreach)?.mesh;
+  const breach=group?.userData?.chapelBossExitBreach;
+  if(!breach?.mesh||!breach.mesh.parent)return false;
+  attack.hitEnv=attack.hitEnv||new Set();
+  if(attack.hitEnv.has(CHAPEL_BOSS_EXIT_BREACH_KEY)||hunter.position.z>breach.wallZ-0.2)return false;
+  if(Math.abs(hunter.position.y-breach.floorY)>1.6)return false;
+  const dx=breach.centerX-hunter.position.x,dz=breach.wallZ-hunter.position.z,distance=Math.hypot(dx,dz);
+  if(distance>attack.attackRange+1.0)return false;
+  let angle=Math.atan2(dx,dz)-attack.facingAngle;
+  while(angle>Math.PI)angle-=Math.PI*2;
+  while(angle<-Math.PI)angle+=Math.PI*2;
+  if(Math.abs(angle)>attack.attackAngle/2)return false;
+  if(!attack.isCharged){attack.hitEnv.add(CHAPEL_BOSS_EXIT_BREACH_KEY);return false;}
+  attack.hitEnv.add(CHAPEL_BOSS_EXIT_BREACH_KEY);
+  const savedHits=Number(campaignProgress.chapelBossExitBreachHits),hits=Math.max(0,Math.min(CHAPEL_BOSS_EXIT_BREACH_HITS_REQUIRED-1,Number.isFinite(savedHits)?Math.floor(savedHits):0))+1;
+  campaignProgress.chapelBossExitBreachHits=hits;
+  if(hits<CHAPEL_BOSS_EXIT_BREACH_HITS_REQUIRED){
+    sfx('hit');player.screenShake=Math.max(player.screenShake||0,0.2);breach.hits=hits;
+    spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY+2.5,breach.wallZ),5);
+    SaveSystem.save();return true;
+  }
+  campaignProgress.brokenSecrets[CHAPEL_BOSS_EXIT_BREACH_KEY]=true;
+  const barrier=breach.mesh,removedColliders=new Set(breach.colliders);
+  if(barrier.parent)barrier.parent.remove(barrier);
+  barrier.geometry.dispose();wallColliders=wallColliders.filter(collider=>!removedColliders.has(collider));
+  breach.mesh=null;breach.colliders=[];rebuildWallCollisionGrid();addChapelBossExitRubble(breach);
+  spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY,breach.wallZ),28,{duration:1.6,collapse:{width:4.8,height:7.4,depth:0.72,outwardZ:1}});
+  sfx('break');player.screenShake=Math.max(player.screenShake||0,0.48);SaveSystem.save();
   return true;
 }

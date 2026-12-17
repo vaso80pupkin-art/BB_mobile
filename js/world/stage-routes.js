@@ -58,6 +58,10 @@ function carveStageBossArenaGrid(grid,floor,room){
   if(!stageBossRoutesEnabled||!getStageBossArenaCandidates(currentLocation).some(candidate=>candidate.floor===floor&&candidate.room===room))return;
   const {min,max}=STAGE_BOSS_ARENA_INNER_CELLS;
   for(let z=min;z<=max;z++)for(let x=min;x<=max;x++)grid[z][x]=0;
+  if(currentLocation===0&&floor===1&&room===ROOMS_PER_FLOOR-1){
+    const exitColumn=Math.floor(mazeSize/2);
+    for(let z=max;z<mazeSize;z++)grid[z][exitColumn]=0;
+  }
   const layout=currentLocation===3?window.BB_GENERATED_DUNGEON_LAYOUT:null;
   if(!layout)return;
   const row=Math.floor(room/ROOM_COLS),col=room%ROOM_COLS,globalGrid=layout.layers?.[floor]?.grid;

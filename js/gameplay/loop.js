@@ -120,7 +120,7 @@ function loop(){
   if(stairFallAnimation){
     updateStairFallAnimation(dt);
   } else if(moveData.active && !player.isAttacking && !player.isDodging){
-    const previousZ=hunter.position.z;
+    const previousX=hunter.position.x,previousZ=hunter.position.z;
     const sprintMult = moveData.sprinting?1.7:1.0;
     let speed = 0.14*sprintMult;
     let speedGemBonus = 1.0;
@@ -133,7 +133,7 @@ function loop(){
     const nz = hunter.position.z+mz;
     if(!checkWall(nx,hunter.position.z,0.6,hunter.position.y,Math.min(8.6,hunterVisualHeight))) hunter.position.x = nx;
     if(!checkWall(hunter.position.x,nz,0.6,hunter.position.y,Math.min(8.6,hunterVisualHeight))) hunter.position.z = nz;
-    updateHunterFloor(previousZ);
+    updateHunterFloor(previousZ,previousX);
     updateStageLocationLabel(false);
     if(Math.hypot(mx,mz)>0.0001 && !player.lockedTarget) hunter.rotation.y = Math.atan2(mx,mz);
     player.walkTime += dt*(sprintMult>1.5?7.0:5.2);
@@ -152,13 +152,13 @@ function loop(){
     player.dodgeTime += dt;
     const dodgeDuration = player.dodgeType === 'quickstep' ? 0.4 : (player.dodgeType === 'roll' ? 0.7 : 0.5);
     if(player.dodgeTime < dodgeDuration){
-      const previousZ=hunter.position.z;
+      const previousX=hunter.position.x,previousZ=hunter.position.z;
       let speed = 0.3;
       if(player.dodgeType === 'roll') speed = 0.4;
       else if(player.dodgeType === 'quickstep') speed = 0.45;
       const nx = hunter.position.x + Math.sin(player.dodgeAngle)*speed;
       const nz = hunter.position.z + Math.cos(player.dodgeAngle)*speed;
-      if(!checkWall(nx,nz,0.65,hunter.position.y,Math.min(8.6,hunterVisualHeight))){ hunter.position.x = nx; hunter.position.z = nz; updateHunterFloor(previousZ); updateStageLocationLabel(false); }
+      if(!checkWall(nx,nz,0.65,hunter.position.y,Math.min(8.6,hunterVisualHeight))){ hunter.position.x = nx; hunter.position.z = nz; updateHunterFloor(previousZ,previousX); updateStageLocationLabel(false); }
       const progress=Math.min(1,player.dodgeTime/dodgeDuration);
       hunter.rotation.x=0;
       if(!hunterRig){
@@ -191,7 +191,7 @@ function loop(){
       if(!checkWall(hunter.position.x,nz,0.65,hunter.position.y,Math.min(8.6,hunterVisualHeight))) hunter.position.z=nz;
       const moved=Math.hypot(hunter.position.x-oldX,hunter.position.z-oldZ);
       attack.lungeRemaining=Math.max(0,attack.lungeRemaining-moved);
-      if(moved>0){ updateHunterFloor(oldZ); updateStageLocationLabel(false); }
+      if(moved>0){ updateHunterFloor(oldZ,oldX); updateStageLocationLabel(false); }
     }
     if(attack && attackTimelineT>=attack.activeStart && attackTimelineT<=attack.activeEnd) resolveAttackHits();
     if(attackTimelineT < 0.25){

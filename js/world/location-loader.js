@@ -103,12 +103,15 @@ function loadLocation(idx,options={}){
       {col:0,row:1,run:25,width:4.6,style:'wood'},
       {col:4,row:0,run:28,width:3.4,style:'rope'}
     ];
+  const chapelExteriorStair=idx===0?getChapelExteriorBossStairSpec(ox,oz):null;
+  if(chapelExteriorStair)stairSpecs.push(chapelExteriorStair);
   const stairHoles=stairSpecs.map(spec=>{
     if(spec.col!==undefined){
       const roomX=ox+spec.col*ROOM_WORLD_SIZE,roomZ=oz+spec.row*ROOM_WORLD_SIZE;
       spec.x=roomX+ROOM_WORLD_SIZE/2;spec.z=roomZ+(spec.insetZ??12);
     }
     if(spec.type==='spiral')return {x0:spec.x-spec.radius-spec.width/2-1,x1:spec.x+spec.radius+spec.width/2+1,z0:spec.z-spec.radius-spec.width/2-1,z1:spec.z+spec.radius+spec.width/2+1};
+    if(spec.axis==='x')return {x0:spec.x-1,x1:spec.x+spec.run+1,z0:spec.z-spec.width/2-0.8,z1:spec.z+spec.width/2+0.8};
     return {x0:spec.x-spec.width/2-0.8,x1:spec.x+spec.width/2+0.8,z0:spec.z-1,z1:spec.z+spec.run+1};
   });
   const elevatorX=ox+3*ROOM_WORLD_SIZE+ROOM_WORLD_SIZE/2;
@@ -125,7 +128,7 @@ function loadLocation(idx,options={}){
   stageSpawnExclusionsByFloor=[lowerFloorOpenings,upperFloorHoles];
   stageSpawnFacingTargets=Object.create(null);
   stairSpecs.forEach(spec=>{
-    const target={x:spec.x,z:spec.z+(spec.type==='spiral'?spec.radius:spec.run*0.5)};
+    const target=spec.axis==='x'?{x:spec.x+spec.run*0.5,z:spec.z}:{x:spec.x,z:spec.z+(spec.type==='spiral'?spec.radius:spec.run*0.5)};
     if(spec.col!==undefined&&spec.row!==undefined){
       const roomIndex=spec.row*ROOM_COLS+spec.col;
       stageSpawnFacingTargets[`0:${roomIndex}`]=target;
@@ -157,7 +160,7 @@ function loadLocation(idx,options={}){
       else registerGeneratedDungeonStaircase(spec);
     }
     else if(spec.type==='spiral')addWalkableSpiralStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.radius,spec.width,spec.turns);
-    else addWalkableStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength});
+    else addWalkableStaircase(spec.x,spec.z,spec.lowerY??FLOOR_LEVELS[0],spec.upperY??FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength,axis:spec.axis,openSide:spec.openSide,chapelWall:spec.chapelWall});
   });
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
   addStageElevator(elevatorX,elevatorZ,FLOOR_LEVELS[0],FLOOR_LEVELS[1],idx>0);
@@ -181,7 +184,10 @@ function loadLocation(idx,options={}){
     addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[0],idx,0,lowerOptions);
     addShortcutGate(lowerPlacement.x,lowerPlacement.z,FLOOR_LEVELS[1],idx,1);
   }
-  if(idx===0) buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);
+  if(idx===0){
+    buildOedonChapelFoyer(floorRooms[0][0],FLOOR_LEVELS[0]);
+    buildChapelBossExitBreach(floorRooms[1][ROOMS_PER_FLOOR-1]);
+  }
   scatterCryptAtmosphere(floorRooms,idx);
   buildLocationLandmarks(idx,ox,oz);
   buildCampaignTargets(idx,ox,oz);

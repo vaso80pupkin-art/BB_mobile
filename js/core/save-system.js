@@ -73,10 +73,12 @@ const SaveSystem = {
       selectedDifficulty = isValidDifficulty(d.selectedDifficulty) ? d.selectedDifficulty : 'easy';
       gameTime = Number.isFinite(d.gameTime) ? Math.max(0,d.gameTime) : 0;
       completionTime = Number.isFinite(d.completionTime) ? Math.max(0,d.completionTime) : null;
-      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{},chapelMoonBreachHits:0},d.campaignProgress||{});
+      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{},chapelMoonBreachHits:0,chapelBossExitBreachHits:0},d.campaignProgress||{});
       campaignProgress.brokenSecrets = campaignProgress.brokenSecrets || {};
       campaignProgress.stageBossRoutes = campaignProgress.stageBossRoutes || {};
       campaignProgress.shortcutGates = campaignProgress.shortcutGates || {};
+      campaignProgress.chapelMoonBreachHits=Math.max(0,Math.min(CHAPEL_MOON_BREACH_HITS_REQUIRED-1,Math.floor(Number(campaignProgress.chapelMoonBreachHits)||0)));
+      campaignProgress.chapelBossExitBreachHits=Math.max(0,Math.min(CHAPEL_BOSS_EXIT_BREACH_HITS_REQUIRED-1,Math.floor(Number(campaignProgress.chapelBossExitBreachHits)||0)));
       if(!d.campaignProgress){
         // Legacy unlocks only imply boss victories; never infer lift activation or the chain shot.
         campaignProgress.cityBoss = (d.player.unlockedLocations||1)>=2;
