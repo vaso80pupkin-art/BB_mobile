@@ -49,7 +49,7 @@
     "js/world/resource-lifecycle.js": "d796ae7a9760ca3703e9e9a0a33ae7b8e6489a25656945a7cb30cf4948fc84dc",
     "js/entities/health-bars.js": "79fdb74987070a25dba87f54444354074854da7e336481a7a6acc8803a035714",
     "js/world/visuals/regions.js": "e01a7f2e59399c2a7797afad5f82621afe753df15f138fb9b726918fc5a29a65",
-    "js/world/routes/cathedral-exterior.js": "dac7e582d252dc4734f7ad510f8e058e909f86774c345432b57d407693110a44",
+    "js/world/routes/cathedral-exterior.js": "6649a90e942f61693a84c06ff0fe3018d2dd1fab783a65f068ed0adbe4ddb7fa",
     "js/entities/enemies.js": "28d09bdeec0b0db68be6930bb9e1ac2db4ba703abc3eeb8132fffab4b9336f01",
     "js/entities/world-objects.js": "56a08589c7e93c00928768faacac250f067bce9552dead33c5dfa51e88dffb05",
     "js/world/menu-scene.js": "83740ce47e53756d27117b91a4cee76edd3825348a6707191afd64087bf71a56",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "15a1bf756055d269ebf4ff43d0e4a596430b6cf2b49c2adcfbcd9e0ed26e824b",
+    "js/dist/game.js": "48d8f879f15d4c12c324397742eef88a7ba1f6e2e9941b5efc312b46f217f995",
     "css/dist/game.css": "ac557e7cf908aa2d802b239eb236408563159b70603cea1b677558ad4ab9f065",
     "tools/level-editor/editor.js": "8656147411dd0ee7fbd2da9c073c50fa66b3fccd981039d1f75d8d5d4a46a312"
   }

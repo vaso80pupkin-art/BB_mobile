@@ -6284,10 +6284,10 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
   addRamp(firstStair);
   addSurface(landing.minX,landing.maxX,landing.minZ,landing.maxZ,9,0.8);
   const gapMinX=lowerPath.minX+0.39,gapMaxX=lowerPath.maxX-0.39;
-  addWall((landing.minX+gapMinX)/2,9+0.72,landing.maxZ-0.32,gapMinX-landing.minX,1.44,0.64,stoneMaterial);
+  // Внешний северный край площадки должен быть открытым обрывом; здесь пользователь указал лишний бортик.
   addWall((gapMaxX+landing.maxX)/2,9+0.72,landing.maxZ-0.32,landing.maxX-gapMaxX,1.44,0.64,stoneMaterial);
-  // На внешнем ребре поворота намеренно отсутствует бортик: это единственный смертельный пролом.
-  cathedralFatalFallZones.push({minX:gapMinX-0.3,maxX:gapMaxX+0.3,minZ:landing.maxZ+0.08,maxZ:landing.maxZ+3.2,minY:8.0,maxY:10.2,targetY:0,bloodStainPosition:{x:firstStair.center,y:9,z:landing.maxZ-1.25}});
+  // Обрыв начинается сразу за снятым бортиком и совпадает с его мировой точкой клика.
+  cathedralFatalFallZones.push({minX:landing.minX-0.3,maxX:landing.maxX+0.3,minZ:landing.maxZ+0.08,maxZ:landing.maxZ+3.2,minY:8.0,maxY:10.2,targetY:0,bloodStainPosition:{x:firstStair.center,y:9,z:landing.maxZ-1.25}});
   addRamp(secondStair);
   addSurface(lowerPath.minX,lowerPath.maxX,lowerPath.minZ,lowerPath.maxZ,lowerY,0.9);
   addSurface(courtyard.minX,courtyard.maxX,courtyard.minZ,courtyard.maxZ,lowerY,0.9);
