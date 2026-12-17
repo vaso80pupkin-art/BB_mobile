@@ -33,7 +33,7 @@
     "js/world/surfaces.js": "cdf4afb65eb7cb49a5f26798a1cedc9decc0e2a5791448e5260319432a62d58c",
     "js/world/stairs.js": "752c605d5d85f33ece56c4f1b72a5df74bb61f79ecb4b902c012a3a31797cd21",
     "js/world/generation/random.js": "f2291968c3228d2429b69dd21814c1058ea210b61185253cc411caba34cbed2f",
-    "js/world/chapel.js": "e01797cb60d4aa7b63c83306de1191914f79c60ab971a4ab5b9206c626d661e0",
+    "js/world/chapel.js": "ef68086ec1eac14c8a12227527c04b8b27a53a8d34b427c437d0065a257fcde2",
     "js/world/generation/stage-floor.js": "40f46f8ceda292ad805e5c5b77538f8f78c3fac97462c8835e2be47af8e24add",
     "js/world/ambient/crypt.js": "7e0dff2239f68155004aaa668c668838b0fb79121ce084e507387589ffffc358",
     "js/world/spawn-placement.js": "e078df7ecdd7112424c55498106068aa88fd7982a766c2caba19e386ce00fe33",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "d527a6462a492356e5450c411b88a93d5bd8b45d144e70327cb6c34c383db115",
+    "js/dist/game.js": "f51a31186310a6249193d42237bcb31071546ca9bc74c68343c7927855dd3bca",
     "css/dist/game.css": "a4f0f4a966972ee1be21029c99a640dbf1dd2e0a8a2eb536323edcafcf8a2d94",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }

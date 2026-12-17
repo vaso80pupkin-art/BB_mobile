@@ -4132,6 +4132,28 @@ function buildOedonChapelFoyer(room,floorY){
   }
   rubbleChips.instanceMatrix.needsUpdate=true;rubbleChips.castShadow=true;rubbleChips.receiveShadow=true;rubbleChips.frustumCulled=false;group.add(rubbleChips);
 
+  // Visual-only broken masonry around the moon opening; the wall and its colliders stay unchanged.
+  const breachRandom=seededRandom(0x6d6f6f6e),breachTransform=new THREE.Object3D(),breachHalfWidth=0.85;
+  const breachLeft=moonGapCenterX-breachHalfWidth,breachRight=moonGapCenterX+breachHalfWidth;
+  const breachStones=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.42,0),stone,28);
+  let breachIndex=0;
+  const addBreachStone=(x,y,vertical)=>{
+    breachTransform.position.set(x+(breachRandom()-0.5)*0.3,y+(breachRandom()-0.5)*0.24,room.roomZ+0.4+breachRandom()*0.12);
+    breachTransform.rotation.set((breachRandom()-0.5)*0.75,breachRandom()*Math.PI*2,(breachRandom()-0.5)*0.75);
+    breachTransform.scale.set(vertical?0.58+breachRandom()*0.5:1.0+breachRandom()*0.55,
+      vertical?1.0+breachRandom()*0.65:0.52+breachRandom()*0.45,0.8+breachRandom()*0.55);
+    breachTransform.updateMatrix();breachStones.setMatrixAt(breachIndex++,breachTransform.matrix);
+  };
+  for(let i=0;i<7;i++){
+    const y=floorY+5.15+i*0.72;
+    addBreachStone(breachLeft,y,true);addBreachStone(breachRight,y,true);
+  }
+  for(let i=0;i<7;i++){
+    const x=breachLeft+0.06+(breachRight-breachLeft-0.12)*(i+0.5)/7;
+    addBreachStone(x,floorY+5.36,false);addBreachStone(x,floorY+10.12,false);
+  }
+  breachStones.instanceMatrix.needsUpdate=true;breachStones.castShadow=true;breachStones.receiveShadow=true;breachStones.frustumCulled=false;group.add(breachStones);
+
   const altarZ=room.roomZ+cellSize*2.85;
   makeBox(5.6,0.46,3.2,darkStone,cx,floorY+0.23,altarZ);
   makeBox(4.7,0.72,2.8,stone,cx,floorY+0.82,altarZ);
