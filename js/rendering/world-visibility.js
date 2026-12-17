@@ -1,4 +1,82 @@
 const _cameraSafeOffsetScratch=new THREE.Vector3();
+const _cameraCutoutRaycaster=new THREE.Raycaster();
+const _cameraCutoutDirection=new THREE.Vector3();
+const _cameraCutoutScreen=new THREE.Vector3();
+const _cameraCutoutViewport=new THREE.Vector2();
+let _cameraCutoutMesh=null,_cameraCutoutOriginalMaterial=null,_cameraCutoutPatchedMaterial=null,_cameraCutoutLastRaycast=0;
+
+function clearCameraWallCutout(){
+  if(_cameraCutoutMesh&&_cameraCutoutPatchedMaterial){
+    if(_cameraCutoutMesh.material===_cameraCutoutPatchedMaterial)_cameraCutoutMesh.material=_cameraCutoutOriginalMaterial;
+    _cameraCutoutPatchedMaterial.dispose();
+  }
+  _cameraCutoutMesh=null;_cameraCutoutOriginalMaterial=null;_cameraCutoutPatchedMaterial=null;
+}
+
+function supportsCameraWallCutout(material){
+  return !!material&&!Array.isArray(material)&&!material.transparent&&!material.isShaderMaterial&&
+    (material.isMeshStandardMaterial||material.isMeshPhongMaterial||material.isMeshLambertMaterial||material.isMeshBasicMaterial);
+}
+
+function makeCameraCutoutMaterial(mesh){
+  const source=mesh.material;
+  if(!supportsCameraWallCutout(source)||!source.clone)return false;
+  const material=source.clone(),previousCompile=material.onBeforeCompile,previousKey=material.customProgramCacheKey;
+  const uniforms={center:{value:new THREE.Vector2()},radii:{value:new THREE.Vector2(1,1)}};
+  material.transparent=true;material.depthWrite=false;
+  material.onBeforeCompile=(shader,renderer)=>{
+    if(previousCompile)previousCompile(shader,renderer);
+    shader.uniforms.uCameraCutoutCenter=uniforms.center;
+    shader.uniforms.uCameraCutoutRadii=uniforms.radii;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec2 uCameraCutoutCenter;\nuniform vec2 uCameraCutoutRadii;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <alphamap_fragment>','#include <alphamap_fragment>\nfloat cameraCutoutDistance=length((gl_FragCoord.xy-uCameraCutoutCenter)/max(uCameraCutoutRadii,vec2(1.0)));\ndiffuseColor.a*=smoothstep(0.78,1.0,cameraCutoutDistance);');
+  };
+  material.customProgramCacheKey=()=>`${previousKey?previousKey.call(source):''}|camera-wall-cutout-v1`;
+  material.userData={...material.userData,cameraWallCutoutUniforms:uniforms};
+  material.needsUpdate=true;
+  _cameraCutoutMesh=mesh;_cameraCutoutOriginalMaterial=source;_cameraCutoutPatchedMaterial=material;
+  mesh.material=material;
+  return true;
+}
+
+function isHunterCameraCutoutTarget(object){
+  for(let node=object;node;node=node.parent)if(node===hunter||node===hunterVisual)return true;
+  return false;
+}
+
+function updateCameraWallCutout(cameraPosition,target,blocked){
+  if(!blocked||!renderer||!camera||!scene){clearCameraWallCutout();return;}
+  const now=performance.now();
+  if(now-_cameraCutoutLastRaycast>=90){
+    _cameraCutoutLastRaycast=now;
+    const direction=_cameraCutoutDirection.copy(target).sub(cameraPosition),distance=direction.length();
+    if(distance>0.5){
+      _cameraCutoutRaycaster.set(cameraPosition,direction.divideScalar(distance));
+      _cameraCutoutRaycaster.near=0.05;_cameraCutoutRaycaster.far=distance-0.3;
+      const hits=_cameraCutoutRaycaster.intersectObjects(scene.children,true);
+      const obstruction=hits.find(hit=>{
+        const object=hit.object,material=object.material;
+        return object.isMesh&&!isHunterCameraCutoutTarget(object)&&!object.userData?.cameraCutoutIgnore&&
+          (object===_cameraCutoutMesh||supportsCameraWallCutout(material)&&material.opacity>=0.98);
+      });
+      if(obstruction&&obstruction.object!==_cameraCutoutMesh){
+        clearCameraWallCutout();
+        makeCameraCutoutMaterial(obstruction.object);
+      }else if(!obstruction)clearCameraWallCutout();
+    }
+  }
+  if(!_cameraCutoutPatchedMaterial)return;
+  camera.updateMatrixWorld();
+  _cameraCutoutScreen.copy(target).project(camera);
+  renderer.getDrawingBufferSize(_cameraCutoutViewport);
+  const depth=Math.max(0.5,cameraPosition.distanceTo(target));
+  const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*0.5));
+  const radiusY=Math.min(_cameraCutoutViewport.y*0.22,Math.max(1.2,hunterVisualHeight*0.34)*_cameraCutoutViewport.y/(2*halfHeight));
+  const uniforms=_cameraCutoutPatchedMaterial.userData.cameraWallCutoutUniforms;
+  uniforms.center.value.set((_cameraCutoutScreen.x*0.5+0.5)*_cameraCutoutViewport.x,(_cameraCutoutScreen.y*0.5+0.5)*_cameraCutoutViewport.y);
+  uniforms.radii.value.set(radiusY*0.62,radiusY);
+}
+
 function segmentAabbEntry(start,end,box,padding=0){
   if(!box||!Number.isFinite(box.minX)||!Number.isFinite(box.maxX)||!Number.isFinite(box.minY)||!Number.isFinite(box.maxY)||!Number.isFinite(box.minZ)||!Number.isFinite(box.maxZ))return null;
   let tMin=0,tMax=1,origin,delta,a,b;

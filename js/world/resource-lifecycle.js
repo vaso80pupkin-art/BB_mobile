@@ -92,6 +92,7 @@ function disposeWorldAssetWithDetachedMeshes(root,shared,disposed){
 
 function clearWorld(){
   worldLoadGeneration++;
+  if(typeof clearCameraWallCutout==='function')clearCameraWallCutout();
   if(typeof stopAmbient==='function')stopAmbient();
   if(!scene) return;
   if(typeof clearGraphicsPointLights==='function')clearGraphicsPointLights();

@@ -360,5 +360,6 @@ function loop(){
   );
   camera.position.copy(getCameraSafePosition(lookTarget,smoothedCamera,_gameplayFinalCamera));
   camera.lookAt(lookTarget);
+  updateCameraWallCutout(camera.position,lookTarget,safeCamera.distanceTo(lookTarget)+0.75<desiredCamera.distanceTo(lookTarget));
   renderGameFrame();
 }
