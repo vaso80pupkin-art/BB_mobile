@@ -2,9 +2,10 @@ let stageRouteRoomCache=null,stageBossSpawnPosition=null,stageRouteExitCreated=f
 let cathedralExteriorLegacyBossSpawnPosition=null;
 // Координаты прохода из снимка координатного режима: сюда переносится центр нижних ворот.
 const STAGE0_SHORTCUT_GATE_PASSAGE_TARGET={x:12.0875,z:-5.3265};
-// Проход второго этапа из read-only снимка координатного режима.
+// Проход второго этапа: карман 6x6 между стенами X=609..615 и Z=-6..0 комнаты 2 охотника.
+// Центр = тот же проход, что у этапа 1 (12.0875/-5.3265) со сдвигом локации +600; стойки уходят в стены без щелей.
 // Верхние и нижние ворота используют одну вертикальную линию прохода.
-const STAGE1_SHORTCUT_GATE_PASSAGE_TARGET={x:607.5189879795159,z:-7.578178230400209};
+const STAGE1_SHORTCUT_GATE_PASSAGE_TARGET={x:612.0875,z:-5.3265};
 
 function activateStageBossArena(branch,arena){
   if(!stageBossRoutesEnabled||!branch||!arena||stageRouteBranch)return false;
