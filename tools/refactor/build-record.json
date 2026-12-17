@@ -1,5 +1,5 @@
 {
-  "version": "chapel-wall-moon-20261217-6",
+  "version": "chapel-elevator-prompt-20261217-1",
   "asset_version": "chapel-wall-moon-20261217-1",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
@@ -37,8 +37,8 @@
     "js/world/generation/stage-floor.js": "b23e6135ae29094764e53178382778d0242f807d5abb10aad0519ad9438bca6f",
     "js/world/ambient/crypt.js": "7e0dff2239f68155004aaa668c668838b0fb79121ce084e507387589ffffc358",
     "js/world/spawn-placement.js": "e078df7ecdd7112424c55498106068aa88fd7982a766c2caba19e386ce00fe33",
-    "js/world/interactables.js": "2105c01ad154145c75f3c8bcea4403670fcc73464f2bd6c3f79169a6aa7f0337",
-    "js/world/floor-collision.js": "8525da37b840fbf7adf26291cf692c837217803f51b9b2edefe49af3414f5814",
+    "js/world/interactables.js": "dc0058d3e462a6e139b012d25e53dc8c4ee351f8ab2604a7e59bd4b48fbea3c1",
+    "js/world/floor-collision.js": "b093ead14c2678ed3da53067d4552ac3a882a67dc753cf8b60b4623fe0282d6f",
     "js/world/architecture.js": "c05284fbaff0902602e4ce987c068070f7f62f59cc748192fc42a42b24456965",
     "js/world/routes/mountain.js": "4f745ea4e1cab7714b27e21704e731e35eaf8fb7a1e4985c42b576755e141d97",
     "js/world/routes/chasm.js": "f1f2fd8799fff374cf8a15b3dd926405a66c9053ebeb9c23939d007a0fbf6a1c",
@@ -85,7 +85,7 @@
     "js/core/bootstrap.js": "991f41c3eb0289b23dc1d9b7b959133209160af4f154be1f41992b199bbd3437",
     "css/base.css": "e8783ec2f39a7f9f9e18a64b45d30e4e07040c53b10cfbb2d84bdcc51a96c4ce",
     "css/hud-controls-effects.css": "0a851c1ad26501a88df76bcb717eebf4c927ca7598e874f3b8052ab81b1dfc95",
-    "css/menus.css": "3030aac647229199508556f9648ba6fbbc8d36cfb50acde1838778d5e3c7af16",
+    "css/menus.css": "c2439b9cb9592d10bb63b0598caa9961c0983ae201b6ffd9d335338f546322ce",
     "css/responsive.css": "f20c86174bbd999f43b1820475ea9967d7a30f6b7565740ced75d2252678e25a",
     "css/theme.css": "751ad49c8c05413f51ce4afe85073697eb6dace75ea6fc9303969cf5983b78c1",
     "css/interface-extras.css": "bd54d7da51367e41dca4426208781c3d9caee9f83608b7391d6e1160ee2de2fc",
@@ -110,8 +110,8 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "7ffc4e30f928407dd50bdf235bc5a94528c646fc8cc4e5fa03c8b8409e185f07",
-    "css/dist/game.css": "a4f0f4a966972ee1be21029c99a640dbf1dd2e0a8a2eb536323edcafcf8a2d94",
+    "js/dist/game.js": "a13ea82da102aee524f077f82d81aeef447d6639638e280acc3ed635f6b34cad",
+    "css/dist/game.css": "3e5fbfdfdd432d055fd121c981534eb0d59989efbce963be06980e9186bd49b2",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }
 }

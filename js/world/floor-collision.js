@@ -67,6 +67,19 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z,previousX=x){
   return closest;
 }
 
+function startStairFallAnimation(targetY,options={}){
+  if(!hunter||stairFallAnimation)return false;
+  stairFallAnimation={startY:hunter.position.y,targetY,elapsed:0,duration:1,...options};
+  player.isAttacking=false;player.isDodging=false;
+  player.currentAttack=null;player.attackBuffer=false;player.dodgeBuffer=false;player.invincible=false;
+  if(typeof cancelActiveAttackCharge==='function')cancelActiveAttackCharge();
+  else player.isCharging=false;
+  if(typeof moveData.cancel==='function')moveData.cancel();
+  else{moveData.active=false;moveData.x=0;moveData.y=0;}
+  player.sprintTime=0;
+  return true;
+}
+
 function updateHunterFloor(previousZ,previousX=hunter?hunter.position.x:0){
   if(!hunter) return;
   if(window.devSandboxActive&&!window.BB_ACTIVE_DUNGEON_PRESET){
@@ -115,14 +128,7 @@ function updateHunterFloor(previousZ,previousX=hunter?hunter.position.x:0){
   if(previousY-floorY>1.35&&!stairFallAnimation){
     const damageOnLanding = previousY>=FLOOR_LEVELS[1]-1.35
       && Math.abs(floorY-FLOOR_LEVELS[0])<0.05 && !landedOnStair;
-    stairFallAnimation={startY:previousY,targetY:floorY,elapsed:0,duration:1,damageOnLanding};
-    player.isAttacking=false;player.isDodging=false;
-    player.currentAttack=null;player.attackBuffer=false;player.dodgeBuffer=false;player.invincible=false;
-    if(typeof cancelActiveAttackCharge==='function') cancelActiveAttackCharge();
-    else player.isCharging=false;
-    if(typeof moveData.cancel==='function') moveData.cancel();
-    else { moveData.active=false;moveData.x=0;moveData.y=0; }
-    player.sprintTime=0;
+    startStairFallAnimation(floorY,{damageOnLanding});
     return;
   }
   hunter.position.y=floorY;
@@ -142,7 +148,7 @@ function updateStairFallAnimation(dt){
   stairFallAnimation=null;
   if(fall.fatalFall){die({respawnAtCheckpoint:true,bloodStainPosition:fall.bloodStainPosition});return true;}
   if(fall.damageOnLanding){
-    player.hp=Math.max(0,player.hp-10);
+    player.hp=Math.max(0,player.hp-(Number.isFinite(fall.damage)?fall.damage:10));
     player.screenShake=Math.max(player.screenShake,0.2);
     if(typeof damageFlash==='function') damageFlash();
     sfx('hit');updateHUD();
