@@ -1,15 +1,15 @@
 {
-  "version": "wall-candle-flames-20261218-1",
+  "version": "brightness-range-20261218-3",
   "asset_version": "chapel-wall-moon-20261217-1",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
     "js/core/asset-paths.js": "3999dbe47452c190f4a2c3cded4d20529009c18cae0ed233370565848eb194f0",
     "js/data/dungeon-layout.js": "b92ece1d815062b91c514830dc74b2083615cdf5d2f88e1be0f58bdab19a5b0b",
-    "js/core/state.js": "80417de8c20f0b772eaea8e9a28711c097d2b24d98c76e7dcd8f71d0ac750aae",
+    "js/core/state.js": "184a3bf4227e11f6a515ae37a4aa27a4a71bbe36afeb91c8d4126efac22c4b6d",
     "js/world/stage-routes.js": "8797683ad10428c12079692660f97ba1804f0eee9a7e7044f7e0f4893c966376",
     "js/audio/sfx.js": "e2168d292dd84755b70c3a3764cfb84f77aadaa09840ec4b333a95564fb53f61",
     "js/audio/music.js": "87aadf00172a6f1cb7923308e12bff051b2af6fd18f3ebe41d7e0b5d30b7e567",
-    "js/core/save-system.js": "2d65374bad1f227c5690dcc8ece8b97ee828e65dae17cc5bd3c5e37913255aca",
+    "js/core/save-system.js": "e2d8c4c2977ef49e0db4caabad434f7c31e6d664c2849275dc096989dac27a9d",
     "js/ui/notifications.js": "a643b7e67686bbcf48dac99b36ef940e62138f1fbb3c0cadbff12c4a8413f0c6",
     "js/ui/hud.js": "edb7ec19adc857caebcc54f157ffd0651cc6dc31c60e13e5b3ab0441e1ca47f3",
     "js/effects/transient.js": "f14477ab69010dadc4ac75f591ef7955787be05174a7b103f362a02a8890cecc",
@@ -17,7 +17,7 @@
     "js/combat/status-effects.js": "6f60d253fe7531555a02863b34281760b5bcf4c4c4f7ba7cf5009990bd313e7f",
     "js/effects/attack.js": "26cbed4a73bbca4da1c0a277dad0fb059c578c2b9e19e7de65ce155c362fc53b",
     "js/ui/minimap.js": "095ae0e213c937ecbd477ce3bdbd674a16e8fad750e229955ce275c3507f5387",
-    "js/rendering/brightness.js": "09b27f36d17619c2c0b5fd21d92ffe15e94ce2464c62b99ed78608fb9b7ec6fa",
+    "js/rendering/brightness.js": "7f726ca4d4e229d2618ba0153e3d314f50bb4cb9fbe7b4288d293a7a7e7fd757",
     "js/ui/stage-plan.js": "9a123df2875e5e4b9b10eef414c8ade9f878c51f6d37d58abb0430e2f3bede34",
     "js/rendering/pipeline.js": "46b63dd401311321b1a6093f50d1cc36d3068549d108da6ddf74cbdc7c04265b",
     "js/rendering/moon.js": "cf3c6371785df3fe461d4d396e94ebe48962ee5c22e033f4ad00649300c06887",
@@ -66,7 +66,7 @@
     "js/input/bindings.js": "1e25ffa2fc9f174263f8a81b21beb875c8954808e5a04f171fb285d698d34f14",
     "js/ui/pause.js": "37227f8e845c534f13aae0b3be88879f2841322e356da36dfb1b1977b7f93327",
     "js/ui/about.js": "cbf7798ead9d9aa875124b9ef716212016199487606769f33c06908ca3721b7f",
-    "js/ui/settings.js": "cf55a043dfe236c7654180bd2d23480ed1bc808789bb58b6e89388cbc5b7112f",
+    "js/ui/settings.js": "1c82c754ee97f546ea4d45978efc58128bc4a46344234d8acb9ec3df3d4abbe4",
     "js/ui/fullscreen.js": "c5d194432f4e3bf5cc960ed7fd8fd47b74e31f6ac178c55cff32f58cf6cc56d0",
     "js/combat/tools.js": "650975ba9385aff0f7932985ce39735ae8fa9d65bf878c28034abd671578d893",
     "js/combat/actions.js": "d956dbc3059e2dbf13ba76095325e8286e6a82dcea33f6bd30548717b3234b83",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "0641ea26881bb74dceb2a1d9cc2a547822411ea6dc38f4058a7b671f1778b219",
+    "js/dist/game.js": "8d8f21cc52e14450965c26d2386f234493b3f89e092a42c260fbdb0101ce1855",
     "css/dist/game.css": "077daf3de4eb72a3f598fb317913252d06a30a497b3b8c203964570541007007",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }

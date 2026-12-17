@@ -72,8 +72,8 @@ let autoLockOnSuspended = false;
 // Mouse look uses the existing camera-sensitivity setting as a multiplier.
 const MOUSE_LOOK_SENSITIVITY = 0.0025;
 const MOUSE_LOOK_VERTICAL_SENSITIVITY = 0.008;
-let skyBrightness = 2.0;
-let gameBrightness = 2.0;
+let skyBrightness = 1.0;
+let gameBrightness = 1.0;
 const GRAPHICS_QUALITY_KEY = 'bloodborne_graphics_quality_v1';
 const GRAPHICS_MODE_KEY = 'bloodborne_graphics_mode_v1';
 const GRAPHICS_MODES = ['auto','low','medium','ultra'];
@@ -719,7 +719,7 @@ const SaveSystem = {
           tools: {...player.tools}, unlockedLocations: player.unlockedLocations,
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
-        settings: { version: 8, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
+        settings: { version: 10, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
         currentLocation, selectedDifficulty, gameTime, completionTime, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
@@ -741,6 +741,7 @@ const SaveSystem = {
       if(d.settings){
         const savedSettings=d.settings;
         const migrateOldDefaults=(savedSettings.version??0)<2;
+        const resetBrightnessDefaults=(savedSettings.version??0)<10;
         sfxVolume = savedSettings.sfxVolume ?? sfxVolume;
         musicVolume = savedSettings.musicVolume ?? musicVolume;
         camSensitivity = savedSettings.camSensitivity ?? camSensitivity;
@@ -768,8 +769,10 @@ const SaveSystem = {
         }else graphicsQuality=loadedGraphicsQuality;
         if(migrateOldDefaults){
           if(savedSettings.invertY===false) invertY=true;
-          if(savedSettings.skyBrightness===1) skyBrightness=2.0;
-          if(savedSettings.gameBrightness===1) gameBrightness=2.0;
+        }
+        if(resetBrightnessDefaults){
+          skyBrightness=1.0;
+          gameBrightness=1.0;
         }
       }
       currentLocation = Number.isInteger(d.currentLocation) ? Math.max(0,Math.min(LOCATIONS.length-1,d.currentLocation)) : 0;
@@ -792,6 +795,10 @@ const SaveSystem = {
       discoveredBestiary = d.bestiary || {};
       parryCount = d.parryCount || 0;
       perfectDodgeCount = d.perfectDodgeCount || 0;
+      if(d.settings&&(d.settings.version??0)<10){
+        d.settings.version=10;d.settings.skyBrightness=skyBrightness;d.settings.gameBrightness=gameBrightness;
+        try{localStorage.setItem(this.KEY,JSON.stringify(d));}catch(e){console.warn('Brightness defaults migration save failed',e);}
+      }
       return true;
     } catch(e) { console.warn('Load failed', e); return false; }
   },
@@ -1234,7 +1241,7 @@ function updateMinimap(){
 function applyBrightness(){
   if(!scene || !renderer) return;
   const skyBase = gameMode === GameMode.MENU ? BASE_SKY_MENU : (gameMode === GameMode.DREAM ? BASE_SKY_DREAM : currentSkyColor);
-  const sky = new THREE.Color(skyBase).multiplyScalar(Math.max(0.1, skyBrightness));
+  const sky = new THREE.Color(skyBase).multiplyScalar(Math.max(0, skyBrightness));
   scene.background = sky;
   if(scene.fog){
     scene.fog.color.copy(sky);
@@ -1243,17 +1250,16 @@ function applyBrightness(){
   const mood = LOCATION_MOODS[currentLocation] || LOCATION_MOODS[0];
   const moodLight = gameMode === GameMode.PLAYING ? (mood.brightness ?? 1) : 1;
   const lightMood = (gameMode === GameMode.PLAYING ? mood : LOCATION_MOODS[0]).lighting || LOCATION_MOODS[0].lighting;
-  const gb = Math.max(0.2, gameBrightness) * moodLight;
+  const gb = Math.max(0, gameBrightness) * moodLight;
   if(lightingRefs.ambient){lightingRefs.ambient.color.setHex(lightMood.ambient);lightingRefs.ambient.intensity = 0.27 * gb;}
   if(lightingRefs.hemi){lightingRefs.hemi.color.setHex(lightMood.hemiSky);lightingRefs.hemi.groundColor.setHex(lightMood.hemiGround);lightingRefs.hemi.intensity = 0.36 * gb;}
   if(lightingRefs.moon){lightingRefs.moon.color.setHex(lightMood.moon);lightingRefs.moon.intensity = 0.62 * gb;}
   if(lightingRefs.rim){lightingRefs.rim.color.setHex(lightMood.rim);lightingRefs.rim.intensity = 0.37 * gb;}
   if(lightingRefs.fill){lightingRefs.fill.color.setHex(lightMood.fill);lightingRefs.fill.intensity = 0.20 * gb;}
-  if(lightingRefs.moonMesh) lightingRefs.moonMesh.material.color.copy(new THREE.Color(0xd9e4f1).multiplyScalar(Math.max(0.45, skyBrightness)));
-  if(lightingRefs.glow)     lightingRefs.glow.material.opacity = 0.28 * skyBrightness;
+  if(lightingRefs.moonMesh) lightingRefs.moonMesh.material.color.copy(new THREE.Color(0xd9e4f1).multiplyScalar(Math.max(0, skyBrightness)));
+  if(lightingRefs.glow)     lightingRefs.glow.material.opacity = Math.max(0, Math.min(1, 0.28 * skyBrightness));
   renderer.toneMappingExposure = 0.96 * gb;
 }
-
 
 
 ;
@@ -9777,15 +9783,15 @@ function renderSettingsTab(tab){
       </div>
       <div class="settings-row">
         <div class="sr-label"><b>🌌 ЯРКОСТЬ НЕБА</b><span class="val" id="skyVal">${Math.round(skyBrightness*100)}%</span></div>
-        <input type="range" id="skySlider" min="20" max="380" value="${Math.round(skyBrightness*100)}">
+        <input type="range" id="skySlider" min="-100" max="400" value="${Math.round(skyBrightness*100)}">
       </div>
       <div class="settings-row">
         <div class="sr-label"><b>🖥 ЯРКОСТЬ ИГРЫ</b><span class="val" id="gameVal">${Math.round(gameBrightness*100)}%</span></div>
-        <input type="range" id="gameSlider" min="30" max="370" value="${Math.round(gameBrightness*100)}">
+        <input type="range" id="gameSlider" min="-100" max="400" value="${Math.round(gameBrightness*100)}">
       </div>
       <div class="settings-row settings-tip">
         <div class="sr-label"><b>💡 ПОДСКАЗКА</b></div>
-        <div class="settings-tip-copy">200% — середина шкалы. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
+        <div class="settings-tip-copy">Диапазон обеих шкал: −100–400%. По умолчанию небо и игра — 100%. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
       </div>
     `;
     document.querySelectorAll('.graphics-quality-btn').forEach(button=>button.addEventListener('click',()=>{

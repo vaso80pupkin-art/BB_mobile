@@ -16,7 +16,7 @@ const SaveSystem = {
           tools: {...player.tools}, unlockedLocations: player.unlockedLocations,
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
-        settings: { version: 8, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
+        settings: { version: 10, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
         currentLocation, selectedDifficulty, gameTime, completionTime, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
@@ -38,6 +38,7 @@ const SaveSystem = {
       if(d.settings){
         const savedSettings=d.settings;
         const migrateOldDefaults=(savedSettings.version??0)<2;
+        const resetBrightnessDefaults=(savedSettings.version??0)<10;
         sfxVolume = savedSettings.sfxVolume ?? sfxVolume;
         musicVolume = savedSettings.musicVolume ?? musicVolume;
         camSensitivity = savedSettings.camSensitivity ?? camSensitivity;
@@ -65,8 +66,10 @@ const SaveSystem = {
         }else graphicsQuality=loadedGraphicsQuality;
         if(migrateOldDefaults){
           if(savedSettings.invertY===false) invertY=true;
-          if(savedSettings.skyBrightness===1) skyBrightness=2.0;
-          if(savedSettings.gameBrightness===1) gameBrightness=2.0;
+        }
+        if(resetBrightnessDefaults){
+          skyBrightness=1.0;
+          gameBrightness=1.0;
         }
       }
       currentLocation = Number.isInteger(d.currentLocation) ? Math.max(0,Math.min(LOCATIONS.length-1,d.currentLocation)) : 0;
@@ -89,6 +92,10 @@ const SaveSystem = {
       discoveredBestiary = d.bestiary || {};
       parryCount = d.parryCount || 0;
       perfectDodgeCount = d.perfectDodgeCount || 0;
+      if(d.settings&&(d.settings.version??0)<10){
+        d.settings.version=10;d.settings.skyBrightness=skyBrightness;d.settings.gameBrightness=gameBrightness;
+        try{localStorage.setItem(this.KEY,JSON.stringify(d));}catch(e){console.warn('Brightness defaults migration save failed',e);}
+      }
       return true;
     } catch(e) { console.warn('Load failed', e); return false; }
   },

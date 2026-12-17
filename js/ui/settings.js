@@ -81,15 +81,15 @@ function renderSettingsTab(tab){
       </div>
       <div class="settings-row">
         <div class="sr-label"><b>🌌 ЯРКОСТЬ НЕБА</b><span class="val" id="skyVal">${Math.round(skyBrightness*100)}%</span></div>
-        <input type="range" id="skySlider" min="20" max="380" value="${Math.round(skyBrightness*100)}">
+        <input type="range" id="skySlider" min="-100" max="400" value="${Math.round(skyBrightness*100)}">
       </div>
       <div class="settings-row">
         <div class="sr-label"><b>🖥 ЯРКОСТЬ ИГРЫ</b><span class="val" id="gameVal">${Math.round(gameBrightness*100)}%</span></div>
-        <input type="range" id="gameSlider" min="30" max="370" value="${Math.round(gameBrightness*100)}">
+        <input type="range" id="gameSlider" min="-100" max="400" value="${Math.round(gameBrightness*100)}">
       </div>
       <div class="settings-row settings-tip">
         <div class="sr-label"><b>💡 ПОДСКАЗКА</b></div>
-        <div class="settings-tip-copy">200% — середина шкалы. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
+        <div class="settings-tip-copy">Диапазон обеих шкал: −100–400%. По умолчанию небо и игра — 100%. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
       </div>
     `;
     document.querySelectorAll('.graphics-quality-btn').forEach(button=>button.addEventListener('click',()=>{
