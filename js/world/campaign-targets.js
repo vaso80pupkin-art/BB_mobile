@@ -145,7 +145,8 @@ function damageChapelBossExitBreach(attack){
   const breach=group?.userData?.chapelBossExitBreach;
   if(!breach?.mesh||!breach.mesh.parent)return false;
   attack.hitEnv=attack.hitEnv||new Set();
-  if(attack.hitEnv.has(CHAPEL_BOSS_EXIT_BREACH_KEY)||hunter.position.z>breach.wallZ-0.2)return false;
+  // Facing is measured toward the breach, so attacks from either side are valid.
+  if(attack.hitEnv.has(CHAPEL_BOSS_EXIT_BREACH_KEY))return false;
   if(Math.abs(hunter.position.y-breach.floorY)>1.6)return false;
   const dx=breach.centerX-hunter.position.x,dz=breach.wallZ-hunter.position.z,distance=Math.hypot(dx,dz);
   if(distance>attack.attackRange+1.0)return false;

@@ -50,8 +50,8 @@ function addWalkableStaircase(x,z,lowerY,upperY,run=28,width=4.8,style='stone',o
 
 function getChapelExteriorBossStairSpec(ox,oz){
   const roomX=ox+(ROOM_COLS-1)*ROOM_WORLD_SIZE,wallZ=oz+STAGE_WORLD_DEPTH-cellSize;
-  const lowerX=roomX+3,upperX=roomX+ROOM_WORLD_SIZE/2;
-  return {x:lowerX,z:wallZ+4.5,lowerY:FLOOR_LEVELS[0],upperY:FLOOR_LEVELS[1],run:upperX-lowerX,width:5.2,style:'stone',axis:'x',openSide:1,chapelWall:true,lowerDoorX:lowerX,upperDoorX:upperX,wallZ};
+  const lowerX=roomX+3,upperX=roomX+ROOM_WORLD_SIZE/2,stairOffsetFromWall=11.0;
+  return {x:lowerX,z:wallZ+stairOffsetFromWall,lowerY:FLOOR_LEVELS[0],upperY:FLOOR_LEVELS[1],run:upperX-lowerX,width:5.2,style:'stone',axis:'x',openSide:1,chapelWall:true,lowerDoorX:lowerX,upperDoorX:upperX,wallZ};
 }
 
 function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns=1.22){
