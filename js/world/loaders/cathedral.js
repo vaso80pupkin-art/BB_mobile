@@ -12,7 +12,6 @@ function loadCathedralHallSlice(x,y,z,locationIndex,scale=1){
     root.userData.generatedAsset='cathedral_ground_slice.glb';
     root.position.set(x,y,z);root.scale.setScalar(scale);
     const cathedralTextures=createSurfaceTextures();
-    cathedralTextures.wall.encoding=THREE.LinearEncoding;cathedralTextures.floor.encoding=THREE.LinearEncoding;
     root.traverse(object=>{
       if(!object.isMesh)return;
       object.castShadow=false;object.receiveShadow=true;

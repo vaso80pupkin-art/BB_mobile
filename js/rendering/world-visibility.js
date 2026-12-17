@@ -93,6 +93,17 @@ function isHunterCameraCutoutTarget(object){
   return false;
 }
 
+const _cameraCutoutCandidates=[];
+function collectCameraCutoutCandidates(){
+  _cameraCutoutCandidates.length=0;
+  scene.traverse(object=>{
+    if(!object.isMesh||isHunterCameraCutoutTarget(object)||object.userData?.cameraCutoutIgnore)return;
+    const material=object.material;
+    if(object===_cameraCutoutMesh||supportsCameraWallCutout(material)&&material.opacity>=0.98)_cameraCutoutCandidates.push(object);
+  });
+  return _cameraCutoutCandidates;
+}
+
 function updateCameraWallCutout(cameraPosition,target,blocked){
   const now=performance.now();
   updateHunterCameraFade(cameraPosition,target,blocked,now);
@@ -103,7 +114,7 @@ function updateCameraWallCutout(cameraPosition,target,blocked){
     if(distance>0.5){
       _cameraCutoutRaycaster.set(cameraPosition,direction.divideScalar(distance));
       _cameraCutoutRaycaster.near=0.05;_cameraCutoutRaycaster.far=distance-0.3;
-      const hits=_cameraCutoutRaycaster.intersectObjects(scene.children,true);
+      const hits=_cameraCutoutRaycaster.intersectObjects(collectCameraCutoutCandidates(),false);
       const obstruction=hits.find(hit=>{
         const object=hit.object,material=object.material;
         return object.isMesh&&!isHunterCameraCutoutTarget(object)&&!object.userData?.cameraCutoutIgnore&&

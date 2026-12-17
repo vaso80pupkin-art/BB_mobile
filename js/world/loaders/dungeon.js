@@ -92,7 +92,7 @@ function loadGeneratedDungeonArt(){
         const materials=Array.isArray(object.material)?object.material:[object.material];
         materials.forEach(material=>{material.aoMap=aoMap;material.aoMapIntensity=0.72;material.needsUpdate=true;});
       });
-    });
+    },undefined,error=>console.warn('[BB] Не удалось загрузить дополнительную dungeon AO-текстуру; используются базовые материалы.',error));
     rebuildWallCollisionGrid();
   },undefined,error=>console.warn('[BB] Gothic dungeon GLB load failed; keeping the procedural fallback.',error));
 }

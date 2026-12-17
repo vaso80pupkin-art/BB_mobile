@@ -3028,6 +3028,40 @@ const ENEMY_MODEL_ASSETS = {
   paladin: {path:assetUrl(GameAssets.models.beast),height:4.4,footprint:5.4},
   moonPresence: {height:8.5,footprint:11.5,fallback:'paladin'}
 };
+let hunterPlayerRetryPending=false,spiderModelLoadStarted=false;
+
+function registerHunterModel(gltf){
+  const enemyScene=gltf.scene.clone(true);
+  hunterRig=typeof HunterRig!=='undefined'?HunterRig.build(gltf.scene):null;
+  hunterModelSource=hunterRig?enemyScene:gltf.scene;
+  hunterModelClips=gltf.animations||[];
+  hunterRigActionState=null;
+  hunterEnemyBundle=hunterRig?{scene:enemyScene,animations:hunterModelClips}:gltf;
+  extraModelBundles.skullHunter=hunterEnemyBundle;
+  extraModelLoads.skullHunter=true;
+  hunterEnemyLoadStarted=false;
+  hunterPlayerRetryPending=false;
+  mountHunterModel();
+  queueEnemyModelAttachments('skullHunter');
+}
+
+function loadHunterPlayerModel(attempt=0){
+  if(!modelLoader||hunterEnemyLoadStarted||hunterPlayerRetryPending||hunterModelSource)return;
+  hunterEnemyLoadStarted=true;
+  modelLoader.load(assetUrl(GameAssets.models.hunter),registerHunterModel,undefined,error=>{
+    hunterEnemyLoadStarted=false;
+    if(attempt<1){
+      hunterPlayerRetryPending=true;
+      console.warn('[BB] Не удалось загрузить модель охотника; повторная попытка через 800 мс.',error);
+      window.setTimeout(()=>{
+        hunterPlayerRetryPending=false;
+        loadHunterPlayerModel(attempt+1);
+      },800);
+      return;
+    }
+    console.warn('[BB] Не удалось загрузить 3D-модель охотника после повторной попытки; используется запасная модель.',error);
+  });
+}
 
 function findEmissiveMaterial(root){
   let found=null;
@@ -3081,7 +3115,7 @@ function attachConfiguredEnemyModel(enemy,key){
   }
 }
 
-function requestEnemyVisualModel(key){
+function requestEnemyVisualModel(key,attempt=0){
   if(!modelLoader) return;
   if(key==='skullHunter'){
     if(!enemies.some(enemy=>enemy.visualModelKey==='skullHunter')) return;
@@ -3092,12 +3126,23 @@ function requestEnemyVisualModel(key){
       queueEnemyModelAttachments('skullHunter');
       return;
     }
-    if(hunterEnemyLoadStarted) return;
+    if(hunterEnemyLoadStarted||hunterPlayerRetryPending||extraModelLoads.skullHunter) return;
+    extraModelLoads.skullHunter=true;
     hunterEnemyLoadStarted=true;
-    modelLoader.load(assetUrl(GameAssets.models.hunter),gltf=>{
-      hunterEnemyBundle=gltf; extraModelBundles.skullHunter=gltf;
-      queueEnemyModelAttachments('skullHunter');
-    },undefined,error=>console.warn('[BB] Не удалось загрузить модель охотника/Тени Ярнама.',error));
+    modelLoader.load(assetUrl(GameAssets.models.hunter),registerHunterModel,undefined,error=>{
+      if(attempt<1){
+        console.warn('[BB] Не удалось загрузить модель охотника/Тени Ярнама; повторная попытка через 800 мс.',error);
+        window.setTimeout(()=>{
+          hunterEnemyLoadStarted=false;
+          extraModelLoads.skullHunter=false;
+          requestEnemyVisualModel('skullHunter',attempt+1);
+        },800);
+        return;
+      }
+      hunterEnemyLoadStarted=false;
+      extraModelLoads.skullHunter='failed';
+      console.warn('[BB] Не удалось загрузить модель охотника/Тени Ярнама после повторной попытки.',error);
+    });
     return;
   }
   if(key==='moonPresence'){
@@ -3122,13 +3167,23 @@ function requestEnemyVisualModel(key){
   extraModelLoads[key]=true;
   modelLoader.load(asset.path,gltf=>{
     extraModelBundles[key]=gltf;
+    extraModelLoads[key]=true;
     queueEnemyModelAttachments(key);
     (extraModelFallbacks[key]||[]).forEach(alias=>{
       extraModelBundles[alias]=gltf;
       queueEnemyModelAttachments(alias);
     });
   },undefined,error=>{
-    console.warn('[BB] Не удалось загрузить модель врага '+key+'.',error);
+    if(attempt<1){
+      console.warn('[BB] Не удалось загрузить модель врага '+key+'; повторная попытка через 800 мс.',error);
+      window.setTimeout(()=>{
+        extraModelLoads[key]=false;
+        requestEnemyVisualModel(key,attempt+1);
+      },800);
+      return;
+    }
+    extraModelLoads[key]='failed';
+    console.warn('[BB] Не удалось загрузить модель врага '+key+' после повторной попытки.',error);
     if(asset.fallback){
       const fallbackKey=asset.fallback;
       if(extraModelBundles[fallbackKey]){
@@ -3197,48 +3252,56 @@ function updateEnemyVisual(enemy, dt, time){
 }
 
 function loadVisualAssets(){
-  if(visualAssetsStarted || !THREE.GLTFLoader) return;
+  if(visualAssetsStarted) return;
+  if(typeof THREE==='undefined'||!THREE.GLTFLoader){
+    console.warn('[BB] GLTFLoader недоступен; модели GLB не будут загружены. Проверьте загрузку библиотек Three.js/CDN.');
+    return;
+  }
   visualAssetsStarted = true;
   modelLoader = new THREE.GLTFLoader();
   if(typeof MeshoptDecoder !== 'undefined' && modelLoader.setMeshoptDecoder){
     modelLoader.setMeshoptDecoder(MeshoptDecoder);
-  }
-  hunterEnemyLoadStarted=true;
-  modelLoader.load(assetUrl(GameAssets.models.hunter), gltf=>{
-    const enemyScene = gltf.scene.clone(true);
-    hunterRig = typeof HunterRig !== 'undefined' ? HunterRig.build(gltf.scene) : null;
-    hunterModelSource = hunterRig ? enemyScene : gltf.scene;
-    hunterModelClips = gltf.animations || [];
-    hunterRigActionState=null;
-    hunterEnemyBundle=hunterRig ? {scene:enemyScene,animations:hunterModelClips} : gltf;
-    extraModelBundles.skullHunter=hunterEnemyBundle;
-    mountHunterModel();
-    queueEnemyModelAttachments('skullHunter');
-  }, undefined, error=>{
-    hunterEnemyLoadStarted=false;
-    console.warn('[BB] Не удалось загрузить 3D-модель охотника; используется запасная модель.', error);
-  });
-  modelLoader.load(assetUrl(GameAssets.models.spider), gltf=>{
-    spiderModelBundle = gltf;
-    enemies.filter(enemy=>enemy.type === 'spider' && !enemy.useDarkSpiderModel).forEach(attachSpiderModel);
-  }, undefined, error=>{
-    console.warn('[BB] Не удалось загрузить анимированную модель паука.', error);
-    loadSpiderFallbackModel();
-  });
+  }else console.warn('[BB] MeshoptDecoder недоступен; сжатые GLB-модели могут не загрузиться.');
+  loadHunterPlayerModel();
+  loadPrimarySpiderModel();
   loadDarkSpiderModel();
   const queuedKeys=new Set(enemies.map(enemy=>enemy.visualModelKey).filter(key=>key&&key!=='spider'));
   queuedKeys.forEach(requestEnemyVisualModel);
 }
 
-function loadDarkSpiderModel(){
+function loadPrimarySpiderModel(attempt=0){
+  if(spiderModelLoadStarted||spiderModelBundle||!modelLoader)return;
+  spiderModelLoadStarted=true;
+  modelLoader.load(assetUrl(GameAssets.models.spider),gltf=>{
+    spiderModelBundle=gltf;
+    spiderModelLoadStarted=false;
+    enemies.filter(enemy=>enemy.type==='spider'&&!enemy.useDarkSpiderModel).forEach(attachSpiderModel);
+  },undefined,error=>{
+    if(attempt<1){
+      console.warn('[BB] Не удалось загрузить анимированную модель паука; повторная попытка через 800 мс.',error);
+      window.setTimeout(()=>{spiderModelLoadStarted=false;loadPrimarySpiderModel(attempt+1);},800);
+      return;
+    }
+    spiderModelLoadStarted=false;
+    console.warn('[BB] Не удалось загрузить анимированную модель паука после повторной попытки; загружается fallback.',error);
+    loadSpiderFallbackModel();
+  });
+}
+
+function loadDarkSpiderModel(attempt=0){
   if(darkSpiderModelLoadStarted || darkSpiderModelBundle || !modelLoader) return;
   darkSpiderModelLoadStarted=true;
   modelLoader.load(assetUrl(GameAssets.models.darkSpider),gltf=>{
     darkSpiderModelBundle=gltf;
     enemies.filter(enemy=>enemy.type==='spider' && enemy.useDarkSpiderModel).forEach(attachDarkSpiderModel);
   },undefined,error=>{
+    if(attempt<1){
+      console.warn('[BB] Не удалось загрузить тёмную модель паука; повторная попытка через 800 мс.',error);
+      window.setTimeout(()=>{darkSpiderModelLoadStarted=false;loadDarkSpiderModel(attempt+1);},800);
+      return;
+    }
     darkSpiderModelLoadStarted=false;
-    console.warn('[BB] Не удалось загрузить тёмную модель паука.',error);
+    console.warn('[BB] Не удалось загрузить тёмную модель паука после повторной попытки; используется обычная spider-ветка.',error);
     enemies.filter(enemy=>enemy.type==='spider' && enemy.useDarkSpiderModel).forEach(enemy=>{
       enemy.useDarkSpiderModel=false;
       attachSpiderModel(enemy);
@@ -3246,14 +3309,21 @@ function loadDarkSpiderModel(){
   });
 }
 
-function loadSpiderFallbackModel(){
+function loadSpiderFallbackModel(attempt=0){
   if(spiderFallbackLoadStarted || spiderModelBundle || !modelLoader) return;
   spiderFallbackLoadStarted = true;
   modelLoader.load(assetUrl(GameAssets.models.spiderFallback), gltf=>{
     spiderFallbackBundle = gltf;
+    spiderFallbackLoadStarted=false;
     enemies.filter(enemy=>enemy.type === 'spider' && !enemy.useDarkSpiderModel).forEach(attachSpiderModel);
   }, undefined, error=>{
-    console.warn('[BB] Не удалось загрузить запасную модель паука.', error);
+    if(attempt<1){
+      console.warn('[BB] Не удалось загрузить запасную модель паука; повторная попытка через 800 мс.',error);
+      window.setTimeout(()=>{spiderFallbackLoadStarted=false;loadSpiderFallbackModel(attempt+1);},800);
+      return;
+    }
+    spiderFallbackLoadStarted=false;
+    console.warn('[BB] Не удалось загрузить запасную модель паука после повторной попытки; остаётся процедурная модель.',error);
   });
 }
 
@@ -5973,6 +6043,17 @@ function isHunterCameraCutoutTarget(object){
   return false;
 }
 
+const _cameraCutoutCandidates=[];
+function collectCameraCutoutCandidates(){
+  _cameraCutoutCandidates.length=0;
+  scene.traverse(object=>{
+    if(!object.isMesh||isHunterCameraCutoutTarget(object)||object.userData?.cameraCutoutIgnore)return;
+    const material=object.material;
+    if(object===_cameraCutoutMesh||supportsCameraWallCutout(material)&&material.opacity>=0.98)_cameraCutoutCandidates.push(object);
+  });
+  return _cameraCutoutCandidates;
+}
+
 function updateCameraWallCutout(cameraPosition,target,blocked){
   const now=performance.now();
   updateHunterCameraFade(cameraPosition,target,blocked,now);
@@ -5983,7 +6064,7 @@ function updateCameraWallCutout(cameraPosition,target,blocked){
     if(distance>0.5){
       _cameraCutoutRaycaster.set(cameraPosition,direction.divideScalar(distance));
       _cameraCutoutRaycaster.near=0.05;_cameraCutoutRaycaster.far=distance-0.3;
-      const hits=_cameraCutoutRaycaster.intersectObjects(scene.children,true);
+      const hits=_cameraCutoutRaycaster.intersectObjects(collectCameraCutoutCandidates(),false);
       const obstruction=hits.find(hit=>{
         const object=hit.object,material=object.material;
         return object.isMesh&&!isHunterCameraCutoutTarget(object)&&!object.userData?.cameraCutoutIgnore&&
@@ -7688,7 +7769,6 @@ function loadCathedralHallSlice(x,y,z,locationIndex,scale=1){
     root.userData.generatedAsset='cathedral_ground_slice.glb';
     root.position.set(x,y,z);root.scale.setScalar(scale);
     const cathedralTextures=createSurfaceTextures();
-    cathedralTextures.wall.encoding=THREE.LinearEncoding;cathedralTextures.floor.encoding=THREE.LinearEncoding;
     root.traverse(object=>{
       if(!object.isMesh)return;
       object.castShadow=false;object.receiveShadow=true;
@@ -7827,7 +7907,7 @@ function loadGeneratedDungeonArt(){
         const materials=Array.isArray(object.material)?object.material:[object.material];
         materials.forEach(material=>{material.aoMap=aoMap;material.aoMapIntensity=0.72;material.needsUpdate=true;});
       });
-    });
+    },undefined,error=>console.warn('[BB] Не удалось загрузить дополнительную dungeon AO-текстуру; используются базовые материалы.',error));
     rebuildWallCollisionGrid();
   },undefined,error=>console.warn('[BB] Gothic dungeon GLB load failed; keeping the procedural fallback.',error));
 }
