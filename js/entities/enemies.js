@@ -277,12 +277,14 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
     legs: legs,
     animPhase: Math.random() * Math.PI * 2
   };
-  bossEnemy.visualModelKey = name==='CLERIC BEAST' ? 'paladin'
+  bossEnemy.visualModelKey = name==='ПАУЧЬЯ МАТРИАРХА' ? 'spiderBoss'
+    : name==='CLERIC BEAST' ? 'paladin'
     : name==='BLOOD-STARVED BEAST' ? 'paladin'
     : name==='SHADOW OF YHARNAM' ? 'skullHunter'
     : name==='MOON PRESENCE' ? 'moonPresence' : '';
   createEnemyAttackTelegraph(bossEnemy);
   enemies.push(bossEnemy);
-  if(bossEnemy.visualModelKey==='skullHunter') requestEnemyVisualModel('skullHunter');
+  if(bossEnemy.visualModelKey==='spiderBoss') requestEnemyVisualModel('spiderBoss');
+  else if(bossEnemy.visualModelKey==='skullHunter') requestEnemyVisualModel('skullHunter');
   else if(bossEnemy.visualModelKey) requestEnemyVisualModel(bossEnemy.visualModelKey);
 }

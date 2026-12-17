@@ -6,7 +6,7 @@ const GameAssets = Object.freeze({
     goblin: 'MOB/goblin_enemy.glb',
     beast: 'MOB/optimized/beast_low.glb',
     spider: 'MOB/spider.glb',
-    darkSpider: 'MOB/spider/spider.glb',
+    darkSpider: 'MOB/spider.glb',
     spiderFallback: 'MOB/spider/Spider_Model.glb'
   }),
   music: Object.freeze({

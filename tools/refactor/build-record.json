@@ -1,9 +1,9 @@
 {
-  "version": "model-texture-recovery-20261218-1",
+  "version": "spider-model-scale-20261218-1",
   "asset_version": "chapel-wall-moon-20261217-1",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
-    "js/core/asset-paths.js": "78943a16994bc1b1b4191f2c3a7c4fecd8fb9277dc38542a9ff7c9e2bc7401c7",
+    "js/core/asset-paths.js": "3999dbe47452c190f4a2c3cded4d20529009c18cae0ed233370565848eb194f0",
     "js/data/dungeon-layout.js": "b92ece1d815062b91c514830dc74b2083615cdf5d2f88e1be0f58bdab19a5b0b",
     "js/core/state.js": "80417de8c20f0b772eaea8e9a28711c097d2b24d98c76e7dcd8f71d0ac750aae",
     "js/world/stage-routes.js": "8797683ad10428c12079692660f97ba1804f0eee9a7e7044f7e0f4893c966376",
@@ -24,11 +24,11 @@
     "js/effects/atmosphere.js": "470a0c714148f0361a49dec9f25efaf503c768373172ebe9446867fa48fd793c",
     "js/models/player-placeholder.js": "6057f45db59b7da1807ee27dc470560b9191ef279b9c765b9d6a43eadbd02e75",
     "js/models/hunter-rig.js": "3d71396a9210669c32a9572e7deae393126d3d633701a9003f5c06835961aed0",
-    "js/models/normalization.js": "2cc9009fc5e793b0c279eb84198d148f5935425ec38e5449407f48c112eefd86",
+    "js/models/normalization.js": "ff45b5c48225f2ebb74b6a77c8c2cfb8720204fdb76ee57035adeaa8cd077582",
     "js/models/hunter-animation.js": "eaa64ab7e1bd2f0076e832eb11a4486495d3d5922661f316cdc08a3400a18d1c",
     "js/models/procedural-skeleton.js": "9bbedf99a8f1118c3a544b571f3e2fc162dda154c1d60fc44e89aeb7cdd55955",
     "js/models/enemy-animation.js": "1db554719310c2397136f17587ac38bc9c8373baa7cdfcf252f253c2666c2a8c",
-    "js/models/enemy-loader.js": "8b7b554baf7e955d4204bc44121b7fe224cb3881acddeef5580aab5261ee58d1",
+    "js/models/enemy-loader.js": "928380a774eed76a8cfb2c264639c27ebec3f5f3d6d30407158d5a4934e9df3a",
     "js/world/materials/surfaces.js": "46000986e0dddfb9681c73d5b0a8c9049536d6eeb902936e72697332cd0ead32",
     "js/world/surfaces.js": "cdf4afb65eb7cb49a5f26798a1cedc9decc0e2a5791448e5260319432a62d58c",
     "js/world/stairs.js": "812e0c4cfbb6250d1de602dd78f131f39bc332424575f7a964a5c0dcb2dcb52b",
@@ -50,7 +50,7 @@
     "js/entities/health-bars.js": "79fdb74987070a25dba87f54444354074854da7e336481a7a6acc8803a035714",
     "js/world/visuals/regions.js": "e01a7f2e59399c2a7797afad5f82621afe753df15f138fb9b726918fc5a29a65",
     "js/world/routes/cathedral-exterior.js": "6649a90e942f61693a84c06ff0fe3018d2dd1fab783a65f068ed0adbe4ddb7fa",
-    "js/entities/enemies.js": "28d09bdeec0b0db68be6930bb9e1ac2db4ba703abc3eeb8132fffab4b9336f01",
+    "js/entities/enemies.js": "34a2984cd7c97e6973e13e1efc8a0c04bf4582a0a9dfaf3279ae995737c017a2",
     "js/entities/world-objects.js": "56a08589c7e93c00928768faacac250f067bce9552dead33c5dfa51e88dffb05",
     "js/world/menu-scene.js": "83740ce47e53756d27117b91a4cee76edd3825348a6707191afd64087bf71a56",
     "js/world/room-architecture.js": "959c1800edf7a6f1de79e2efa6673384e7371a280659650f8aba37325e5f0795",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "ac7f7290141a1c247b29b8d945d48de685a886b9a79c6217ddd3f6a05bfdff90",
+    "js/dist/game.js": "2a4ff6db0e2c8f38f33a5e0cad309b666d924a5bf7926c67192ce0537ae9ee34",
     "css/dist/game.css": "3e5fbfdfdd432d055fd121c981534eb0d59989efbce963be06980e9186bd49b2",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }

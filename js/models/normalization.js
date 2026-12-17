@@ -1,5 +1,4 @@
 let darkSpiderModelBundle = null;
-let darkSpiderModelLoadStarted = false;
 
 function fitVisualModel(source, targetHeight, maxFootprint, cloneSkinned=false, cloneMaterials=false, skinnedBounds=false){
   if(!source) return null;
@@ -46,4 +45,3 @@ function fitVisualModel(source, targetHeight, maxFootprint, cloneSkinned=false, 
   clone.updateMatrixWorld(true);
   return clone;
 }
-
