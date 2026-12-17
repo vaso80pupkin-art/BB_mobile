@@ -200,9 +200,14 @@ function loadLocation(idx,options={}){
   spawnDustMotes(60);
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET!==2) loadGeneratedDungeonArt();
   const startRoom=floorRooms[0][0];
-  const spawnX=startRoom.roomX+cellSize*3.5;
-  const spawnZ=startRoom.roomZ+cellSize*3.5;
-  spawnLantern(spawnX+2.4,spawnZ+1.0,true,FLOOR_LEVELS[0]);
+  const startOffset=idx===0?ROOM_WORLD_SIZE/2:cellSize*3.5;
+  // Keep the first spawn clear of the centered lamp; leave all other locations unchanged.
+  const chapelSpawnClearance=idx===0?1.8:0;
+  const spawnX=startRoom.roomX+startOffset-chapelSpawnClearance;
+  const spawnZ=startRoom.roomZ+startOffset;
+  const lanternX=idx===0?startRoom.roomX+ROOM_WORLD_SIZE/2:spawnX+2.4;
+  const lanternZ=idx===0?startRoom.roomZ+ROOM_WORLD_SIZE/2:spawnZ+1.0;
+  spawnLantern(lanternX,lanternZ,true,FLOOR_LEVELS[0]);
   player.respawnPoint={x:spawnX,z:spawnZ,y:FLOOR_LEVELS[0],loc:idx,floor:0};
   if(hunter){
     hunter.position.set(spawnX,FLOOR_LEVELS[0],spawnZ);

@@ -66,6 +66,7 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
   const bridgeCells=new Set((generatedLayout?.bridge_cells||[]).map(([x,z])=>`${x}:${z}`));
   for(let row=0;row<ROOM_ROWS;row++) for(let col=0;col<ROOM_COLS;col++){
     const roomIndex=row*ROOM_COLS+col;
+    const isStartingChapelRoom=locationIndex===0&&floorIndex===0&&roomIndex===0;
     const seed=(locationIndex+1)*7919+(floorIndex+1)*104729+(roomIndex+1)*31337;
     const authored=generatedLayout&&generatedLayout.rooms?.[floorIndex]?.[roomIndex]?.grid;
     // Both the canonical route and preset 2 must use the global mask here.  The
@@ -93,9 +94,7 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         for(let y=mid-1;y<=mid+1;y++) for(let x=mid-1;x<=mid+1;x++) grid[y][x]=0;
       }
       if(locationIndex===0 && floorIndex===0 && roomIndex===0){
-        const entranceGrid=['111111111','100011111','100000001','111011101','111010101','111010101','100000101','101110101','111111101'];
-        for(let y=0;y<mazeSize;y++)for(let x=0;x<mazeSize;x++)grid[y][x]=entranceGrid[y][x]==='1'?1:0;
-        grid[2][8]=0;grid[8][6]=0;
+        for(let y=0;y<mazeSize;y++)for(let x=0;x<mazeSize;x++)grid[y][x]=0;
       }
       if(floorIndex===1 && roomIndex===ROOMS_PER_FLOOR-1){
         const mid=Math.floor(mazeSize/2);
@@ -107,18 +106,22 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
     carveStageBossArenaGrid(grid,floorIndex,roomIndex);
     const roomX=ox+col*ROOM_WORLD_SIZE,roomZ=oz+row*ROOM_WORLD_SIZE;
     const bounds={minX:roomX,minZ:roomZ,maxX:roomX+ROOM_WORLD_SIZE,maxZ:roomZ+ROOM_WORLD_SIZE};
-    const boxes=[],wallHeight=10.5,wallThickness=0.72;
+    const boxes=[],windowGlassColliders=[],wallHeight=10.5,wallThickness=0.72;
     const blocked=(x,y)=>{
       if(x>=0&&y>=0&&x<mazeSize&&y<mazeSize)return grid[y][x]===1;
       if(!globalGrid)return false;
       const gx=col*mazeSize+x,gz=row*mazeSize+y;
       return gx<0||gz<0||gx>=globalGrid[0].length||gz>=globalGrid.length||globalGrid[gz][gx]===1;
     };
-    const addSegment=(minX,maxX,minZ,maxZ,height=wallHeight)=>boxes.push({minX,maxX,minZ,maxZ,minY:floorY,maxY:floorY+height,cx:(minX+maxX)/2,cy:floorY+height/2,cz:(minZ+maxZ)/2,w:maxX-minX,h:height,d:maxZ-minZ,floorY});
+    const addSegment=(minX,maxX,minZ,maxZ,height=wallHeight,bottom=0)=>{
+      const minY=floorY+bottom,maxY=floorY+height;
+      if(maxY<=minY||maxX<=minX||maxZ<=minZ)return;
+      boxes.push({minX,maxX,minZ,maxZ,minY,maxY,cx:(minX+maxX)/2,cy:(minY+maxY)/2,cz:(minZ+maxZ)/2,w:maxX-minX,h:maxY-minY,d:maxZ-minZ,floorY});
+    };
     for(let y=0;y<mazeSize;y++) for(let x=0;x<mazeSize;x++) if(grid[y][x]===0){
       const wx=roomX+x*cellSize+cellSize/2,wz=roomZ+y*cellSize+cellSize/2;
       const isBridge=floorIndex===1&&bridgeCells.has(`${col*mazeSize+x}:${row*mazeSize+y}`);
-      if(!isBridge){
+      if(!isBridge&&!isStartingChapelRoom){
         if(alternateLayout){
           if(blocked(x-1,y)){const cx=wx-(cellSize/2-0.12);addSegment(cx-0.24,cx+0.24,wz-(cellSize+0.12)/2,wz+(cellSize+0.12)/2);}
           if(blocked(x+1,y)){const cx=wx+(cellSize/2-0.12);addSegment(cx-0.24,cx+0.24,wz-(cellSize+0.12)/2,wz+(cellSize+0.12)/2);}
@@ -132,7 +135,49 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         }
       }
     }
+    if(isStartingChapelRoom){
+      const half=wallThickness/2,edges=getStageRoomEdges(locationIndex,floorIndex);
+      const addNorth=(x0,x1,height=wallHeight,bottom=0)=>addSegment(x0,x1,roomZ-half,roomZ+half,height,bottom);
+      const addSouth=(x0,x1)=>addSegment(x0,x1,roomZ+ROOM_WORLD_SIZE-half,roomZ+ROOM_WORLD_SIZE+half);
+      const addWest=(z0,z1)=>addSegment(roomX-half,roomX+half,z0,z1);
+      const addEast=(z0,z1)=>addSegment(roomX+ROOM_WORLD_SIZE-half,roomX+ROOM_WORLD_SIZE+half,z0,z1);
+      const openingHalf=2.15,openingBottom=1.9,openingTop=9.2;
+      const windowCenters=[roomX+cellSize*2.25,roomX+cellSize*4.5,roomX+cellSize*6.75];
+      let northCursor=roomX;
+      windowCenters.forEach(windowX=>{
+        const openingLeft=windowX-openingHalf,openingRight=windowX+openingHalf;
+        addNorth(northCursor,openingLeft);
+        addNorth(openingLeft,openingRight,openingBottom,0);
+        addNorth(openingLeft,openingRight,wallHeight,openingTop);
+        windowGlassColliders.push({minX:openingLeft,maxX:openingRight,minY:floorY+openingBottom,maxY:floorY+openingTop,
+          minZ:roomZ+0.44,maxZ:roomZ+0.62,cx:windowX,cy:floorY+(openingBottom+openingTop)/2,cz:roomZ+0.53,
+          w:openingRight-openingLeft,h:openingTop-openingBottom,d:0.18,floorY,isChapelGlass:true});
+        northCursor=openingRight;
+      });
+      const moonGapStart=windowCenters[2]+2.48,moonGapEnd=windowCenters[2]+4.18;
+      addNorth(northCursor,moonGapStart);
+      const gapGuardBottom=4.7,gapBottoms=[5.8,5.25,5.95,4.92,5.58,5.12],gapTops=[10.48,9.88,10.3,9.72,10.46,9.96];
+      const gapCuts=[0,0.13,0.36,0.54,0.69,0.88,1],gapWidth=moonGapEnd-moonGapStart;
+      // The continuous lower sill and its colliders prevent a floor-level exit;
+      // the stepped cuts above it make a jagged break down to roughly mid-glass.
+      addNorth(moonGapStart,moonGapEnd,gapGuardBottom,0);
+      for(let slice=0;slice<gapBottoms.length;slice++){
+        const x0=moonGapStart+gapWidth*gapCuts[slice],x1=moonGapStart+gapWidth*gapCuts[slice+1];
+        addNorth(x0,x1,gapBottoms[slice],gapGuardBottom);addNorth(x0,x1,wallHeight,gapTops[slice]);
+      }
+      addNorth(moonGapEnd,roomX+ROOM_WORLD_SIZE);
+      addWest(roomZ,roomZ+ROOM_WORLD_SIZE);
+      if(edges.has(stageEdgeKey(roomIndex,roomIndex+1))){
+        const doorCenter=roomZ+cellSize*2.5,doorHalf=cellSize/2;
+        addEast(roomZ,doorCenter-doorHalf);addEast(doorCenter+doorHalf,roomZ+ROOM_WORLD_SIZE);
+      }else addEast(roomZ,roomZ+ROOM_WORLD_SIZE);
+      if(edges.has(stageEdgeKey(roomIndex,roomIndex+ROOM_COLS))){
+        const doorCenter=roomX+cellSize*6.5,doorHalf=cellSize/2;
+        addSouth(roomX,doorCenter-doorHalf);addSouth(doorCenter+doorHalf,roomX+ROOM_WORLD_SIZE);
+      }else addSouth(roomX,roomX+ROOM_WORLD_SIZE);
+    }
     addRoomWallBatch(boxes,bounds,floorY,locationIndex);
+    if(windowGlassColliders.length)wallColliders.push(...windowGlassColliders);
     rooms.push({floorIndex,roomIndex,row,col,grid,roomX,roomZ,floorY,bounds});
   }
   return rooms;

@@ -1,5 +1,5 @@
 /* Сгенерировано tools/build.py. Правьте исходные модули, не этот файл. */
-const ASSET_VERSION="menu-compact-20261209-2";
+const ASSET_VERSION="chapel-wall-moon-20261217-1";
 
 /* --- tools/level-editor/js/model-helpers-runtime.js --- */
 "use strict";

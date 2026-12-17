@@ -1,6 +1,6 @@
 {
-  "version": "spiral-stage-20261211-2",
-  "asset_version": "menu-compact-20261209-2",
+  "version": "chapel-wall-moon-20261217-2",
+  "asset_version": "chapel-wall-moon-20261217-1",
   "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет. Меняйте asset_version только при изменении файлов ассетов, чтобы обновления кода не сбрасывали их кэш.",
   "typescript_configs": ["tsconfig.level-editor-runtime.json"],
   "scripts": [

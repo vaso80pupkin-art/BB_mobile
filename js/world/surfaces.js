@@ -2,19 +2,21 @@ let altarFireRefs=[];
 let altarFireLight=null;
 let altarEmberRefs=[];
 function createAltarFlameGeometry(){
-  const profile=[[0,0.31,0],[0.12,0.41,0.015],[0.34,0.32,0.045],[0.58,0.22,0.105],[0.79,0.13,0.16],[0.94,0.055,0.205],[1,0.008,0.225]];
-  const segments=9,vertices=[],indices=[];
+  const profile=[[0,0.27,0],[0.1,0.36,-0.025],[0.24,0.37,0.015],[0.4,0.31,0.075],[0.57,0.25,0.13],[0.72,0.19,0.17],[0.85,0.13,0.105],[0.94,0.07,0.025],[1,0.012,-0.065]];
+  const segments=16,vertices=[],indices=[];
   profile.forEach(([y,r,shift])=>{
     for(let i=0;i<segments;i++){
       const angle=i/segments*Math.PI*2;
-      vertices.push(Math.cos(angle)*r+shift,y,Math.sin(angle)*r);
+      const uneven=1+Math.sin(angle*3+y*8)*0.055+Math.cos(angle*5-y*6)*0.025;
+      const radius=r*uneven;
+      vertices.push(Math.cos(angle)*radius+shift+Math.sin(y*9+angle*2)*0.018,y,Math.sin(angle)*radius*0.82);
     }
   });
   for(let row=0;row<profile.length-1;row++)for(let i=0;i<segments;i++){
     const a=row*segments+i,b=row*segments+(i+1)%segments,c=(row+1)*segments+i,d=(row+1)*segments+(i+1)%segments;
     indices.push(a,b,c,b,d,c);
   }
-  const tip=vertices.length/3;vertices.push(0.23,1.04,0);
+  const tip=vertices.length/3;vertices.push(0.12,1.08,0.02);
   const last=(profile.length-1)*segments;
   for(let i=0;i<segments;i++)indices.push(last+i,last+(i+1)%segments,tip);
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
@@ -24,17 +26,18 @@ function updateAltarFire(time){
   if(!altarFireRefs.length)return;
   altarFireRefs.forEach(flame=>{
     const data=flame.userData,phase=data.phase;
-    const pulse=0.93+Math.sin(time*8.5+phase)*0.095+Math.sin(time*15.7+phase*0.63)*0.045;
-    flame.scale.set(data.baseScaleX*(1+Math.sin(time*7+phase)*0.035),data.baseScaleY*pulse,data.baseScaleZ*(1+Math.sin(time*9+phase)*0.045));
-    flame.position.set(data.baseX+Math.sin(time*4.2+phase)*0.035,data.baseY+Math.sin(time*10+phase)*0.018,data.baseZ+Math.cos(time*3.7+phase)*0.025);
-    flame.rotation.z=data.baseRotation+Math.sin(time*5.4+phase)*0.065;
+    const pulse=0.92+Math.sin(time*8.5+phase)*0.1+Math.sin(time*17.3+phase*0.63)*0.055;
+    flame.scale.set(data.baseScaleX*(1+Math.sin(time*7.8+phase)*0.055),data.baseScaleY*pulse,data.baseScaleZ*(1+Math.sin(time*11.2+phase)*0.07));
+    flame.position.set(data.baseX+Math.sin(time*4.8+phase)*0.045,data.baseY+Math.sin(time*12+phase)*0.025,data.baseZ+Math.cos(time*4.1+phase)*0.035);
+    flame.rotation.z=data.baseRotation+Math.sin(time*6.2+phase)*0.095;
+    if(flame.material&&data.baseOpacity!==undefined)flame.material.opacity=data.baseOpacity*(0.86+Math.sin(time*13.1+phase)*0.1+Math.sin(time*21+phase)*0.04);
   });
   altarEmberRefs.forEach(ember=>{
     const data=ember.userData,p=(time*data.speed+data.phase)%1;
     ember.position.set(data.baseX+Math.sin(time*4+data.phase)*0.11,data.baseY+p*data.rise,data.baseZ+Math.cos(time*3.2+data.phase)*0.08);
-    ember.material.opacity=(1-p)*0.76;ember.scale.setScalar(data.baseSize*(1-p*0.38));
+    ember.material.opacity=(1-p)*(data.baseOpacity===undefined?0.76:data.baseOpacity);ember.scale.setScalar(data.baseSize*(1-p*0.38));
   });
-  if(altarFireLight){const flicker=0.92+Math.sin(time*8.2)*0.08+Math.sin(time*15.3+0.7)*0.045;altarFireLight.intensity=1.8*flicker;altarFireLight.position.y=altarFireLight.userData.baseY+Math.sin(time*6.5)*0.025;}
+  if(altarFireLight){const flicker=0.9+Math.sin(time*9.1)*0.09+Math.sin(time*17.7+0.7)*0.06;altarFireLight.intensity=2.15*flicker;altarFireLight.position.y=altarFireLight.userData.baseY+Math.sin(time*7.2)*0.045;}
 }
 
 function splitSurfaceRegionAroundRect(region,bounds){
