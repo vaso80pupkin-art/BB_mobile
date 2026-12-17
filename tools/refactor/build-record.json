@@ -45,8 +45,8 @@
     "js/world/campaign-targets.js": "308a7529930ad2ea2740b3b11d4006650278e59358aa1c68d69fe65f233aae9a",
     "js/world/horizon.js": "21329f27410e25f43723186b17c771bb587881b7b1fece117cea34e35027c77e",
     "js/world/generation/maze.js": "2253e2db277cf5fe562c6c327358b4c29781e8ea902109051b11c4ac79187488",
-    "js/rendering/world-visibility.js": "ea800591389c244e7d420c38bd2cd930fe3d3cb4cda4485d7a9eed177c7d8fd2",
-    "js/world/resource-lifecycle.js": "67f0432dfeb9bb0dc311928f19fc03f821327eee11e4fb07926b6a9cfad01159",
+    "js/rendering/world-visibility.js": "706d6e6a28290e586d9e2e58c2cb798c11b13d2f586b842e1d5fea442e11fe3e",
+    "js/world/resource-lifecycle.js": "7383c34ce115b06f80f72cc3a6534ef32676dc75fbf3291284c6e16376c8ae5c",
     "js/entities/health-bars.js": "79fdb74987070a25dba87f54444354074854da7e336481a7a6acc8803a035714",
     "js/world/visuals/regions.js": "e01a7f2e59399c2a7797afad5f82621afe753df15f138fb9b726918fc5a29a65",
     "js/world/routes/cathedral-exterior.js": "6649a90e942f61693a84c06ff0fe3018d2dd1fab783a65f068ed0adbe4ddb7fa",
@@ -110,7 +110,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "a6892d23d705cfebdb91a93081e40137d950f9787a5fb5562b3896fc285b5aa3",
+    "js/dist/game.js": "05fac11b4949d8012fe8cd8352c0df6649c41e5787d3124268a228894d71ddd3",
     "css/dist/game.css": "ac557e7cf908aa2d802b239eb236408563159b70603cea1b677558ad4ab9f065",
     "tools/level-editor/editor.js": "8656147411dd0ee7fbd2da9c073c50fa66b3fccd981039d1f75d8d5d4a46a312"
   }

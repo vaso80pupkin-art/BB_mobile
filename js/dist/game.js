@@ -5382,6 +5382,9 @@ const _cameraCutoutDirection=new THREE.Vector3();
 const _cameraCutoutScreen=new THREE.Vector3();
 const _cameraCutoutViewport=new THREE.Vector2();
 let _cameraCutoutMesh=null,_cameraCutoutOriginalMaterial=null,_cameraCutoutPatchedMaterial=null,_cameraCutoutLastRaycast=0;
+const HUNTER_CAMERA_FADE_START=5.2,HUNTER_CAMERA_FADE_HIDDEN=3.2,HUNTER_CAMERA_FADE_SECONDS=0.24;
+const _hunterCameraFadeStates=new Map();
+let _hunterCameraFadeAmount=0,_hunterCameraFadeTime=0;
 
 function clearCameraWallCutout(){
   if(_cameraCutoutMesh&&_cameraCutoutPatchedMaterial){
@@ -5389,6 +5392,52 @@ function clearCameraWallCutout(){
     _cameraCutoutPatchedMaterial.dispose();
   }
   _cameraCutoutMesh=null;_cameraCutoutOriginalMaterial=null;_cameraCutoutPatchedMaterial=null;
+}
+
+function restoreHunterCameraFade(){
+  _hunterCameraFadeStates.forEach(state=>{
+    if(state.mesh.material===state.patched)state.mesh.material=state.original;
+    state.patchedMaterials.forEach((material,index)=>{if(material&&material!==state.sourceMaterials[index])material.dispose();});
+  });
+  _hunterCameraFadeStates.clear();_hunterCameraFadeAmount=0;_hunterCameraFadeTime=0;
+}
+
+function ensureHunterCameraFadeMaterials(mesh){
+  if(_hunterCameraFadeStates.has(mesh))return _hunterCameraFadeStates.get(mesh);
+  const original=mesh.material,sourceMaterials=Array.isArray(original)?original:[original];
+  if(!sourceMaterials.some(material=>material&&material.clone))return null;
+  const patchedMaterials=sourceMaterials.map(material=>{
+    if(!material||!material.clone)return material;
+    const clone=material.clone();clone.transparent=true;clone.depthWrite=false;
+    return clone;
+  });
+  const patched=Array.isArray(original)?patchedMaterials:patchedMaterials[0];
+  const state={mesh,original,sourceMaterials,patched,patchedMaterials,opacities:sourceMaterials.map(material=>material?.opacity??1)};
+  _hunterCameraFadeStates.set(mesh,state);mesh.material=patched;
+  return state;
+}
+
+function updateHunterCameraFade(cameraPosition,target,blocked,now){
+  if(!hunterVisualRoot)return;
+  const distance=cameraPosition.distanceTo(target);
+  const closeness=blocked?Math.max(0,Math.min(1,(HUNTER_CAMERA_FADE_START-distance)/(HUNTER_CAMERA_FADE_START-HUNTER_CAMERA_FADE_HIDDEN))):0;
+  const targetAmount=closeness*closeness*(3-2*closeness);
+  const dt=_hunterCameraFadeTime?Math.min(0.1,Math.max(0,(now-_hunterCameraFadeTime)/1000)):0;
+  _hunterCameraFadeTime=now;
+  const blend=1-Math.exp(-dt/HUNTER_CAMERA_FADE_SECONDS);
+  _hunterCameraFadeAmount+=(targetAmount-_hunterCameraFadeAmount)*blend;
+  if(_hunterCameraFadeAmount>0.005){
+    hunterVisualRoot.traverse(object=>{
+      if(!object.isMesh)return;
+      for(let parent=object;parent;parent=parent.parent)if(parent.visible===false)return;
+      const state=ensureHunterCameraFadeMaterials(object);
+      if(state)state.patchedMaterials.forEach((material,index)=>{
+        if(material&&material!==state.sourceMaterials[index])material.opacity=state.opacities[index]*(1-_hunterCameraFadeAmount);
+      });
+    });
+  }else if(_hunterCameraFadeStates.size){
+    restoreHunterCameraFade();
+  }
 }
 
 function supportsCameraWallCutout(material){
@@ -5423,8 +5472,9 @@ function isHunterCameraCutoutTarget(object){
 }
 
 function updateCameraWallCutout(cameraPosition,target,blocked){
-  if(!blocked||!renderer||!camera||!scene){clearCameraWallCutout();return;}
   const now=performance.now();
+  updateHunterCameraFade(cameraPosition,target,blocked,now);
+  if(!blocked||!renderer||!camera||!scene){clearCameraWallCutout();return;}
   if(now-_cameraCutoutLastRaycast>=90){
     _cameraCutoutLastRaycast=now;
     const direction=_cameraCutoutDirection.copy(target).sub(cameraPosition),distance=direction.length();
@@ -5616,6 +5666,7 @@ function disposeWorldAssetWithDetachedMeshes(root,shared,disposed){
 
 function clearWorld(){
   worldLoadGeneration++;
+  if(typeof restoreHunterCameraFade==='function')restoreHunterCameraFade();
   if(typeof clearCameraWallCutout==='function')clearCameraWallCutout();
   if(typeof stopAmbient==='function')stopAmbient();
   if(!scene) return;
