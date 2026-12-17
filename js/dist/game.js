@@ -237,6 +237,15 @@ const mazeSize = 9;
 const ROOM_COLS = 5, ROOM_ROWS = 2, ROOMS_PER_FLOOR = ROOM_COLS * ROOM_ROWS;
 const FLOOR_HEIGHT = 17, FLOOR_LEVELS = [0, FLOOR_HEIGHT], ROOM_WORLD_SIZE = mazeSize * cellSize;
 const STAGE_WORLD_WIDTH = ROOM_COLS * ROOM_WORLD_SIZE, STAGE_WORLD_DEPTH = ROOM_ROWS * ROOM_WORLD_SIZE;
+const CHAPEL_MOON_BREACH_KEY = 'chapel-moon-breach';
+const CHAPEL_MOON_GAP_GUARD_BOTTOM = 4.7;
+const CHAPEL_MOON_GAP_BOTTOMS = [5.8,5.25,5.95,4.92,5.58,5.12];
+const CHAPEL_MOON_GAP_TOPS = [10.48,9.88,10.3,9.72,10.46,9.96];
+const CHAPEL_MOON_GAP_CUTS = [0,0.13,0.36,0.54,0.69,0.88,1];
+function getChapelMoonGap(roomX){
+  const windowCenter=roomX+cellSize*6.75;
+  return {start:windowCenter+2.48,end:windowCenter+4.18,center:windowCenter+3.33};
+}
 const STAGE_COORDINATE_X_OFFSETS = [0,600,1100,1700];
 function getStageCoordinateOffset(locationIndex){return STAGE_COORDINATE_X_OFFSETS[locationIndex]||0;}
 let stageBounds = {minX:-STAGE_WORLD_WIDTH/2,minZ:-STAGE_WORLD_DEPTH/2,maxX:STAGE_WORLD_WIDTH/2,maxZ:STAGE_WORLD_DEPTH/2};
@@ -244,7 +253,7 @@ let currentFloorIndex = 0, lastRoomNotice = '';
 let currentLocation = 0;
 let stageSpawnExclusionsByFloor = [[], []];
 let stageSpawnFacingTargets = Object.create(null);
-let campaignProgress = { cityBoss:false, buildingBoss:false, mountainBoss:false, castleBoss:false, liftActivated:false, castleChainShot:false, brokenSecrets:{}, stageBossRoutes:{} };
+let campaignProgress = { cityBoss:false, buildingBoss:false, mountainBoss:false, castleBoss:false, liftActivated:false, castleChainShot:false, brokenSecrets:{}, stageBossRoutes:{}, chapelMoonBreachHits:0 };
 let stageBossRoutesEnabled=true, stageRouteBranch=null, stageRoutePreviousRoom=null, stageRouteRooms=null;
 let stageRouteExit=null;
 const LOCATIONS = ['ЦЕНТРАЛЬНЫЙ ЯРНАМ','КАФЕДРАЛЬНЫЙ КВАРТАЛ','ГОРНЫЙ ПЕРЕВАЛ','ПАУЧИЙ ЗАМОК'];
@@ -760,7 +769,7 @@ const SaveSystem = {
       selectedDifficulty = isValidDifficulty(d.selectedDifficulty) ? d.selectedDifficulty : 'easy';
       gameTime = Number.isFinite(d.gameTime) ? Math.max(0,d.gameTime) : 0;
       completionTime = Number.isFinite(d.completionTime) ? Math.max(0,d.completionTime) : null;
-      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}},d.campaignProgress||{});
+      campaignProgress = Object.assign({cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{},chapelMoonBreachHits:0},d.campaignProgress||{});
       campaignProgress.brokenSecrets = campaignProgress.brokenSecrets || {};
       campaignProgress.stageBossRoutes = campaignProgress.stageBossRoutes || {};
       campaignProgress.shortcutGates = campaignProgress.shortcutGates || {};
@@ -992,22 +1001,27 @@ function spawnBlood(pos,count=15,color=0x880000){
   scene.add(pts);
   bloodParticles.push({mesh:pts,velocities:v,life:1,maxLife:1});
 }
-function spawnRockFragments(pos,count=8){
+function spawnRockFragments(pos,count=8,options={}){
   if(!scene)return;
   const group=new THREE.Group(),fragments=[];
   const geometry=new THREE.DodecahedronGeometry(0.18,0);
   const material=new THREE.MeshStandardMaterial({color:0x74797b,roughness:0.96,flatShading:true,transparent:true,opacity:1,depthWrite:false});
+  const collapse=options.collapse,duration=options.duration||1.2;
   for(let i=0;i<count;i++){
     const mesh=new THREE.Mesh(geometry,material);
-    mesh.position.set((Math.random()-0.5)*0.55,Math.random()*0.35,(Math.random()-0.5)*0.55);
+    if(collapse)mesh.position.set((Math.random()-0.5)*collapse.width,0.2+Math.random()*collapse.height,(Math.random()-0.5)*collapse.depth);
+    else mesh.position.set((Math.random()-0.5)*0.55,Math.random()*0.35,(Math.random()-0.5)*0.55);
     mesh.scale.set(0.65+Math.random()*0.75,0.65+Math.random()*0.75,0.65+Math.random()*0.75);
     mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
-    fragments.push({mesh,velocity:new THREE.Vector3((Math.random()-0.5)*3.4,2.2+Math.random()*3.2,(Math.random()-0.5)*3.4),spin:new THREE.Vector3((Math.random()-0.5)*12,(Math.random()-0.5)*12,(Math.random()-0.5)*12)});
+    const velocity=collapse
+      ?new THREE.Vector3((Math.random()-0.5)*1.8,-0.5+Math.random()*1.5,(collapse.outwardZ||0)*(0.4+Math.random()*2.2)+(Math.random()-0.5)*0.7)
+      :new THREE.Vector3((Math.random()-0.5)*3.4,2.2+Math.random()*3.2,(Math.random()-0.5)*3.4);
+    fragments.push({mesh,velocity,spin:new THREE.Vector3((Math.random()-0.5)*12,(Math.random()-0.5)*12,(Math.random()-0.5)*12)});
     group.add(mesh);
   }
   group.position.copy(pos);
   scene.add(group);
-  bloodParticles.push({mesh:group,fragments,material,life:1.2,maxLife:1.2});
+  bloodParticles.push({mesh:group,fragments,material,life:duration,maxLife:duration});
 }
 function damageFlash(){
   const f = $('dmgFlash');
@@ -3900,6 +3914,73 @@ function getChapelWindowRayTexture(){
   return chapelWindowRayTexture;
 }
 
+function createChapelMoonBreachGeometry(boxes){
+  const unit=new THREE.BoxGeometry(1,1,1),p=unit.attributes.position.array,n=unit.attributes.normal.array,u=unit.attributes.uv.array,idx=unit.index.array;
+  const positions=[],normals=[],uvs=[],indices=[];
+  boxes.forEach(box=>{
+    const width=box.maxX-box.minX,height=box.maxY-box.minY,depth=box.maxZ-box.minZ,cx=(box.minX+box.maxX)/2,cy=(box.minY+box.maxY)/2,cz=(box.minZ+box.maxZ)/2,base=positions.length/3;
+    for(let i=0;i<p.length;i+=3)positions.push(p[i]*width+cx,p[i+1]*height+cy,p[i+2]*depth+cz);
+    for(let i=0;i<n.length;i++)normals.push(n[i]);
+    for(let i=0;i<u.length;i+=2){
+      const faceWidth=Math.abs(n[(i/2)*3])>0.5?depth:width;
+      uvs.push(u[i]*Math.max(0.5,faceWidth/4.5),u[i+1]*Math.max(0.5,height/4.5));
+    }
+    for(let i=0;i<idx.length;i++)indices.push(base+idx[i]);
+  });
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);geometry.computeBoundingSphere();unit.dispose();
+  return geometry;
+}
+
+function addChapelMoonBreachBarrier(group,room,floorY,material){
+  const gap=getChapelMoonGap(room.roomX),width=gap.end-gap.start,depth=0.72,boxes=[];
+  const addBox=(minX,maxX,bottom,top)=>{
+    const minY=floorY+bottom,maxY=floorY+top,minZ=room.roomZ-depth/2,maxZ=room.roomZ+depth/2;
+    boxes.push({minX,maxX,minY,maxY,minZ,maxZ,cx:(minX+maxX)/2,cy:(minY+maxY)/2,cz:room.roomZ,w:maxX-minX,h:maxY-minY,d:depth,floorY,isChapelMoonBreach:true});
+  };
+  addBox(gap.start,gap.end,0,CHAPEL_MOON_GAP_GUARD_BOTTOM);
+  for(let slice=0;slice<CHAPEL_MOON_GAP_BOTTOMS.length;slice++){
+    const x0=gap.start+width*CHAPEL_MOON_GAP_CUTS[slice],x1=gap.start+width*CHAPEL_MOON_GAP_CUTS[slice+1];
+    addBox(x0,x1,CHAPEL_MOON_GAP_GUARD_BOTTOM,CHAPEL_MOON_GAP_BOTTOMS[slice]);
+  }
+  const mesh=new THREE.Mesh(createChapelMoonBreachGeometry(boxes),material);
+  mesh.name='chapel-moon-breach-barrier';mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={isChapelMoonBreach:true,colliders:boxes};
+  group.add(mesh);wallColliders.push(...boxes);
+  return {mesh,colliders:boxes};
+}
+
+function addChapelMoonBreachRubble(group,breach){
+  if(!group||!breach||breach.rubbleAdded)return;
+  const random=seededRandom(0x6d6f6f6e),transform=new THREE.Object3D();
+  const blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),breach.stoneMaterial,20);
+  for(let i=0;i<14;i++){
+    const side=i%2===0?-1:1,width=0.32+random()*0.48,height=0.18+random()*0.28,depth=0.3+random()*0.48;
+    const outside=i%4===0;
+    transform.position.set(breach.centerX+side*(0.72+random()*0.88),breach.floorY+height/2,breach.wallZ+(outside?-1:1)*(0.55+random()*(outside?1.1:2.0)));
+    transform.rotation.set((random()-0.5)*0.32,random()*Math.PI*2,(random()-0.5)*0.28);
+    transform.scale.set(width,height,depth);transform.updateMatrix();blocks.setMatrixAt(i,transform.matrix);
+  }
+  // Rough remnants along both lower corners; keep the central 1.2 m route unobstructed.
+  for(let i=0;i<6;i++){
+    const side=i<3?-1:1,width=0.16+random()*0.08,height=0.12+random()*0.19,depth=0.22+random()*0.2;
+    transform.position.set(breach.centerX+side*(0.77+random()*0.04),breach.floorY+height/2,breach.wallZ+0.12+random()*0.28);
+    transform.rotation.set((random()-0.5)*0.3,random()*Math.PI*2,(random()-0.5)*0.24);
+    transform.scale.set(width,height,depth);transform.updateMatrix();blocks.setMatrixAt(14+i,transform.matrix);
+  }
+  blocks.name='chapel-moon-breach-floor-rubble-and-jagged-bottom-edge';blocks.instanceMatrix.needsUpdate=true;blocks.castShadow=true;blocks.receiveShadow=true;blocks.frustumCulled=false;
+  const chips=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.34,0),breach.rubbleMaterial,20);
+  for(let i=0;i<20;i++){
+    const side=i%2===0?-1:1,size=0.24+random()*0.42,outside=i%5===0;
+    transform.position.set(breach.centerX+side*(0.55+random()*1.15),breach.floorY+0.08+random()*0.1,breach.wallZ+(outside?-1:1)*(0.35+random()*2.35));
+    transform.rotation.set(random()*Math.PI,random()*Math.PI,random()*Math.PI);transform.scale.set(size,0.55+random()*0.7,size*0.8);transform.updateMatrix();chips.setMatrixAt(i,transform.matrix);
+  }
+  chips.name='chapel-moon-breach-stone-chips';chips.instanceMatrix.needsUpdate=true;chips.castShadow=true;chips.receiveShadow=true;chips.frustumCulled=false;
+  group.add(blocks,chips);breach.rubbleAdded=true;
+}
+
 function buildOedonChapelFoyer(room,floorY){
   if(!room||!scene) return;
   const group=new THREE.Group(),cx=room.roomX+ROOM_WORLD_SIZE/2,cz=room.roomZ+ROOM_WORLD_SIZE/2;
@@ -4093,7 +4174,11 @@ function buildOedonChapelFoyer(room,floorY){
     group.add(window);
   });
 
-  const moonGapCenterX=room.roomX+cellSize*6.75+3.33,moonColor=windowColors[2];
+  const moonGap=getChapelMoonGap(room.roomX),moonGapCenterX=moonGap.center,moonColor=windowColors[2];
+  const breachState={mesh:null,colliders:[],centerX:moonGapCenterX,wallZ:room.roomZ,floorY,group,stoneMaterial:chapelWall?chapelWall.material:stone,rubbleMaterial:darkStone,rubbleAdded:false};
+  group.userData.isOedonChapelFoyer=true;group.userData.moonBreach=breachState;
+  if(!campaignProgress.brokenSecrets[CHAPEL_MOON_BREACH_KEY])Object.assign(breachState,addChapelMoonBreachBarrier(group,room,floorY,breachState.stoneMaterial));
+  else addChapelMoonBreachRubble(group,breachState);
   const moonTargetX=moonGapCenterX+(cx-moonGapCenterX)*0.55,moonTargetZ=room.roomZ+cellSize*2.25;
   const moonLight=new THREE.DirectionalLight(moonColor,0.38);
   moonLight.position.set(moonGapCenterX,floorY+9.3,room.roomZ+0.5);
@@ -4372,16 +4457,14 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
           w:openingRight-openingLeft,h:openingTop-openingBottom,d:0.18,floorY,isChapelGlass:true});
         northCursor=openingRight;
       });
-      const moonGapStart=windowCenters[2]+2.48,moonGapEnd=windowCenters[2]+4.18;
+      const moonGap=getChapelMoonGap(roomX),moonGapStart=moonGap.start,moonGapEnd=moonGap.end;
       addNorth(northCursor,moonGapStart);
-      const gapGuardBottom=4.7,gapBottoms=[5.8,5.25,5.95,4.92,5.58,5.12],gapTops=[10.48,9.88,10.3,9.72,10.46,9.96];
-      const gapCuts=[0,0.13,0.36,0.54,0.69,0.88,1],gapWidth=moonGapEnd-moonGapStart;
-      // The continuous lower sill and its colliders prevent a floor-level exit;
-      // the stepped cuts above it make a jagged break down to roughly mid-glass.
-      addNorth(moonGapStart,moonGapEnd,gapGuardBottom,0);
-      for(let slice=0;slice<gapBottoms.length;slice++){
-        const x0=moonGapStart+gapWidth*gapCuts[slice],x1=moonGapStart+gapWidth*gapCuts[slice+1];
-        addNorth(x0,x1,gapBottoms[slice],gapGuardBottom);addNorth(x0,x1,wallHeight,gapTops[slice]);
+      const gapWidth=moonGapEnd-moonGapStart;
+      // Keep the jagged upper edge in the room batch; the lower wall is a separate
+      // charged-attack barrier built with the chapel so its mesh and colliders can be removed alone.
+      for(let slice=0;slice<CHAPEL_MOON_GAP_BOTTOMS.length;slice++){
+        const x0=moonGapStart+gapWidth*CHAPEL_MOON_GAP_CUTS[slice],x1=moonGapStart+gapWidth*CHAPEL_MOON_GAP_CUTS[slice+1];
+        addNorth(x0,x1,wallHeight,CHAPEL_MOON_GAP_TOPS[slice]);
       }
       addNorth(moonGapEnd,roomX+ROOM_WORLD_SIZE);
       addWest(roomZ,roomZ+ROOM_WORLD_SIZE);
@@ -5482,6 +5565,48 @@ function damageBreakableBarrier(attack){
       if(wall.hp<=0){campaignProgress.brokenSecrets[wall.id]=true;wallColliders=wallColliders.filter(c=>c!==wall.collider);rebuildWallCollisionGrid();wall.group.children.forEach((piece,i)=>{piece.position.y-=0.18+(i%3)*0.12;});sfx('break');player.screenShake=0.3;notify('КАМЕННЫЙ ЗАВАЛ РАЗРУШЕН — СЕКРЕТНЫЙ ПРОХОД ОТКРЫТ');SaveSystem.save();}
     }
   }
+}
+
+function damageChapelMoonBreach(attack){
+  if(!attack||!hunter||currentLocation!==0||campaignProgress.brokenSecrets[CHAPEL_MOON_BREACH_KEY])return false;
+  const chapel=envObjects.find(entry=>entry.mesh&&entry.mesh.userData&&entry.mesh.userData.isOedonChapelFoyer)?.mesh;
+  const breach=chapel?.userData?.moonBreach;
+  if(!breach?.mesh||!breach.mesh.parent)return false;
+  attack.hitEnv=attack.hitEnv||new Set();
+  if(attack.hitEnv.has(CHAPEL_MOON_BREACH_KEY)||hunter.position.z<breach.wallZ+0.2)return false;
+  if(Math.abs(hunter.position.y-breach.floorY)>1.6)return false;
+  const dx=breach.centerX-hunter.position.x,dz=breach.wallZ-hunter.position.z,distance=Math.hypot(dx,dz);
+  if(distance>attack.attackRange+1.0)return false;
+  let angle=Math.atan2(dx,dz)-attack.facingAngle;
+  while(angle>Math.PI)angle-=Math.PI*2;
+  while(angle<-Math.PI)angle+=Math.PI*2;
+  if(Math.abs(angle)>attack.attackAngle/2)return false;
+  if(!attack.isCharged){
+    attack.hitEnv.add(CHAPEL_MOON_BREACH_KEY);
+    notify('Только заряженные удары могут разрушить кладку');
+    return false;
+  }
+  attack.hitEnv.add(CHAPEL_MOON_BREACH_KEY);
+  const savedHits=Number(campaignProgress.chapelMoonBreachHits),hits=Math.max(0,Math.min(2,Number.isFinite(savedHits)?Math.floor(savedHits):0))+1;
+  campaignProgress.chapelMoonBreachHits=hits;
+  if(hits<3){
+    sfx('hit');player.screenShake=Math.max(player.screenShake||0,0.2);breach.hits=hits;
+    spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY+2.3,breach.wallZ),5);
+    notify(`Заряженный удар: ${hits}/3`);SaveSystem.save();
+    return true;
+  }
+
+  campaignProgress.brokenSecrets[CHAPEL_MOON_BREACH_KEY]=true;
+  const barrier=breach.mesh,removedColliders=new Set(breach.colliders);
+  if(barrier.parent)barrier.parent.remove(barrier);
+  barrier.geometry.dispose();
+  wallColliders=wallColliders.filter(collider=>!removedColliders.has(collider));
+  breach.mesh=null;breach.colliders=[];rebuildWallCollisionGrid();
+  addChapelMoonBreachRubble(chapel,breach);
+  spawnRockFragments(new THREE.Vector3(breach.centerX,breach.floorY,breach.wallZ),28,{duration:1.6,collapse:{width:1.7,height:5.95,depth:0.72,outwardZ:-1}});
+  sfx('break');player.screenShake=Math.max(player.screenShake||0,0.48);
+  notify('СТЕНА ОБРУШИЛАСЬ — СЕКРЕТНЫЙ ПРОХОД ОТКРЫТ');SaveSystem.save();
+  return true;
 }
 
 ;
@@ -9739,6 +9864,7 @@ function resolveAttackHits(){
   if(!player.currentAttack || !hunter) return;
   const ca = player.currentAttack;
   damageBreakableBarrier(ca);
+  damageChapelMoonBreach(ca);
   breakCathedralRockClusterFromMelee(ca);
   const pAng = ca.facingAngle ?? hunter.rotation.y;
   const weaponBonus = 1 + player.weaponLevel * 0.08;
@@ -12681,7 +12807,7 @@ function startGame(loadSave,difficulty='easy'){
       selectedDifficulty = isValidDifficulty(difficulty) ? difficulty : 'easy';
       gameTime = 0;
       completionTime = null;
-      campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{}};
+      campaignProgress = {cityBoss:false,buildingBoss:false,mountainBoss:false,castleBoss:false,liftActivated:false,castleChainShot:false,brokenSecrets:{},stageBossRoutes:{},shortcutGates:{},chapelMoonBreachHits:0};
       player.hp = 100; player.maxHp = 100;
       player.level = 10;
       player.stats = {vig:10,end:10,str:10,skl:10,blt:10};

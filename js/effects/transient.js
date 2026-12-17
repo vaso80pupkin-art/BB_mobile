@@ -38,22 +38,27 @@ function spawnBlood(pos,count=15,color=0x880000){
   scene.add(pts);
   bloodParticles.push({mesh:pts,velocities:v,life:1,maxLife:1});
 }
-function spawnRockFragments(pos,count=8){
+function spawnRockFragments(pos,count=8,options={}){
   if(!scene)return;
   const group=new THREE.Group(),fragments=[];
   const geometry=new THREE.DodecahedronGeometry(0.18,0);
   const material=new THREE.MeshStandardMaterial({color:0x74797b,roughness:0.96,flatShading:true,transparent:true,opacity:1,depthWrite:false});
+  const collapse=options.collapse,duration=options.duration||1.2;
   for(let i=0;i<count;i++){
     const mesh=new THREE.Mesh(geometry,material);
-    mesh.position.set((Math.random()-0.5)*0.55,Math.random()*0.35,(Math.random()-0.5)*0.55);
+    if(collapse)mesh.position.set((Math.random()-0.5)*collapse.width,0.2+Math.random()*collapse.height,(Math.random()-0.5)*collapse.depth);
+    else mesh.position.set((Math.random()-0.5)*0.55,Math.random()*0.35,(Math.random()-0.5)*0.55);
     mesh.scale.set(0.65+Math.random()*0.75,0.65+Math.random()*0.75,0.65+Math.random()*0.75);
     mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
-    fragments.push({mesh,velocity:new THREE.Vector3((Math.random()-0.5)*3.4,2.2+Math.random()*3.2,(Math.random()-0.5)*3.4),spin:new THREE.Vector3((Math.random()-0.5)*12,(Math.random()-0.5)*12,(Math.random()-0.5)*12)});
+    const velocity=collapse
+      ?new THREE.Vector3((Math.random()-0.5)*1.8,-0.5+Math.random()*1.5,(collapse.outwardZ||0)*(0.4+Math.random()*2.2)+(Math.random()-0.5)*0.7)
+      :new THREE.Vector3((Math.random()-0.5)*3.4,2.2+Math.random()*3.2,(Math.random()-0.5)*3.4);
+    fragments.push({mesh,velocity,spin:new THREE.Vector3((Math.random()-0.5)*12,(Math.random()-0.5)*12,(Math.random()-0.5)*12)});
     group.add(mesh);
   }
   group.position.copy(pos);
   scene.add(group);
-  bloodParticles.push({mesh:group,fragments,material,life:1.2,maxLife:1.2});
+  bloodParticles.push({mesh:group,fragments,material,life:duration,maxLife:duration});
 }
 function damageFlash(){
   const f = $('dmgFlash');

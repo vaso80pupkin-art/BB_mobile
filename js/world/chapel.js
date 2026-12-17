@@ -54,6 +54,73 @@ function getChapelWindowRayTexture(){
   return chapelWindowRayTexture;
 }
 
+function createChapelMoonBreachGeometry(boxes){
+  const unit=new THREE.BoxGeometry(1,1,1),p=unit.attributes.position.array,n=unit.attributes.normal.array,u=unit.attributes.uv.array,idx=unit.index.array;
+  const positions=[],normals=[],uvs=[],indices=[];
+  boxes.forEach(box=>{
+    const width=box.maxX-box.minX,height=box.maxY-box.minY,depth=box.maxZ-box.minZ,cx=(box.minX+box.maxX)/2,cy=(box.minY+box.maxY)/2,cz=(box.minZ+box.maxZ)/2,base=positions.length/3;
+    for(let i=0;i<p.length;i+=3)positions.push(p[i]*width+cx,p[i+1]*height+cy,p[i+2]*depth+cz);
+    for(let i=0;i<n.length;i++)normals.push(n[i]);
+    for(let i=0;i<u.length;i+=2){
+      const faceWidth=Math.abs(n[(i/2)*3])>0.5?depth:width;
+      uvs.push(u[i]*Math.max(0.5,faceWidth/4.5),u[i+1]*Math.max(0.5,height/4.5));
+    }
+    for(let i=0;i<idx.length;i++)indices.push(base+idx[i]);
+  });
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);geometry.computeBoundingSphere();unit.dispose();
+  return geometry;
+}
+
+function addChapelMoonBreachBarrier(group,room,floorY,material){
+  const gap=getChapelMoonGap(room.roomX),width=gap.end-gap.start,depth=0.72,boxes=[];
+  const addBox=(minX,maxX,bottom,top)=>{
+    const minY=floorY+bottom,maxY=floorY+top,minZ=room.roomZ-depth/2,maxZ=room.roomZ+depth/2;
+    boxes.push({minX,maxX,minY,maxY,minZ,maxZ,cx:(minX+maxX)/2,cy:(minY+maxY)/2,cz:room.roomZ,w:maxX-minX,h:maxY-minY,d:depth,floorY,isChapelMoonBreach:true});
+  };
+  addBox(gap.start,gap.end,0,CHAPEL_MOON_GAP_GUARD_BOTTOM);
+  for(let slice=0;slice<CHAPEL_MOON_GAP_BOTTOMS.length;slice++){
+    const x0=gap.start+width*CHAPEL_MOON_GAP_CUTS[slice],x1=gap.start+width*CHAPEL_MOON_GAP_CUTS[slice+1];
+    addBox(x0,x1,CHAPEL_MOON_GAP_GUARD_BOTTOM,CHAPEL_MOON_GAP_BOTTOMS[slice]);
+  }
+  const mesh=new THREE.Mesh(createChapelMoonBreachGeometry(boxes),material);
+  mesh.name='chapel-moon-breach-barrier';mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={isChapelMoonBreach:true,colliders:boxes};
+  group.add(mesh);wallColliders.push(...boxes);
+  return {mesh,colliders:boxes};
+}
+
+function addChapelMoonBreachRubble(group,breach){
+  if(!group||!breach||breach.rubbleAdded)return;
+  const random=seededRandom(0x6d6f6f6e),transform=new THREE.Object3D();
+  const blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),breach.stoneMaterial,20);
+  for(let i=0;i<14;i++){
+    const side=i%2===0?-1:1,width=0.32+random()*0.48,height=0.18+random()*0.28,depth=0.3+random()*0.48;
+    const outside=i%4===0;
+    transform.position.set(breach.centerX+side*(0.72+random()*0.88),breach.floorY+height/2,breach.wallZ+(outside?-1:1)*(0.55+random()*(outside?1.1:2.0)));
+    transform.rotation.set((random()-0.5)*0.32,random()*Math.PI*2,(random()-0.5)*0.28);
+    transform.scale.set(width,height,depth);transform.updateMatrix();blocks.setMatrixAt(i,transform.matrix);
+  }
+  // Rough remnants along both lower corners; keep the central 1.2 m route unobstructed.
+  for(let i=0;i<6;i++){
+    const side=i<3?-1:1,width=0.16+random()*0.08,height=0.12+random()*0.19,depth=0.22+random()*0.2;
+    transform.position.set(breach.centerX+side*(0.77+random()*0.04),breach.floorY+height/2,breach.wallZ+0.12+random()*0.28);
+    transform.rotation.set((random()-0.5)*0.3,random()*Math.PI*2,(random()-0.5)*0.24);
+    transform.scale.set(width,height,depth);transform.updateMatrix();blocks.setMatrixAt(14+i,transform.matrix);
+  }
+  blocks.name='chapel-moon-breach-floor-rubble-and-jagged-bottom-edge';blocks.instanceMatrix.needsUpdate=true;blocks.castShadow=true;blocks.receiveShadow=true;blocks.frustumCulled=false;
+  const chips=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.34,0),breach.rubbleMaterial,20);
+  for(let i=0;i<20;i++){
+    const side=i%2===0?-1:1,size=0.24+random()*0.42,outside=i%5===0;
+    transform.position.set(breach.centerX+side*(0.55+random()*1.15),breach.floorY+0.08+random()*0.1,breach.wallZ+(outside?-1:1)*(0.35+random()*2.35));
+    transform.rotation.set(random()*Math.PI,random()*Math.PI,random()*Math.PI);transform.scale.set(size,0.55+random()*0.7,size*0.8);transform.updateMatrix();chips.setMatrixAt(i,transform.matrix);
+  }
+  chips.name='chapel-moon-breach-stone-chips';chips.instanceMatrix.needsUpdate=true;chips.castShadow=true;chips.receiveShadow=true;chips.frustumCulled=false;
+  group.add(blocks,chips);breach.rubbleAdded=true;
+}
+
 function buildOedonChapelFoyer(room,floorY){
   if(!room||!scene) return;
   const group=new THREE.Group(),cx=room.roomX+ROOM_WORLD_SIZE/2,cz=room.roomZ+ROOM_WORLD_SIZE/2;
@@ -247,7 +314,11 @@ function buildOedonChapelFoyer(room,floorY){
     group.add(window);
   });
 
-  const moonGapCenterX=room.roomX+cellSize*6.75+3.33,moonColor=windowColors[2];
+  const moonGap=getChapelMoonGap(room.roomX),moonGapCenterX=moonGap.center,moonColor=windowColors[2];
+  const breachState={mesh:null,colliders:[],centerX:moonGapCenterX,wallZ:room.roomZ,floorY,group,stoneMaterial:chapelWall?chapelWall.material:stone,rubbleMaterial:darkStone,rubbleAdded:false};
+  group.userData.isOedonChapelFoyer=true;group.userData.moonBreach=breachState;
+  if(!campaignProgress.brokenSecrets[CHAPEL_MOON_BREACH_KEY])Object.assign(breachState,addChapelMoonBreachBarrier(group,room,floorY,breachState.stoneMaterial));
+  else addChapelMoonBreachRubble(group,breachState);
   const moonTargetX=moonGapCenterX+(cx-moonGapCenterX)*0.55,moonTargetZ=room.roomZ+cellSize*2.25;
   const moonLight=new THREE.DirectionalLight(moonColor,0.38);
   moonLight.position.set(moonGapCenterX,floorY+9.3,room.roomZ+0.5);

@@ -100,6 +100,7 @@ function resolveAttackHits(){
   if(!player.currentAttack || !hunter) return;
   const ca = player.currentAttack;
   damageBreakableBarrier(ca);
+  damageChapelMoonBreach(ca);
   breakCathedralRockClusterFromMelee(ca);
   const pAng = ca.facingAngle ?? hunter.rotation.y;
   const weaponBonus = 1 + player.weaponLevel * 0.08;

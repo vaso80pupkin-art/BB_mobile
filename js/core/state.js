@@ -189,6 +189,15 @@ const mazeSize = 9;
 const ROOM_COLS = 5, ROOM_ROWS = 2, ROOMS_PER_FLOOR = ROOM_COLS * ROOM_ROWS;
 const FLOOR_HEIGHT = 17, FLOOR_LEVELS = [0, FLOOR_HEIGHT], ROOM_WORLD_SIZE = mazeSize * cellSize;
 const STAGE_WORLD_WIDTH = ROOM_COLS * ROOM_WORLD_SIZE, STAGE_WORLD_DEPTH = ROOM_ROWS * ROOM_WORLD_SIZE;
+const CHAPEL_MOON_BREACH_KEY = 'chapel-moon-breach';
+const CHAPEL_MOON_GAP_GUARD_BOTTOM = 4.7;
+const CHAPEL_MOON_GAP_BOTTOMS = [5.8,5.25,5.95,4.92,5.58,5.12];
+const CHAPEL_MOON_GAP_TOPS = [10.48,9.88,10.3,9.72,10.46,9.96];
+const CHAPEL_MOON_GAP_CUTS = [0,0.13,0.36,0.54,0.69,0.88,1];
+function getChapelMoonGap(roomX){
+  const windowCenter=roomX+cellSize*6.75;
+  return {start:windowCenter+2.48,end:windowCenter+4.18,center:windowCenter+3.33};
+}
 const STAGE_COORDINATE_X_OFFSETS = [0,600,1100,1700];
 function getStageCoordinateOffset(locationIndex){return STAGE_COORDINATE_X_OFFSETS[locationIndex]||0;}
 let stageBounds = {minX:-STAGE_WORLD_WIDTH/2,minZ:-STAGE_WORLD_DEPTH/2,maxX:STAGE_WORLD_WIDTH/2,maxZ:STAGE_WORLD_DEPTH/2};
@@ -196,7 +205,7 @@ let currentFloorIndex = 0, lastRoomNotice = '';
 let currentLocation = 0;
 let stageSpawnExclusionsByFloor = [[], []];
 let stageSpawnFacingTargets = Object.create(null);
-let campaignProgress = { cityBoss:false, buildingBoss:false, mountainBoss:false, castleBoss:false, liftActivated:false, castleChainShot:false, brokenSecrets:{}, stageBossRoutes:{} };
+let campaignProgress = { cityBoss:false, buildingBoss:false, mountainBoss:false, castleBoss:false, liftActivated:false, castleChainShot:false, brokenSecrets:{}, stageBossRoutes:{}, chapelMoonBreachHits:0 };
 let stageBossRoutesEnabled=true, stageRouteBranch=null, stageRoutePreviousRoom=null, stageRouteRooms=null;
 let stageRouteExit=null;
 const LOCATIONS = ['ЦЕНТРАЛЬНЫЙ ЯРНАМ','КАФЕДРАЛЬНЫЙ КВАРТАЛ','ГОРНЫЙ ПЕРЕВАЛ','ПАУЧИЙ ЗАМОК'];

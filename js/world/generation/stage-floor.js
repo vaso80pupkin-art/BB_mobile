@@ -154,16 +154,14 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
           w:openingRight-openingLeft,h:openingTop-openingBottom,d:0.18,floorY,isChapelGlass:true});
         northCursor=openingRight;
       });
-      const moonGapStart=windowCenters[2]+2.48,moonGapEnd=windowCenters[2]+4.18;
+      const moonGap=getChapelMoonGap(roomX),moonGapStart=moonGap.start,moonGapEnd=moonGap.end;
       addNorth(northCursor,moonGapStart);
-      const gapGuardBottom=4.7,gapBottoms=[5.8,5.25,5.95,4.92,5.58,5.12],gapTops=[10.48,9.88,10.3,9.72,10.46,9.96];
-      const gapCuts=[0,0.13,0.36,0.54,0.69,0.88,1],gapWidth=moonGapEnd-moonGapStart;
-      // The continuous lower sill and its colliders prevent a floor-level exit;
-      // the stepped cuts above it make a jagged break down to roughly mid-glass.
-      addNorth(moonGapStart,moonGapEnd,gapGuardBottom,0);
-      for(let slice=0;slice<gapBottoms.length;slice++){
-        const x0=moonGapStart+gapWidth*gapCuts[slice],x1=moonGapStart+gapWidth*gapCuts[slice+1];
-        addNorth(x0,x1,gapBottoms[slice],gapGuardBottom);addNorth(x0,x1,wallHeight,gapTops[slice]);
+      const gapWidth=moonGapEnd-moonGapStart;
+      // Keep the jagged upper edge in the room batch; the lower wall is a separate
+      // charged-attack barrier built with the chapel so its mesh and colliders can be removed alone.
+      for(let slice=0;slice<CHAPEL_MOON_GAP_BOTTOMS.length;slice++){
+        const x0=moonGapStart+gapWidth*CHAPEL_MOON_GAP_CUTS[slice],x1=moonGapStart+gapWidth*CHAPEL_MOON_GAP_CUTS[slice+1];
+        addNorth(x0,x1,wallHeight,CHAPEL_MOON_GAP_TOPS[slice]);
       }
       addNorth(moonGapEnd,roomX+ROOM_WORLD_SIZE);
       addWest(roomZ,roomZ+ROOM_WORLD_SIZE);
