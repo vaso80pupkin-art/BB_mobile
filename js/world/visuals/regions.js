@@ -414,24 +414,23 @@ function addCathedralGroundTierVisuals(group,groundRooms){
     });
     if(candidates.length&&lampFaces.length<5)lampFaces.push(candidates[0]);
   });
-  const lights=[],flameBases=[];
+  const lights=[];
   if(lampFaces.length){
     const bronze=new THREE.MeshStandardMaterial({color:0x55432e,metalness:0.66,roughness:0.42});
     const bracket=new THREE.InstancedMesh(new THREE.BoxGeometry(0.68,0.13,0.16),bronze,lampFaces.length);
     const stem=new THREE.InstancedMesh(new THREE.BoxGeometry(0.13,0.52,0.13),bronze,lampFaces.length);
-    const flameMaterial=new THREE.MeshBasicMaterial({color:0xffa14c,toneMapped:false});
-    const flames=new THREE.InstancedMesh(new THREE.SphereGeometry(0.15,8,6),flameMaterial,lampFaces.length);
+    const flameGeometry=createAltarFlameGeometry();
     const transform=new THREE.Object3D();
     lampFaces.forEach((face,index)=>{
       const x=face.x+face.nx*0.48,z=face.z+face.nz*0.48,y=face.floorY+4.55;
       transform.position.set(x,y-0.16,z);transform.rotation.set(0,face.yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();bracket.setMatrixAt(index,transform.matrix);
       transform.position.set(x,y-0.31,z);transform.updateMatrix();stem.setMatrixAt(index,transform.matrix);
-      transform.position.set(x+face.nx*0.18,y+0.19,z+face.nz*0.18);transform.scale.set(0.8,1.3,0.8);transform.updateMatrix();flames.setMatrixAt(index,transform.matrix);
-      flameBases.push({x:x+face.nx*0.18,y:y+0.19,z:z+face.nz*0.18,phase:index*1.73,scale:0.8});
+      const flame=createCandleFlameMesh(flameGeometry,{x:x+face.nx*0.18,y,z:z+face.nz*0.18,scaleX:0.3,scaleY:0.36,scaleZ:0.3,phase:index*1.73});
+      altarFireRefs.push(flame);group.add(flame);
       const light=new THREE.PointLight(0xff9a48,1.15,12,2);light.position.set(x+face.nx*0.35,y+0.26,z+face.nz*0.35);
       light.castShadow=false;registerGraphicsPointLight(light);group.add(light);lights.push(light);
     });
-    [bracket,stem,flames].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);});
+    [bracket,stem].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);});
     for(const [dx,dz] of [[-8,-7],[10,9]]){
       const coolFill=new THREE.PointLight(0x779bb9,0.36,18,2);
       coolFill.position.set(centerX+dx,floorY+6.2,centerZ+dz);coolFill.castShadow=false;group.add(coolFill);
@@ -459,8 +458,8 @@ function addCathedralGroundTierVisuals(group,groundRooms){
         transform.scale.set(patch.sx,patch.sz,1);transform.updateMatrix();fog.setMatrixAt(index,transform.matrix);
       });
       fog.instanceMatrix.needsUpdate=true;fog.frustumCulled=false;fog.renderOrder=3;group.add(fog);
-      cathedralGroundTierAtmosphere={fog,fogPatches:fogCandidates,flames,flameBases,lights,lastUpdate:0};
-    }else cathedralGroundTierAtmosphere={flames,flameBases,lights,lastUpdate:0};
+      cathedralGroundTierAtmosphere={fog,fogPatches:fogCandidates,lights,lastUpdate:0};
+    }else cathedralGroundTierAtmosphere={lights,lastUpdate:0};
   }else cathedralGroundTierAtmosphere=null;
 }
 
@@ -478,16 +477,6 @@ function updateCathedralGroundTierAtmosphere(time){
       transform.updateMatrix();state.fog.setMatrixAt(index,transform.matrix);
     });
     state.fog.instanceMatrix.needsUpdate=true;
-  }
-  if(state.flames){
-    state.flameBases.forEach((flame,index)=>{
-      const pulse=0.91+Math.sin(time*8+flame.phase)*0.09+Math.sin(time*14+flame.phase*0.7)*0.04;
-      transform.position.set(flame.x,flame.y+Math.sin(time*10+flame.phase)*0.025,flame.z);
-      transform.rotation.set(0,flame.phase,Math.sin(time*5+flame.phase)*0.08);
-      transform.scale.set(flame.scale*(0.92+Math.sin(time*7+flame.phase)*0.06),flame.scale*pulse,flame.scale*(0.9+Math.cos(time*9+flame.phase)*0.05));
-      transform.updateMatrix();state.flames.setMatrixAt(index,transform.matrix);
-    });
-    state.flames.instanceMatrix.needsUpdate=true;
   }
   state.lights.forEach((light,index)=>{light.intensity=1.04+Math.sin(time*8+index*1.73)*0.09+Math.sin(time*13+index*0.71)*0.045;});
 }

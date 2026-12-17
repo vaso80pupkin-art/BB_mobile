@@ -2,6 +2,7 @@ window.addEventListener('load', () => {
   const btnStart = $('btnStart');
   const btnContinue = $('btnContinue');
   const difficultyOverlay = $('difficultyOverlay');
+  const difficultyCloseBtn = $('difficultyCloseBtn');
   const completionContinue = $('completionContinue');
   const btnLandscapeMode = $('btnLandscapeMode');
   if(btnLandscapeMode) btnLandscapeMode.addEventListener('click', requestLandscapeMode);
@@ -25,7 +26,7 @@ window.addEventListener('load', () => {
       if(Date.now()-lastTouchEndAt<800){event.preventDefault();event.stopImmediatePropagation();}
     },true);
   }
-  document.querySelectorAll('.menu-btn,.menu-project-btn,.difficulty-option,#btnLandscapeMode').forEach(enableTapFallback);
+  document.querySelectorAll('.menu-btn,.menu-project-btn,.difficulty-option,.difficulty-close,#btnLandscapeMode').forEach(enableTapFallback);
   if(btnStart){
     btnStart.addEventListener('click', () => {
       try {
@@ -34,6 +35,12 @@ window.addEventListener('load', () => {
         console.error('[BB] btnStart handler error:', err);
         alert('Ошибка: ' + err.message);
       }
+    });
+  }
+  if(difficultyCloseBtn){
+    difficultyCloseBtn.addEventListener('click',()=>{
+      if(difficultyOverlay){ difficultyOverlay.hidden=true; difficultyOverlay.classList.remove('show'); }
+      if(btnStart)btnStart.focus();
     });
   }
   document.querySelectorAll('[data-difficulty]').forEach(button=>button.addEventListener('click',()=>{

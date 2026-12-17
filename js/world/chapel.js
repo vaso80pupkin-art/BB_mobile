@@ -465,9 +465,7 @@ function buildOedonChapelFoyer(room,floorY){
     const holder=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.21,0.08,10),holderMat);holder.position.set(x,floorY+1.44,z);holder.castShadow=true;group.add(holder);
     const candleBase=floorY+1.48,candle=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.11,height,10),candleMat);
     candle.position.set(x,candleBase+height/2,z);candle.castShadow=true;group.add(candle);
-    const flameHeight=0.27+(index%2)*0.035,candleFlame=new THREE.Mesh(flameGeometry,new THREE.MeshBasicMaterial({color:0xffbd5a,transparent:true,opacity:0.88,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
-    candleFlame.position.set(x,candleBase+height+0.015,z);candleFlame.scale.set(0.1,flameHeight,0.1);candleFlame.renderOrder=4;
-    candleFlame.userData={baseX:candleFlame.position.x,baseY:candleFlame.position.y,baseZ:candleFlame.position.z,baseScaleX:0.1,baseScaleY:flameHeight,baseScaleZ:0.1,baseRotation:0,phase:index*0.91+x*0.13,baseOpacity:0.88};
+    const flameHeight=0.27+(index%2)*0.035,candleFlame=createCandleFlameMesh(flameGeometry,{x,y:candleBase+height+0.015,z,scaleX:0.1,scaleY:flameHeight,scaleZ:0.1,phase:index*0.91+x*0.13});
     altarFireRefs.push(candleFlame);group.add(candleFlame);
   });
   const emberGeometry=new THREE.SphereGeometry(1,7,6);

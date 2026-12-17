@@ -26,7 +26,9 @@
 
 .difficulty-overlay{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;background:rgba(2,1,3,.78);backdrop-filter:blur(4px)}
 .difficulty-overlay.show{display:flex}
-.difficulty-panel{width:min(92vw,440px);padding:24px 26px 28px;border:1px solid rgba(190,151,82,.72);background:radial-gradient(circle at 50% 0,rgba(100,20,18,.32),transparent 65%),#090506;box-shadow:0 12px 48px rgba(0,0,0,.72);text-align:center}
+.difficulty-panel{position:relative;width:min(92vw,440px);padding:24px 26px 28px;border:1px solid rgba(190,151,82,.72);background:radial-gradient(circle at 50% 0,rgba(100,20,18,.32),transparent 65%),#090506;box-shadow:0 12px 48px rgba(0,0,0,.72);text-align:center}
+.difficulty-close{position:absolute;top:8px;right:8px;width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid rgba(190,151,82,.72);border-radius:50%;background:rgba(30,10,10,.92);color:#ddb858;font:400 20px/1 Arial,sans-serif;cursor:pointer;touch-action:manipulation;transition:background .18s,border-color .18s,color .18s}
+.difficulty-close:hover,.difficulty-close:focus-visible{background:rgba(92,25,22,.95);border-color:#e0bc67;color:#f0d587;outline:2px solid rgba(224,188,103,.32);outline-offset:2px}
 .difficulty-kicker{color:#8a7858;font-size:10px;letter-spacing:3px;margin-bottom:6px}
 .difficulty-panel h2{color:#ddb858;font-family:'Cinzel Decorative',serif;font-size:18px;letter-spacing:2px;margin:0 0 18px}
 .difficulty-options{display:flex;gap:9px;justify-content:center}
