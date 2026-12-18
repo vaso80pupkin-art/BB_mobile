@@ -175,7 +175,7 @@ if(!modelFlip && hunterModelYaw !== null){
 }
 if(modelFlip) hunterModelYaw = Math.PI;
 let sceneInitialized = false;
-let enemies = [], wallMeshes = [], wallColliders = [], floorMeshes = [], stairs = [], chests = [], lanterns = [], envObjects = [];
+let enemies = [], wallMeshes = [], wallColliders = [], floorMeshes = [], stairs = [], chests = [], hiddenChestRecords = [], lanterns = [], envObjects = [];
 let graphicsPointLights = [], activeGraphicsShadowPointLight = null;
 let bloodParticles = [], dustMotes = [], rainDrops = [];
 let attackTrails = [], parryIndicators = [], toolProjectiles = [];

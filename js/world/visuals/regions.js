@@ -145,6 +145,22 @@ function buildYharnamStreetVisuals(floorRooms){
   if(group.children.length){scene.add(group);envObjects.push({mesh:group});}
 }
 
+function collectBenchFaces(rooms,seed){
+  const candidates=collectRegionalWallFaces(rooms,seed,true),byRoom=new Map(),random=seededRandom(seed>>>0);
+  candidates.forEach(face=>{
+    const key=`${face.floorIndex}:${face.roomIndex}`;
+    if(!byRoom.has(key))byRoom.set(key,[]);
+    byRoom.get(key).push(face);
+  });
+  const selected=[];
+  rooms.forEach(room=>{
+    if(room.floorIndex===0&&room.roomIndex===0)return;
+    const choices=byRoom.get(`${room.floorIndex}:${room.roomIndex}`)||[];
+    if(choices.length)selected.push(choices[Math.floor(random()*choices.length)]);
+  });
+  return selected;
+}
+
 function buildCathedralInteriorVisuals(floorRooms){
   const group=new THREE.Group(),rooms=floorRooms.flat();
   const entrance=rooms.find(room=>room.floorIndex===0&&room.roomIndex===0);
@@ -157,18 +173,17 @@ function buildCathedralInteriorVisuals(floorRooms){
   if(entrance)addArchedWallDetails(group,[entrance],entranceArch);
   const otherRooms=rooms.filter(room=>room!==entrance);
   addArchedWallDetails(group,otherRooms,{...entranceArch,panelMap:null,seed:0x72ca7e,maxPanels:8,width:1.8,height:3.3,baseY:2.8,skipStartingChapel:true});
-  const entranceFaces=entrance?collectRegionalWallFaces([entrance],0x6ab1e5).slice(0,3):[];
-  const faces=[...entranceFaces,...collectRegionalWallFaces(otherRooms,0x6ab1e5,true).slice(0,4)];
+  const faces=collectBenchFaces(rooms,0x6ab1e5);
   if(faces.length){
     const wood=new THREE.MeshStandardMaterial({color:0x5a4635,roughness:0.94});
-    const seatGeo=new THREE.BoxGeometry(1.75,0.16,0.52),legGeo=new THREE.BoxGeometry(0.14,0.46,0.15),backGeo=new THREE.BoxGeometry(1.75,0.46,0.12);
+    const seatGeo=new THREE.BoxGeometry(3.5,0.32,1.04),legGeo=new THREE.BoxGeometry(0.28,0.92,0.3),backGeo=new THREE.BoxGeometry(3.5,0.92,0.24);
     const seats=new THREE.InstancedMesh(seatGeo,wood,faces.length),legs=new THREE.InstancedMesh(legGeo,wood,faces.length*4),backs=new THREE.InstancedMesh(backGeo,wood,faces.length),dummy=new THREE.Object3D();
     let legIndex=0;
     const worldPosition=(face,lx,lz)=>({x:face.x+face.nx*0.75+lx*Math.cos(face.yaw)+lz*Math.sin(face.yaw),z:face.z+face.nz*0.75-lx*Math.sin(face.yaw)+lz*Math.cos(face.yaw)});
     faces.forEach((face,index)=>{
-      const seat=worldPosition(face,0,0);dummy.position.set(seat.x,face.floorY+0.52,seat.z);dummy.rotation.set(0,face.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();seats.setMatrixAt(index,dummy.matrix);
-      const back=worldPosition(face,0,-0.16);dummy.position.set(back.x,face.floorY+0.83,back.z);dummy.rotation.set(0,face.yaw,0);dummy.updateMatrix();backs.setMatrixAt(index,dummy.matrix);
-      for(const lx of [-0.68,0.68])for(const lz of [-0.16,0.16]){
+      const seat=worldPosition(face,0,0);dummy.position.set(seat.x,face.floorY+1.04,seat.z);dummy.rotation.set(0,face.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();seats.setMatrixAt(index,dummy.matrix);
+      const back=worldPosition(face,0,-0.32);dummy.position.set(back.x,face.floorY+1.66,back.z);dummy.rotation.set(0,face.yaw,0);dummy.updateMatrix();backs.setMatrixAt(index,dummy.matrix);
+      for(const lx of [-1.36,1.36])for(const lz of [-0.32,0.32]){
         const p=worldPosition(face,lx,lz);dummy.position.set(p.x,face.floorY+0.24,p.z);dummy.rotation.set(0,face.yaw,0);dummy.updateMatrix();legs.setMatrixAt(legIndex++,dummy.matrix);
       }
     });

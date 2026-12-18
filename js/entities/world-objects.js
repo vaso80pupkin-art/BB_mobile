@@ -1,4 +1,4 @@
-function spawnChest(x,z,floorY=0,lootOverride=null){
+function spawnChest(x,z,floorY=0,lootOverride=null,options={}){
   if(!scene) return;
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({color:0x8a6828,metalness:0.85,roughness:0.4});
@@ -19,8 +19,26 @@ function spawnChest(x,z,floorY=0,lootOverride=null){
     {type:'tool',tool:['molotov','knife','firepaper'][Math.floor(Math.random()*3)],amount: 1 + Math.floor(Math.random()*2)}
   ];
   g.userData = {opened:false, loot:lootOverride||loots[Math.floor(Math.random()*loots.length)]};
+  const chest={mesh:g,...g.userData,roomIndex:options.roomIndex,floorIndex:options.floorIndex,hiddenInBarrel:!!options.hiddenInBarrel};
+  if(chest.hiddenInBarrel){ hiddenChestRecords.push(chest); return chest; }
   scene.add(g);
-  chests.push({mesh:g,...g.userData});
+  chests.push(chest);
+  return chest;
+}
+
+function takeHiddenChestForBarrel(roomIndex,floorIndex){
+  const index=hiddenChestRecords.findIndex(chest=>chest.roomIndex===roomIndex&&chest.floorIndex===floorIndex);
+  return index<0?null:hiddenChestRecords.splice(index,1)[0];
+}
+
+function revealChestFromBarrel(barrel,position){
+  const chest=barrel&&barrel.containedChest;
+  if(!chest||!chest.mesh||chest.opened)return null;
+  chest.hiddenInBarrel=false;
+  chest.mesh.position.set(position.x,barrel.floorY,position.z);
+  scene.add(chest.mesh);
+  chests.push(chest);
+  return chest;
 }
 function spawnLantern(x,z,isRespawn=false,floorY=0){
   if(!scene) return null;
@@ -60,4 +78,3 @@ function spawnLantern(x,z,isRespawn=false,floorY=0){
   lanterns.push({mesh:g,light,glow:glowSprite,baseIntensity:isRespawn?4.0:2.8,isRespawn});
   return lanterns[lanterns.length-1];
 }
-

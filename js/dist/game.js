@@ -223,7 +223,7 @@ if(!modelFlip && hunterModelYaw !== null){
 }
 if(modelFlip) hunterModelYaw = Math.PI;
 let sceneInitialized = false;
-let enemies = [], wallMeshes = [], wallColliders = [], floorMeshes = [], stairs = [], chests = [], lanterns = [], envObjects = [];
+let enemies = [], wallMeshes = [], wallColliders = [], floorMeshes = [], stairs = [], chests = [], hiddenChestRecords = [], lanterns = [], envObjects = [];
 let graphicsPointLights = [], activeGraphicsShadowPointLight = null;
 let bloodParticles = [], dustMotes = [], rainDrops = [];
 let attackTrails = [], parryIndicators = [], toolProjectiles = [];
@@ -6276,7 +6276,7 @@ function clearWorld(){
     scene.remove(object);
     disposeWorldAssetWithDetachedMeshes(object,shared,disposed);
   };
-  [...enemies,...chests,...lanterns,...envObjects].forEach(object=>removeObject(object&&object.mesh));
+  [...enemies,...chests,...hiddenChestRecords,...lanterns,...envObjects].forEach(object=>removeObject(object&&object.mesh));
   floorMeshes.forEach(removeObject);
   wallMeshes.forEach(wall=>removeObject(wall&&(wall.mesh||(!wall.isDeco?wall:null))));
   dustMotes.forEach(mote=>removeObject(mote&&mote.mesh));
@@ -6291,7 +6291,7 @@ function clearWorld(){
   removeObject(bloodStainMesh);
   bloodStainMesh = null;
   if(typeof releaseCathedralPbrSurfaceResources==='function')releaseCathedralPbrSurfaceResources();
-  enemies = []; breakableBarrels = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; lanterns = []; envObjects = [];
+  enemies = []; breakableBarrels = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; hiddenChestRecords = []; lanterns = []; envObjects = [];
   bloodParticles=[];dustMotes = []; ambientCreatures=[]; attackTrails = []; parryIndicators = []; toolProjectiles = [];
   mountainWalkableSurfaces=[];mountainFallZones=[];mountainFloorVoids=[];
   if(typeof cathedralExteriorBounds!=='undefined'){cathedralExteriorBounds=null;cathedralExteriorSurfaces=[];cathedralExteriorRamps=[];cathedralFatalFallZones=[];}
@@ -6465,6 +6465,22 @@ function buildYharnamStreetVisuals(floorRooms){
   if(group.children.length){scene.add(group);envObjects.push({mesh:group});}
 }
 
+function collectBenchFaces(rooms,seed){
+  const candidates=collectRegionalWallFaces(rooms,seed,true),byRoom=new Map(),random=seededRandom(seed>>>0);
+  candidates.forEach(face=>{
+    const key=`${face.floorIndex}:${face.roomIndex}`;
+    if(!byRoom.has(key))byRoom.set(key,[]);
+    byRoom.get(key).push(face);
+  });
+  const selected=[];
+  rooms.forEach(room=>{
+    if(room.floorIndex===0&&room.roomIndex===0)return;
+    const choices=byRoom.get(`${room.floorIndex}:${room.roomIndex}`)||[];
+    if(choices.length)selected.push(choices[Math.floor(random()*choices.length)]);
+  });
+  return selected;
+}
+
 function buildCathedralInteriorVisuals(floorRooms){
   const group=new THREE.Group(),rooms=floorRooms.flat();
   const entrance=rooms.find(room=>room.floorIndex===0&&room.roomIndex===0);
@@ -6477,18 +6493,17 @@ function buildCathedralInteriorVisuals(floorRooms){
   if(entrance)addArchedWallDetails(group,[entrance],entranceArch);
   const otherRooms=rooms.filter(room=>room!==entrance);
   addArchedWallDetails(group,otherRooms,{...entranceArch,panelMap:null,seed:0x72ca7e,maxPanels:8,width:1.8,height:3.3,baseY:2.8,skipStartingChapel:true});
-  const entranceFaces=entrance?collectRegionalWallFaces([entrance],0x6ab1e5).slice(0,3):[];
-  const faces=[...entranceFaces,...collectRegionalWallFaces(otherRooms,0x6ab1e5,true).slice(0,4)];
+  const faces=collectBenchFaces(rooms,0x6ab1e5);
   if(faces.length){
     const wood=new THREE.MeshStandardMaterial({color:0x5a4635,roughness:0.94});
-    const seatGeo=new THREE.BoxGeometry(1.75,0.16,0.52),legGeo=new THREE.BoxGeometry(0.14,0.46,0.15),backGeo=new THREE.BoxGeometry(1.75,0.46,0.12);
+    const seatGeo=new THREE.BoxGeometry(3.5,0.32,1.04),legGeo=new THREE.BoxGeometry(0.28,0.92,0.3),backGeo=new THREE.BoxGeometry(3.5,0.92,0.24);
     const seats=new THREE.InstancedMesh(seatGeo,wood,faces.length),legs=new THREE.InstancedMesh(legGeo,wood,faces.length*4),backs=new THREE.InstancedMesh(backGeo,wood,faces.length),dummy=new THREE.Object3D();
     let legIndex=0;
     const worldPosition=(face,lx,lz)=>({x:face.x+face.nx*0.75+lx*Math.cos(face.yaw)+lz*Math.sin(face.yaw),z:face.z+face.nz*0.75-lx*Math.sin(face.yaw)+lz*Math.cos(face.yaw)});
     faces.forEach((face,index)=>{
-      const seat=worldPosition(face,0,0);dummy.position.set(seat.x,face.floorY+0.52,seat.z);dummy.rotation.set(0,face.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();seats.setMatrixAt(index,dummy.matrix);
-      const back=worldPosition(face,0,-0.16);dummy.position.set(back.x,face.floorY+0.83,back.z);dummy.rotation.set(0,face.yaw,0);dummy.updateMatrix();backs.setMatrixAt(index,dummy.matrix);
-      for(const lx of [-0.68,0.68])for(const lz of [-0.16,0.16]){
+      const seat=worldPosition(face,0,0);dummy.position.set(seat.x,face.floorY+1.04,seat.z);dummy.rotation.set(0,face.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();seats.setMatrixAt(index,dummy.matrix);
+      const back=worldPosition(face,0,-0.32);dummy.position.set(back.x,face.floorY+1.66,back.z);dummy.rotation.set(0,face.yaw,0);dummy.updateMatrix();backs.setMatrixAt(index,dummy.matrix);
+      for(const lx of [-1.36,1.36])for(const lz of [-0.32,0.32]){
         const p=worldPosition(face,lx,lz);dummy.position.set(p.x,face.floorY+0.24,p.z);dummy.rotation.set(0,face.yaw,0);dummy.updateMatrix();legs.setMatrixAt(legIndex++,dummy.matrix);
       }
     });
@@ -7401,7 +7416,7 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
 ;
 
 /* --- js/entities/world-objects.js --- */
-function spawnChest(x,z,floorY=0,lootOverride=null){
+function spawnChest(x,z,floorY=0,lootOverride=null,options={}){
   if(!scene) return;
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({color:0x8a6828,metalness:0.85,roughness:0.4});
@@ -7422,8 +7437,26 @@ function spawnChest(x,z,floorY=0,lootOverride=null){
     {type:'tool',tool:['molotov','knife','firepaper'][Math.floor(Math.random()*3)],amount: 1 + Math.floor(Math.random()*2)}
   ];
   g.userData = {opened:false, loot:lootOverride||loots[Math.floor(Math.random()*loots.length)]};
+  const chest={mesh:g,...g.userData,roomIndex:options.roomIndex,floorIndex:options.floorIndex,hiddenInBarrel:!!options.hiddenInBarrel};
+  if(chest.hiddenInBarrel){ hiddenChestRecords.push(chest); return chest; }
   scene.add(g);
-  chests.push({mesh:g,...g.userData});
+  chests.push(chest);
+  return chest;
+}
+
+function takeHiddenChestForBarrel(roomIndex,floorIndex){
+  const index=hiddenChestRecords.findIndex(chest=>chest.roomIndex===roomIndex&&chest.floorIndex===floorIndex);
+  return index<0?null:hiddenChestRecords.splice(index,1)[0];
+}
+
+function revealChestFromBarrel(barrel,position){
+  const chest=barrel&&barrel.containedChest;
+  if(!chest||!chest.mesh||chest.opened)return null;
+  chest.hiddenInBarrel=false;
+  chest.mesh.position.set(position.x,barrel.floorY,position.z);
+  scene.add(chest.mesh);
+  chests.push(chest);
+  return chest;
 }
 function spawnLantern(x,z,isRespawn=false,floorY=0){
   if(!scene) return null;
@@ -7464,7 +7497,6 @@ function spawnLantern(x,z,isRespawn=false,floorY=0){
   return lanterns[lanterns.length-1];
 }
 
-
 ;
 
 /* --- js/world/barrels.js --- */
@@ -7486,9 +7518,9 @@ function createBreakableBarrelCollider(x,z,floorY){
   };
 }
 
-function createBreakableBarrelVisual(x,z,floorY){
+function createBreakableBarrelVisual(x,z,floorY,hasChest=false){
   const group=new THREE.Group();
-  const wood=new THREE.MeshStandardMaterial({color:0x49352a,roughness:0.86,flatShading:true});
+  const wood=new THREE.MeshStandardMaterial({color:hasChest?0x2f2119:0x49352a,roughness:0.86,flatShading:true});
   const iron=new THREE.MeshStandardMaterial({color:0x3e3a36,metalness:0.76,roughness:0.42,flatShading:true});
   const body=new THREE.Mesh(new THREE.CylinderGeometry(1.16,1.28,2.9,10),wood);
   body.position.y=1.45;body.castShadow=true;body.receiveShadow=true;group.add(body);
@@ -7497,19 +7529,20 @@ function createBreakableBarrelVisual(x,z,floorY){
     band.rotation.x=Math.PI/2;band.position.y=y;band.castShadow=true;group.add(band);
   }
   group.position.set(x,floorY,z);
-  group.userData={isBreakableBarrel:true};
+  group.userData={isBreakableBarrel:true,containsChest:hasChest};
   return group;
 }
 
 function spawnBreakableBarrel(x,z,floorY=0,options={}){
   if(!scene||!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(floorY))return null;
-  const mesh=createBreakableBarrelVisual(x,z,floorY);
+  const containedChest=takeHiddenChestForBarrel(options.roomIndex,options.floorIndex);
+  const mesh=createBreakableBarrelVisual(x,z,floorY,!!containedChest);
   const collider=createBreakableBarrelCollider(x,z,floorY);
   const barrel={
     id:'barrel-'+nextBreakableBarrelId++,type:'barrel',mesh,collider,
     x,z,floorY,radius:BREAKABLE_BARREL_RADIUS,hp:BREAKABLE_BARREL_MAX_HP,
     maxHp:BREAKABLE_BARREL_MAX_HP,broken:false,roomIndex:options.roomIndex,
-    floorIndex:options.floorIndex
+    floorIndex:options.floorIndex,containedChest
   };
   mesh.userData.barrel=barrel;
   scene.add(mesh);
@@ -7552,6 +7585,7 @@ function breakBreakableBarrel(barrel){
     disposeWorldObjectResources(barrel.mesh,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
     spawnBarrelFragments(position);
     spawnBlood(position.clone().setY(position.y+0.5),8,0x5a3825);
+    revealChestFromBarrel(barrel,position);
   }
   rebuildWallCollisionGrid();
   sfx('break');
@@ -8330,13 +8364,13 @@ function loadLocation(idx,options={}){
         const safeSupplyRoom=stageBossRoutesEnabled&&floor===0&&[5,6,7,8].includes(index);
         if(index%2===1||safeSupplyRoom){
           const chestPoint=roomSpawnPoint(room,difficultySeed((idx+1)*65537+(floor+1)*8123+index*1973),{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
-          spawnChest(chestPoint.x,chestPoint.z,room.floorY);
+          spawnChest(chestPoint.x,chestPoint.z,room.floorY,null,{hiddenInBarrel:true,roomIndex:index,floorIndex:floor});
         }
         if((floor===0&&index===4)||(floor===1&&index===4)||(stageBossRoutesEnabled&&floor===0&&[5,6,7].includes(index))) spawnLantern(point.x,point.z,false,room.floorY);
       } else {
         if(index%2===1){
           const chestPoint=roomSpawnPoint(room,difficultySeed((idx+1)*65537+(floor+1)*8123+index*1973),{type:'hunter'});
-          spawnChest(chestPoint.x,chestPoint.z,room.floorY);
+          spawnChest(chestPoint.x,chestPoint.z,room.floorY,null,{hiddenInBarrel:true,roomIndex:index,floorIndex:floor});
         }
       }
       if(stageBossRoutesEnabled&&floor===1&&index===8){
@@ -8344,7 +8378,7 @@ function loadLocation(idx,options={}){
           enemy.mesh.position.x>=room.roomX&&enemy.mesh.position.x<room.roomX+ROOM_WORLD_SIZE&&
           enemy.mesh.position.z>=room.roomZ&&enemy.mesh.position.z<room.roomZ+ROOM_WORLD_SIZE);
         const supplyPoint=roomSpawnPoint(room,(idx+1)*77123+index*2531,{type:'hunter',avoidPoints:roomEnemies.map(enemy=>({x:enemy.mesh.position.x,z:enemy.mesh.position.z,radius:enemy.radius}))});
-        spawnChest(supplyPoint.x,supplyPoint.z,room.floorY);
+        spawnChest(supplyPoint.x,supplyPoint.z,room.floorY,null,{hiddenInBarrel:true,roomIndex:index,floorIndex:floor});
         spawnLantern(supplyPoint.x+1.2,supplyPoint.z+1.2,false,room.floorY);
       }
     }

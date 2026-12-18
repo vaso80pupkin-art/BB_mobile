@@ -108,7 +108,7 @@ function clearWorld(){
     scene.remove(object);
     disposeWorldAssetWithDetachedMeshes(object,shared,disposed);
   };
-  [...enemies,...chests,...lanterns,...envObjects].forEach(object=>removeObject(object&&object.mesh));
+  [...enemies,...chests,...hiddenChestRecords,...lanterns,...envObjects].forEach(object=>removeObject(object&&object.mesh));
   floorMeshes.forEach(removeObject);
   wallMeshes.forEach(wall=>removeObject(wall&&(wall.mesh||(!wall.isDeco?wall:null))));
   dustMotes.forEach(mote=>removeObject(mote&&mote.mesh));
@@ -123,7 +123,7 @@ function clearWorld(){
   removeObject(bloodStainMesh);
   bloodStainMesh = null;
   if(typeof releaseCathedralPbrSurfaceResources==='function')releaseCathedralPbrSurfaceResources();
-  enemies = []; breakableBarrels = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; lanterns = []; envObjects = [];
+  enemies = []; breakableBarrels = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; hiddenChestRecords = []; lanterns = []; envObjects = [];
   bloodParticles=[];dustMotes = []; ambientCreatures=[]; attackTrails = []; parryIndicators = []; toolProjectiles = [];
   mountainWalkableSurfaces=[];mountainFallZones=[];mountainFloorVoids=[];
   if(typeof cathedralExteriorBounds!=='undefined'){cathedralExteriorBounds=null;cathedralExteriorSurfaces=[];cathedralExteriorRamps=[];cathedralFatalFallZones=[];}

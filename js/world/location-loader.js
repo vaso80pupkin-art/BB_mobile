@@ -253,13 +253,13 @@ function loadLocation(idx,options={}){
         const safeSupplyRoom=stageBossRoutesEnabled&&floor===0&&[5,6,7,8].includes(index);
         if(index%2===1||safeSupplyRoom){
           const chestPoint=roomSpawnPoint(room,difficultySeed((idx+1)*65537+(floor+1)*8123+index*1973),{avoidPoints:[{x:point.x,z:point.z,radius:roomSpawnRadius(type)}]});
-          spawnChest(chestPoint.x,chestPoint.z,room.floorY);
+          spawnChest(chestPoint.x,chestPoint.z,room.floorY,null,{hiddenInBarrel:true,roomIndex:index,floorIndex:floor});
         }
         if((floor===0&&index===4)||(floor===1&&index===4)||(stageBossRoutesEnabled&&floor===0&&[5,6,7].includes(index))) spawnLantern(point.x,point.z,false,room.floorY);
       } else {
         if(index%2===1){
           const chestPoint=roomSpawnPoint(room,difficultySeed((idx+1)*65537+(floor+1)*8123+index*1973),{type:'hunter'});
-          spawnChest(chestPoint.x,chestPoint.z,room.floorY);
+          spawnChest(chestPoint.x,chestPoint.z,room.floorY,null,{hiddenInBarrel:true,roomIndex:index,floorIndex:floor});
         }
       }
       if(stageBossRoutesEnabled&&floor===1&&index===8){
@@ -267,7 +267,7 @@ function loadLocation(idx,options={}){
           enemy.mesh.position.x>=room.roomX&&enemy.mesh.position.x<room.roomX+ROOM_WORLD_SIZE&&
           enemy.mesh.position.z>=room.roomZ&&enemy.mesh.position.z<room.roomZ+ROOM_WORLD_SIZE);
         const supplyPoint=roomSpawnPoint(room,(idx+1)*77123+index*2531,{type:'hunter',avoidPoints:roomEnemies.map(enemy=>({x:enemy.mesh.position.x,z:enemy.mesh.position.z,radius:enemy.radius}))});
-        spawnChest(supplyPoint.x,supplyPoint.z,room.floorY);
+        spawnChest(supplyPoint.x,supplyPoint.z,room.floorY,null,{hiddenInBarrel:true,roomIndex:index,floorIndex:floor});
         spawnLantern(supplyPoint.x+1.2,supplyPoint.z+1.2,false,room.floorY);
       }
     }

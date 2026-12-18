@@ -16,9 +16,9 @@ function createBreakableBarrelCollider(x,z,floorY){
   };
 }
 
-function createBreakableBarrelVisual(x,z,floorY){
+function createBreakableBarrelVisual(x,z,floorY,hasChest=false){
   const group=new THREE.Group();
-  const wood=new THREE.MeshStandardMaterial({color:0x49352a,roughness:0.86,flatShading:true});
+  const wood=new THREE.MeshStandardMaterial({color:hasChest?0x2f2119:0x49352a,roughness:0.86,flatShading:true});
   const iron=new THREE.MeshStandardMaterial({color:0x3e3a36,metalness:0.76,roughness:0.42,flatShading:true});
   const body=new THREE.Mesh(new THREE.CylinderGeometry(1.16,1.28,2.9,10),wood);
   body.position.y=1.45;body.castShadow=true;body.receiveShadow=true;group.add(body);
@@ -27,19 +27,20 @@ function createBreakableBarrelVisual(x,z,floorY){
     band.rotation.x=Math.PI/2;band.position.y=y;band.castShadow=true;group.add(band);
   }
   group.position.set(x,floorY,z);
-  group.userData={isBreakableBarrel:true};
+  group.userData={isBreakableBarrel:true,containsChest:hasChest};
   return group;
 }
 
 function spawnBreakableBarrel(x,z,floorY=0,options={}){
   if(!scene||!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(floorY))return null;
-  const mesh=createBreakableBarrelVisual(x,z,floorY);
+  const containedChest=takeHiddenChestForBarrel(options.roomIndex,options.floorIndex);
+  const mesh=createBreakableBarrelVisual(x,z,floorY,!!containedChest);
   const collider=createBreakableBarrelCollider(x,z,floorY);
   const barrel={
     id:'barrel-'+nextBreakableBarrelId++,type:'barrel',mesh,collider,
     x,z,floorY,radius:BREAKABLE_BARREL_RADIUS,hp:BREAKABLE_BARREL_MAX_HP,
     maxHp:BREAKABLE_BARREL_MAX_HP,broken:false,roomIndex:options.roomIndex,
-    floorIndex:options.floorIndex
+    floorIndex:options.floorIndex,containedChest
   };
   mesh.userData.barrel=barrel;
   scene.add(mesh);
@@ -82,6 +83,7 @@ function breakBreakableBarrel(barrel){
     disposeWorldObjectResources(barrel.mesh,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
     spawnBarrelFragments(position);
     spawnBlood(position.clone().setY(position.y+0.5),8,0x5a3825);
+    revealChestFromBarrel(barrel,position);
   }
   rebuildWallCollisionGrid();
   sfx('break');
