@@ -105,8 +105,8 @@ function loop(){
     player.stamina = Math.min(player.maxStamina,player.stamina+0.9);
     updateHUD();
   }
-  if(player.lockedTarget && enemies.includes(player.lockedTarget)){
-    const tp = player.lockedTarget.mesh.position;
+  if(player.lockedTarget && isLockOnTargetActive(player.lockedTarget)){
+    const tp = player.lockedTarget.mesh?.position||player.lockedTarget;
     const dx = tp.x - hunter.position.x;
     const dz = tp.z - hunter.position.z;
     const targetAngle = Math.atan2(dx,dz);

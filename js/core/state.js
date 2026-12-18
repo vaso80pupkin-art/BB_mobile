@@ -180,6 +180,7 @@ let graphicsPointLights = [], activeGraphicsShadowPointLight = null;
 let bloodParticles = [], dustMotes = [], rainDrops = [];
 let attackTrails = [], parryIndicators = [], toolProjectiles = [];
 let ambientCreatures = [], cryptAtmosphereAssets = null;
+let breakableBarrels = [];
 let mountainWalkableSurfaces = [], mountainFallZones = [], mountainFloorVoids = [];
 let shortcutGates = [], stageElevators = [], worldInteractables = [], nearbyWorldInteractable = null;
 let bloodStainMesh = null;

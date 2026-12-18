@@ -123,7 +123,7 @@ function clearWorld(){
   removeObject(bloodStainMesh);
   bloodStainMesh = null;
   if(typeof releaseCathedralPbrSurfaceResources==='function')releaseCathedralPbrSurfaceResources();
-  enemies = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; lanterns = []; envObjects = [];
+  enemies = []; breakableBarrels = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; lanterns = []; envObjects = [];
   bloodParticles=[];dustMotes = []; ambientCreatures=[]; attackTrails = []; parryIndicators = []; toolProjectiles = [];
   mountainWalkableSurfaces=[];mountainFallZones=[];mountainFloorVoids=[];
   if(typeof cathedralExteriorBounds!=='undefined'){cathedralExteriorBounds=null;cathedralExteriorSurfaces=[];cathedralExteriorRamps=[];cathedralFatalFallZones=[];}

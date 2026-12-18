@@ -1,5 +1,5 @@
 {
-  "version": "brightness-range-20261218-3",
+  "version": "barrels-20261218-1",
   "asset_version": "chapel-wall-moon-20261217-1",
   "description": "Порядок classic-script блоков сохраняет исходную инициализацию. Сборка только объединяет текст, ничего не исполняет. Меняйте asset_version только при изменении файлов ассетов, чтобы обновления кода не сбрасывали их кэш.",
   "typescript_configs": ["tsconfig.level-editor-runtime.json"],
@@ -53,6 +53,7 @@
     "js/world/routes/cathedral-exterior.js",
     "js/entities/enemies.js",
     "js/entities/world-objects.js",
+    "js/world/barrels.js",
     "js/world/menu-scene.js",
     "js/world/room-architecture.js",
     "js/world/materials/surface-merge.js",

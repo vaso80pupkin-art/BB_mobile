@@ -304,6 +304,7 @@ function loadLocation(idx,options={}){
       roomCounts.set(room,(roomCounts.get(room)||0)+1);
     });
   }
+  spawnBreakableBarrelsForRooms(floorRooms,idx);
   const centralStair=stairSpecs[0];
   if(centralStair)spawnLantern(centralStair.x,centralStair.z+(centralStair.type==='spiral'?centralStair.radius+2:centralStair.run+2),false,FLOOR_LEVELS[1]);
   const bossRoom=floorRooms[1][ROOMS_PER_FLOOR-1],bossPoint=roomSpawnPoint(bossRoom,(idx+1)*999983,{type:'boss'});

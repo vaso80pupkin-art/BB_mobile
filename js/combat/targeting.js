@@ -1,12 +1,22 @@
-function getNearestLockOnTarget(){
-  if(!hunter) return null;
-  let nearest=null, nearD=25;
+function getNearestEnemyLockOnTarget(){
+  if(!hunter)return null;
+  let nearest=null,nearD=25;
   enemies.forEach(e=>{
     if(!e||!e.mesh||Math.abs(e.mesh.position.y-hunter.position.y)>FLOOR_HEIGHT*0.4) return;
     const d=hunter.position.distanceTo(e.mesh.position);
-    if(d<nearD){ nearD=d; nearest=e; }
+    if(d<nearD){nearD=d;nearest=e;}
   });
   return nearest;
+}
+function getNearestLockOnTarget(){
+  const enemy=getNearestEnemyLockOnTarget();
+  if(enemy)return enemy;
+  return typeof getNearestBreakableBarrel==='function'?getNearestBreakableBarrel():null;
+}
+function isLockOnTargetActive(target){
+  if(!target)return false;
+  if(enemies.includes(target))return true;
+  return typeof breakableBarrels!=='undefined'&&breakableBarrels.includes(target)&&!target.broken&&!getNearestEnemyLockOnTarget();
 }
 function updateLockOnButton(){
   const button=$('btnLockOn');
@@ -19,9 +29,10 @@ function updateLockOnButton(){
     return;
   }
   const target=player.lockedTarget;
-  const targetInRange=!!(target&&target.mesh&&enemies.includes(target)&&
-    Math.abs(target.mesh.position.y-hunter.position.y)<=FLOOR_HEIGHT*0.4&&
-    hunter.position.distanceTo(target.mesh.position)<25);
+  const targetPosition=target?.mesh?.position||target;
+  const targetInRange=!!(target&&targetPosition&&isLockOnTargetActive(target)&&
+    Math.abs((target.mesh?.position?.y??target.floorY)-hunter.position.y)<=FLOOR_HEIGHT*0.4&&
+    Math.hypot(targetPosition.x-hunter.position.x,targetPosition.z-hunter.position.z)<25);
   if(target&&!targetInRange) player.lockedTarget=null;
   if(autoLockOnEnabled&&!autoLockOnSuspended&&!player.lockedTarget){
     player.lockedTarget=getNearestLockOnTarget();

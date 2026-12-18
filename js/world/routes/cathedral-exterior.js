@@ -236,16 +236,14 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
   addTorch(lowerCenterX-8.4,lowerY+2.2,courtyard.minZ+10.2);
   addTorch(lowerCenterX+8.8,lowerY+2.2,courtyard.minZ+24.0);
 
-  // Разбитые блоки, кости, бочка и урна на постаменте — декоративны и неинтерактивны.
+  // Разбитые блоки, кости и урна на постаменте — декоративны; бочка интерактивна.
   const rubbleGeo=new THREE.IcosahedronGeometry(1,0);
   [[platform.minX+3,topY+0.42,platform.maxZ-2,0.72],[lowerCenterX-7,0.38,courtyard.maxZ-4,0.9],[lowerCenterX+7,0.32,courtyard.minZ+3,0.58],[archX+5.7,0.4,archZ+3,0.72]].forEach(([x,y,z,s],i)=>{
     const rock=new THREE.Mesh(rubbleGeo,i%2?darkStoneMaterial:wornStoneMaterial);rock.position.set(x,y,z);rock.scale.set(s*1.2,s*0.65,s);rock.rotation.set(0.2*i,0.7*i,0.35*i);rock.castShadow=true;rock.receiveShadow=true;root.add(rock);
   });
   const barrelX=platform.minX+4.5,barrelZ=platform.maxZ-3.5;
-  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.64,1.45,10),new THREE.MeshStandardMaterial({color:0x49352a,roughness:0.86}));barrel.position.set(barrelX,topY+0.74,barrelZ);barrel.castShadow=true;root.add(barrel);
-  for(const y of [topY+0.24,topY+1.18]){
-    const band=new THREE.Mesh(new THREE.TorusGeometry(0.59,0.06,6,12),ironMaterial);band.rotation.x=Math.PI/2;band.position.set(barrelX,y,barrelZ);root.add(band);
-  }
+  const barrelPosition=localToWorld(barrelX,barrelZ);
+  spawnBreakableBarrel(barrelPosition.x,barrelPosition.z,topY,{source:'cathedral-exterior'});
   const urnX=courtyard.minX+3.0,urnZ=courtyard.maxZ-5.0;
   addBox(urnX,lowerY+0.52,urnZ,1.05,1.04,1.05,darkStoneMaterial);
   const urn=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.54,1.05,9),wornStoneMaterial);urn.position.set(urnX,lowerY+1.55,urnZ);urn.castShadow=true;root.add(urn);

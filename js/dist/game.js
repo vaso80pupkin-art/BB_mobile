@@ -228,6 +228,7 @@ let graphicsPointLights = [], activeGraphicsShadowPointLight = null;
 let bloodParticles = [], dustMotes = [], rainDrops = [];
 let attackTrails = [], parryIndicators = [], toolProjectiles = [];
 let ambientCreatures = [], cryptAtmosphereAssets = null;
+let breakableBarrels = [];
 let mountainWalkableSurfaces = [], mountainFallZones = [], mountainFloorVoids = [];
 let shortcutGates = [], stageElevators = [], worldInteractables = [], nearbyWorldInteractable = null;
 let bloodStainMesh = null;
@@ -6290,7 +6291,7 @@ function clearWorld(){
   removeObject(bloodStainMesh);
   bloodStainMesh = null;
   if(typeof releaseCathedralPbrSurfaceResources==='function')releaseCathedralPbrSurfaceResources();
-  enemies = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; lanterns = []; envObjects = [];
+  enemies = []; breakableBarrels = []; wallMeshes = []; wallColliders=[]; floorMeshes=[]; stairs=[]; chests = []; lanterns = []; envObjects = [];
   bloodParticles=[];dustMotes = []; ambientCreatures=[]; attackTrails = []; parryIndicators = []; toolProjectiles = [];
   mountainWalkableSurfaces=[];mountainFallZones=[];mountainFloorVoids=[];
   if(typeof cathedralExteriorBounds!=='undefined'){cathedralExteriorBounds=null;cathedralExteriorSurfaces=[];cathedralExteriorRamps=[];cathedralFatalFallZones=[];}
@@ -7051,16 +7052,14 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
   addTorch(lowerCenterX-8.4,lowerY+2.2,courtyard.minZ+10.2);
   addTorch(lowerCenterX+8.8,lowerY+2.2,courtyard.minZ+24.0);
 
-  // Разбитые блоки, кости, бочка и урна на постаменте — декоративны и неинтерактивны.
+  // Разбитые блоки, кости и урна на постаменте — декоративны; бочка интерактивна.
   const rubbleGeo=new THREE.IcosahedronGeometry(1,0);
   [[platform.minX+3,topY+0.42,platform.maxZ-2,0.72],[lowerCenterX-7,0.38,courtyard.maxZ-4,0.9],[lowerCenterX+7,0.32,courtyard.minZ+3,0.58],[archX+5.7,0.4,archZ+3,0.72]].forEach(([x,y,z,s],i)=>{
     const rock=new THREE.Mesh(rubbleGeo,i%2?darkStoneMaterial:wornStoneMaterial);rock.position.set(x,y,z);rock.scale.set(s*1.2,s*0.65,s);rock.rotation.set(0.2*i,0.7*i,0.35*i);rock.castShadow=true;rock.receiveShadow=true;root.add(rock);
   });
   const barrelX=platform.minX+4.5,barrelZ=platform.maxZ-3.5;
-  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.64,1.45,10),new THREE.MeshStandardMaterial({color:0x49352a,roughness:0.86}));barrel.position.set(barrelX,topY+0.74,barrelZ);barrel.castShadow=true;root.add(barrel);
-  for(const y of [topY+0.24,topY+1.18]){
-    const band=new THREE.Mesh(new THREE.TorusGeometry(0.59,0.06,6,12),ironMaterial);band.rotation.x=Math.PI/2;band.position.set(barrelX,y,barrelZ);root.add(band);
-  }
+  const barrelPosition=localToWorld(barrelX,barrelZ);
+  spawnBreakableBarrel(barrelPosition.x,barrelPosition.z,topY,{source:'cathedral-exterior'});
   const urnX=courtyard.minX+3.0,urnZ=courtyard.maxZ-5.0;
   addBox(urnX,lowerY+0.52,urnZ,1.05,1.04,1.05,darkStoneMaterial);
   const urn=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.54,1.05,9),wornStoneMaterial);urn.position.set(urnX,lowerY+1.55,urnZ);urn.castShadow=true;root.add(urn);
@@ -7465,6 +7464,166 @@ function spawnLantern(x,z,isRespawn=false,floorY=0){
   return lanterns[lanterns.length-1];
 }
 
+
+;
+
+/* --- js/world/barrels.js --- */
+let nextBreakableBarrelId=1;
+
+const BREAKABLE_BARREL_RADIUS=1.28;
+const BREAKABLE_BARREL_HEIGHT=2.9;
+const BREAKABLE_BARREL_LOCK_RANGE=25;
+const BREAKABLE_BARREL_MAX_HP=3;
+
+function createBreakableBarrelCollider(x,z,floorY){
+  return {
+    minX:x-BREAKABLE_BARREL_RADIUS,maxX:x+BREAKABLE_BARREL_RADIUS,
+    minY:floorY,maxY:floorY+BREAKABLE_BARREL_HEIGHT,
+    minZ:z-BREAKABLE_BARREL_RADIUS,maxZ:z+BREAKABLE_BARREL_RADIUS,
+    cx:x,cy:floorY+BREAKABLE_BARREL_HEIGHT*0.5,cz:z,
+    w:BREAKABLE_BARREL_RADIUS*2,h:BREAKABLE_BARREL_HEIGHT,d:BREAKABLE_BARREL_RADIUS*2,
+    floorY,breakableBarrel:true
+  };
+}
+
+function createBreakableBarrelVisual(x,z,floorY){
+  const group=new THREE.Group();
+  const wood=new THREE.MeshStandardMaterial({color:0x49352a,roughness:0.86,flatShading:true});
+  const iron=new THREE.MeshStandardMaterial({color:0x3e3a36,metalness:0.76,roughness:0.42,flatShading:true});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.16,1.28,2.9,10),wood);
+  body.position.y=1.45;body.castShadow=true;body.receiveShadow=true;group.add(body);
+  for(const y of [0.48,2.42]){
+    const band=new THREE.Mesh(new THREE.TorusGeometry(1.18,0.075,6,12),iron);
+    band.rotation.x=Math.PI/2;band.position.y=y;band.castShadow=true;group.add(band);
+  }
+  group.position.set(x,floorY,z);
+  group.userData={isBreakableBarrel:true};
+  return group;
+}
+
+function spawnBreakableBarrel(x,z,floorY=0,options={}){
+  if(!scene||!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(floorY))return null;
+  const mesh=createBreakableBarrelVisual(x,z,floorY);
+  const collider=createBreakableBarrelCollider(x,z,floorY);
+  const barrel={
+    id:'barrel-'+nextBreakableBarrelId++,type:'barrel',mesh,collider,
+    x,z,floorY,radius:BREAKABLE_BARREL_RADIUS,hp:BREAKABLE_BARREL_MAX_HP,
+    maxHp:BREAKABLE_BARREL_MAX_HP,broken:false,roomIndex:options.roomIndex,
+    floorIndex:options.floorIndex
+  };
+  mesh.userData.barrel=barrel;
+  scene.add(mesh);
+  envObjects.push({mesh,breakableBarrel:barrel});
+  wallColliders.push(collider);
+  breakableBarrels.push(barrel);
+  return barrel;
+}
+
+function spawnBarrelFragments(position){
+  if(!scene)return;
+  const group=new THREE.Group(),fragments=[];
+  const geometry=new THREE.BoxGeometry(0.42,0.22,0.16);
+  const material=new THREE.MeshStandardMaterial({color:0x5a3825,roughness:0.9,flatShading:true,transparent:true,opacity:1,depthWrite:false});
+  for(let i=0;i<7;i++){
+    const fragment=new THREE.Mesh(geometry,material);
+    fragment.position.set((Math.random()-0.5)*1.5,0.35+Math.random()*1.65,(Math.random()-0.5)*1.5);
+    fragment.scale.set(0.7+Math.random()*0.9,0.7+Math.random()*1.3,0.7+Math.random()*0.9);
+    fragment.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+    fragment.castShadow=true;
+    fragments.push({
+      mesh:fragment,
+      velocity:new THREE.Vector3((Math.random()-0.5)*3.8,1.8+Math.random()*3.4,(Math.random()-0.5)*3.8),
+      spin:new THREE.Vector3((Math.random()-0.5)*14,(Math.random()-0.5)*14,(Math.random()-0.5)*14)
+    });
+    group.add(fragment);
+  }
+  group.position.copy(position);scene.add(group);
+  bloodParticles.push({mesh:group,fragments,material,life:1.35,maxLife:1.35});
+}
+
+function breakBreakableBarrel(barrel){
+  if(!barrel||barrel.broken)return false;
+  barrel.broken=true;barrel.hp=0;
+  wallColliders=wallColliders.filter(collider=>collider!==barrel.collider);
+  if(player.lockedTarget===barrel)player.lockedTarget=null;
+  if(barrel.mesh){
+    const position=barrel.mesh.getWorldPosition(new THREE.Vector3());
+    scene.remove(barrel.mesh);
+    disposeWorldObjectResources(barrel.mesh,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
+    spawnBarrelFragments(position);
+    spawnBlood(position.clone().setY(position.y+0.5),8,0x5a3825);
+  }
+  rebuildWallCollisionGrid();
+  sfx('break');
+  player.screenShake=Math.max(player.screenShake,0.32);
+  notify('БОЧКА РАЗБИТА');
+  return true;
+}
+
+function damageBreakableBarrel(barrel,damage=1){
+  if(!barrel||barrel.broken)return false;
+  barrel.hp=Math.max(0,barrel.hp-Math.max(1,damage));
+  if(barrel.hp<=0)return breakBreakableBarrel(barrel);
+  player.screenShake=Math.max(player.screenShake,0.08);
+  return true;
+}
+
+function barrelOnAttackLine(barrel,pAng,maxRange=22){
+  const dx=barrel.x-hunter.position.x,dz=barrel.z-hunter.position.z;
+  const along=dx*Math.sin(pAng)+dz*Math.cos(pAng);
+  if(along<=0||along>maxRange)return false;
+  const side=dx-Math.sin(pAng)*along,distance=dz-Math.cos(pAng)*along;
+  return side*side+distance*distance<=(barrel.radius+0.45)*(barrel.radius+0.45);
+}
+
+function damageBreakableBarrelsFromMelee(attack){
+  if(!attack?.hitEnv||!hunter)return false;
+  let hit=false;
+  const pAng=attack.facingAngle??hunter.rotation.y;
+  breakableBarrels.forEach(barrel=>{
+    if(barrel.broken||attack.hitEnv.has(barrel.id)||Math.abs(barrel.floorY-hunter.position.y)>FLOOR_HEIGHT*0.4)return;
+    const dx=barrel.x-hunter.position.x,dz=barrel.z-hunter.position.z,d=Math.hypot(dx,dz);
+    if(d>attack.attackRange+barrel.radius||d<0.25)return;
+    let diff=Math.atan2(dx,dz)-pAng;
+    while(diff>Math.PI)diff-=Math.PI*2;
+    while(diff<-Math.PI)diff+=Math.PI*2;
+    if(Math.abs(diff)>attack.attackAngle/2)return;
+    attack.hitEnv.add(barrel.id);
+    damageBreakableBarrel(barrel,attack.isCharged?3:(attack.isHeavy?2:1));
+    sfx('hit');hit=true;
+  });
+  return hit;
+}
+
+function damageBreakableBarrelFromPistol(pAng){
+  if(!hunter||gameMode!==GameMode.PLAYING)return false;
+  const candidates=breakableBarrels.filter(barrel=>!barrel.broken&&Math.abs(barrel.floorY-hunter.position.y)<=FLOOR_HEIGHT*0.4&&barrelOnAttackLine(barrel,pAng));
+  candidates.sort((a,b)=>Math.hypot(a.x-hunter.position.x,a.z-hunter.position.z)-Math.hypot(b.x-hunter.position.x,b.z-hunter.position.z));
+  if(!candidates.length)return false;
+  damageBreakableBarrel(candidates[0],1);sfx('hit');return true;
+}
+
+function getNearestBreakableBarrel(){
+  if(!hunter)return null;
+  let nearest=null,nearD=BREAKABLE_BARREL_LOCK_RANGE;
+  breakableBarrels.forEach(barrel=>{
+    if(barrel.broken||Math.abs(barrel.floorY-hunter.position.y)>FLOOR_HEIGHT*0.4)return;
+    const d=Math.hypot(barrel.x-hunter.position.x,barrel.z-hunter.position.z);
+    if(d<nearD){nearD=d;nearest=barrel;}
+  });
+  return nearest;
+}
+
+function spawnBreakableBarrelsForRooms(floorRooms,locationIndex){
+  if(!Array.isArray(floorRooms))return;
+  floorRooms.forEach(floorRoomsList=>floorRoomsList.forEach(room=>{
+    if(!room||room.floorIndex===0&&room.roomIndex===0)return;
+    const seed=(locationIndex+1)*900001+(room.floorIndex+1)*70001+(room.roomIndex+1)*3001;
+    const point=roomSpawnPoint(room,seed,{radius:BREAKABLE_BARREL_RADIUS+0.22,bodyHeight:BREAKABLE_BARREL_HEIGHT});
+    spawnBreakableBarrel(point.x,point.z,room.floorY,{roomIndex:room.roomIndex,floorIndex:room.floorIndex});
+  }));
+  rebuildWallCollisionGrid();
+}
 
 ;
 
@@ -8222,6 +8381,7 @@ function loadLocation(idx,options={}){
       roomCounts.set(room,(roomCounts.get(room)||0)+1);
     });
   }
+  spawnBreakableBarrelsForRooms(floorRooms,idx);
   const centralStair=stairSpecs[0];
   if(centralStair)spawnLantern(centralStair.x,centralStair.z+(centralStair.type==='spiral'?centralStair.radius+2:centralStair.run+2),false,FLOOR_LEVELS[1]);
   const bossRoom=floorRooms[1][ROOMS_PER_FLOOR-1],bossPoint=roomSpawnPoint(bossRoom,(idx+1)*999983,{type:'boss'});
@@ -10085,8 +10245,8 @@ function performAttack(chargeDur=0){
   range*=weaponProfile.range*comboMove.range;
   angle=Math.min(Math.PI*0.95,angle*comboMove.angle);
   const hasMoveHeading=moveData.active&&Math.hypot(moveData.x,moveData.y)>0.16;
-  if(!hasMoveHeading && player.lockedTarget && enemies.includes(player.lockedTarget)){
-    const t = player.lockedTarget.mesh.position;
+  if(!hasMoveHeading && player.lockedTarget && isLockOnTargetActive(player.lockedTarget)){
+    const t = player.lockedTarget.mesh?.position||player.lockedTarget;
     hunter.rotation.y = Math.atan2(t.x - hunter.position.x, t.z - hunter.position.z);
   } else if(!hasMoveHeading){
     hunter.rotation.y = Math.atan2(-Math.sin(cameraAngle), -Math.cos(cameraAngle));
@@ -10135,6 +10295,7 @@ function performAttack(chargeDur=0){
 function resolveAttackHits(){
   if(!player.currentAttack || !hunter) return;
   const ca = player.currentAttack;
+  damageBreakableBarrelsFromMelee(ca);
   damageBreakableBarrier(ca);
   damageChapelMoonBreach(ca);
   damageChapelBossExitBreach(ca);
@@ -10401,6 +10562,7 @@ function performPistolShot(){
   hunterParts.leftArm.rotation.x = -1.1;
   setTimeout(()=>hunterParts.leftArm.rotation.x = 0,300);
   const pAng = hunter.rotation.y;
+  damageBreakableBarrelFromPistol(pAng);
   breakCathedralRockClusterFromPistol(pAng);
   breakStreetCourtRockBarrierFromPistol(pAng);
   if(currentLocation===2 && !campaignProgress.castleChainShot && chainTarget){
@@ -10489,15 +10651,25 @@ function useVial(){
 ;
 
 /* --- js/combat/targeting.js --- */
-function getNearestLockOnTarget(){
-  if(!hunter) return null;
-  let nearest=null, nearD=25;
+function getNearestEnemyLockOnTarget(){
+  if(!hunter)return null;
+  let nearest=null,nearD=25;
   enemies.forEach(e=>{
     if(!e||!e.mesh||Math.abs(e.mesh.position.y-hunter.position.y)>FLOOR_HEIGHT*0.4) return;
     const d=hunter.position.distanceTo(e.mesh.position);
-    if(d<nearD){ nearD=d; nearest=e; }
+    if(d<nearD){nearD=d;nearest=e;}
   });
   return nearest;
+}
+function getNearestLockOnTarget(){
+  const enemy=getNearestEnemyLockOnTarget();
+  if(enemy)return enemy;
+  return typeof getNearestBreakableBarrel==='function'?getNearestBreakableBarrel():null;
+}
+function isLockOnTargetActive(target){
+  if(!target)return false;
+  if(enemies.includes(target))return true;
+  return typeof breakableBarrels!=='undefined'&&breakableBarrels.includes(target)&&!target.broken&&!getNearestEnemyLockOnTarget();
 }
 function updateLockOnButton(){
   const button=$('btnLockOn');
@@ -10510,9 +10682,10 @@ function updateLockOnButton(){
     return;
   }
   const target=player.lockedTarget;
-  const targetInRange=!!(target&&target.mesh&&enemies.includes(target)&&
-    Math.abs(target.mesh.position.y-hunter.position.y)<=FLOOR_HEIGHT*0.4&&
-    hunter.position.distanceTo(target.mesh.position)<25);
+  const targetPosition=target?.mesh?.position||target;
+  const targetInRange=!!(target&&targetPosition&&isLockOnTargetActive(target)&&
+    Math.abs((target.mesh?.position?.y??target.floorY)-hunter.position.y)<=FLOOR_HEIGHT*0.4&&
+    Math.hypot(targetPosition.x-hunter.position.x,targetPosition.z-hunter.position.z)<25);
   if(target&&!targetInRange) player.lockedTarget=null;
   if(autoLockOnEnabled&&!autoLockOnSuspended&&!player.lockedTarget){
     player.lockedTarget=getNearestLockOnTarget();
@@ -12809,8 +12982,8 @@ function loop(){
     player.stamina = Math.min(player.maxStamina,player.stamina+0.9);
     updateHUD();
   }
-  if(player.lockedTarget && enemies.includes(player.lockedTarget)){
-    const tp = player.lockedTarget.mesh.position;
+  if(player.lockedTarget && isLockOnTargetActive(player.lockedTarget)){
+    const tp = player.lockedTarget.mesh?.position||player.lockedTarget;
     const dx = tp.x - hunter.position.x;
     const dz = tp.z - hunter.position.z;
     const targetAngle = Math.atan2(dx,dz);

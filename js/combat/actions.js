@@ -49,8 +49,8 @@ function performAttack(chargeDur=0){
   range*=weaponProfile.range*comboMove.range;
   angle=Math.min(Math.PI*0.95,angle*comboMove.angle);
   const hasMoveHeading=moveData.active&&Math.hypot(moveData.x,moveData.y)>0.16;
-  if(!hasMoveHeading && player.lockedTarget && enemies.includes(player.lockedTarget)){
-    const t = player.lockedTarget.mesh.position;
+  if(!hasMoveHeading && player.lockedTarget && isLockOnTargetActive(player.lockedTarget)){
+    const t = player.lockedTarget.mesh?.position||player.lockedTarget;
     hunter.rotation.y = Math.atan2(t.x - hunter.position.x, t.z - hunter.position.z);
   } else if(!hasMoveHeading){
     hunter.rotation.y = Math.atan2(-Math.sin(cameraAngle), -Math.cos(cameraAngle));
@@ -99,6 +99,7 @@ function performAttack(chargeDur=0){
 function resolveAttackHits(){
   if(!player.currentAttack || !hunter) return;
   const ca = player.currentAttack;
+  damageBreakableBarrelsFromMelee(ca);
   damageBreakableBarrier(ca);
   damageChapelMoonBreach(ca);
   damageChapelBossExitBreach(ca);
@@ -365,6 +366,7 @@ function performPistolShot(){
   hunterParts.leftArm.rotation.x = -1.1;
   setTimeout(()=>hunterParts.leftArm.rotation.x = 0,300);
   const pAng = hunter.rotation.y;
+  damageBreakableBarrelFromPistol(pAng);
   breakCathedralRockClusterFromPistol(pAng);
   breakStreetCourtRockBarrierFromPistol(pAng);
   if(currentLocation===2 && !campaignProgress.castleChainShot && chainTarget){
