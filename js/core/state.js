@@ -26,6 +26,7 @@ const MOUSE_LOOK_SENSITIVITY = 0.0025;
 const MOUSE_LOOK_VERTICAL_SENSITIVITY = 0.008;
 let skyBrightness = 1.0;
 let gameBrightness = 1.0;
+let flameGlowBoost = 75;
 const GRAPHICS_QUALITY_KEY = 'bloodborne_graphics_quality_v1';
 const GRAPHICS_MODE_KEY = 'bloodborne_graphics_mode_v1';
 const GRAPHICS_MODES = ['auto','low','medium','ultra'];

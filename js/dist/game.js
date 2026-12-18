@@ -74,6 +74,7 @@ const MOUSE_LOOK_SENSITIVITY = 0.0025;
 const MOUSE_LOOK_VERTICAL_SENSITIVITY = 0.008;
 let skyBrightness = 1.0;
 let gameBrightness = 1.0;
+let flameGlowBoost = 75;
 const GRAPHICS_QUALITY_KEY = 'bloodborne_graphics_quality_v1';
 const GRAPHICS_MODE_KEY = 'bloodborne_graphics_mode_v1';
 const GRAPHICS_MODES = ['auto','low','medium','ultra'];
@@ -720,7 +721,7 @@ const SaveSystem = {
           tools: {...player.tools}, unlockedLocations: player.unlockedLocations,
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
-        settings: { version: 10, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
+        settings: { version: 13, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, flameGlowBoost, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
         currentLocation, selectedDifficulty, gameTime, completionTime, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
@@ -743,6 +744,7 @@ const SaveSystem = {
         const savedSettings=d.settings;
         const migrateOldDefaults=(savedSettings.version??0)<2;
         const resetBrightnessDefaults=(savedSettings.version??0)<10;
+        const resetFlameGlowDefault=(savedSettings.version??0)<13;
         sfxVolume = savedSettings.sfxVolume ?? sfxVolume;
         musicVolume = savedSettings.musicVolume ?? musicVolume;
         camSensitivity = savedSettings.camSensitivity ?? camSensitivity;
@@ -754,6 +756,7 @@ const SaveSystem = {
         autoLockOnSuspended = false;
         skyBrightness = savedSettings.skyBrightness ?? skyBrightness;
         gameBrightness = savedSettings.gameBrightness ?? gameBrightness;
+        flameGlowBoost = Math.max(0,Math.min(200,savedSettings.flameGlowBoost ?? flameGlowBoost));
         currentMusicTrack = savedSettings.currentMusicTrack ?? 0;
         fpsCounterEnabled = savedSettings.fpsCounterEnabled === true || fpsCounterURLOverride;
         if(typeof setFPSCounterEnabled==='function') setFPSCounterEnabled(fpsCounterEnabled);
@@ -775,6 +778,7 @@ const SaveSystem = {
           skyBrightness=1.0;
           gameBrightness=1.0;
         }
+        if(resetFlameGlowDefault)flameGlowBoost=75;
       }
       currentLocation = Number.isInteger(d.currentLocation) ? Math.max(0,Math.min(LOCATIONS.length-1,d.currentLocation)) : 0;
       selectedDifficulty = isValidDifficulty(d.selectedDifficulty) ? d.selectedDifficulty : 'easy';
@@ -796,8 +800,8 @@ const SaveSystem = {
       discoveredBestiary = d.bestiary || {};
       parryCount = d.parryCount || 0;
       perfectDodgeCount = d.perfectDodgeCount || 0;
-      if(d.settings&&(d.settings.version??0)<10){
-        d.settings.version=10;d.settings.skyBrightness=skyBrightness;d.settings.gameBrightness=gameBrightness;
+      if(d.settings&&(d.settings.version??0)<13){
+        d.settings.version=13;d.settings.skyBrightness=skyBrightness;d.settings.gameBrightness=gameBrightness;d.settings.flameGlowBoost=flameGlowBoost;
         try{localStorage.setItem(this.KEY,JSON.stringify(d));}catch(e){console.warn('Brightness defaults migration save failed',e);}
       }
       return true;
@@ -3583,6 +3587,15 @@ function addCobblePatch(width,depth,cx,cz,y,ceiling=false,segmentSpacing=3,surfa
 let altarFireRefs=[];
 let altarFireLight=null;
 let altarEmberRefs=[];
+let roomFlameGlowRefs=[];
+let torchParticleSystems=[];
+let flameGlowLightRefs=[];
+let flameGlowAnchors=[];
+let flameGlowLightSlots=[];
+let flameGlowLastSelectionTime=null;
+const flameGlowNearest=[null,null,null,null];
+const flameGlowNearestDistances=[Infinity,Infinity,Infinity,Infinity];
+const _flameGlowWorldPosition=new THREE.Vector3();
 function createAltarFlameGeometry(){
   const profile=[[0,0.27,0],[0.1,0.36,-0.025],[0.24,0.37,0.015],[0.4,0.31,0.075],[0.57,0.25,0.13],[0.72,0.19,0.17],[0.85,0.13,0.105],[0.94,0.07,0.025],[1,0.012,-0.065]];
   const segments=16,vertices=[],indices=[];
@@ -3604,11 +3617,12 @@ function createAltarFlameGeometry(){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
   return geometry;
 }
-function createCandleFlameMesh(geometry,{x,y,z,scaleX=0.1,scaleY=0.27,scaleZ=0.1,phase=0,opacity=0.88,material=null}){
+function createCandleFlameMesh(geometry,{x,y,z,scaleX=0.1,scaleY=0.27,scaleZ=0.1,phase=0,opacity=0.88,material=null,glow=true}){
   material=material||new THREE.MeshBasicMaterial({color:0xffbd5a,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const flame=new THREE.Mesh(geometry,material);
   flame.position.set(x,y,z);flame.scale.set(scaleX,scaleY,scaleZ);flame.renderOrder=4;
   flame.userData={baseX:x,baseY:y,baseZ:z,baseScaleX:scaleX,baseScaleY:scaleY,baseScaleZ:scaleZ,baseRotation:0,phase,baseOpacity:opacity};
+  if(glow)flameGlowAnchors.push(flame);
   return flame;
 }
 function addColumnCandleFlames(group,columns,phaseOffset=0){
@@ -3617,11 +3631,12 @@ function addColumnCandleFlames(group,columns,phaseOffset=0){
   const bronze=new THREE.MeshStandardMaterial({color:0x55432e,metalness:0.66,roughness:0.42});
   const bracket=new THREE.InstancedMesh(new THREE.BoxGeometry(0.68,0.13,0.16),bronze,columns.length*4);
   const stem=new THREE.InstancedMesh(new THREE.BoxGeometry(0.13,0.52,0.13),bronze,columns.length*4);
-  const transform=new THREE.Object3D();let mountIndex=0;
+  const transform=new THREE.Object3D(),particleSites=[];let mountIndex=0;
   columns.forEach((column,columnIndex)=>{
     for(let side=0;side<4;side++){
       const angle=side*Math.PI/2+Math.PI/4;
       const x=column.x+Math.cos(angle)*column.radius,z=column.z+Math.sin(angle)*column.radius,y=column.floorY+4.82;
+      particleSites.push({x,y,z,phase:phaseOffset+columnIndex*0.71+side*0.43});
       transform.position.set(x,y-0.16,z);transform.rotation.set(0,angle,0);transform.scale.set(1,1,1);transform.updateMatrix();bracket.setMatrixAt(mountIndex,transform.matrix);
       transform.position.set(x,y-0.31,z);transform.updateMatrix();stem.setMatrixAt(mountIndex,transform.matrix);
       const flame=createCandleFlameMesh(geometry,{x,y,z,scaleX:0.16,scaleY:0.34,scaleZ:0.16,phase:phaseOffset+columnIndex*0.71+side*0.43,material});
@@ -3631,17 +3646,60 @@ function addColumnCandleFlames(group,columns,phaseOffset=0){
   });
   bracket.instanceMatrix.needsUpdate=true;stem.instanceMatrix.needsUpdate=true;
   bracket.castShadow=false;bracket.receiveShadow=false;stem.castShadow=false;stem.receiveShadow=false;group.add(bracket,stem);
+  addTorchAtmosphereParticles(group,particleSites,phaseOffset);
+}
+function addTorchAtmosphereParticles(group,sites,phaseOffset=0){
+  // Искры и дым отключены для снижения числа draw calls и обновлений матриц.
 }
 function addRoomFlameGlowLights(group,rooms){
   if(!group||!Array.isArray(rooms))return;
-  rooms.forEach(room=>{
-    const light=new THREE.PointLight(0xff9a48,0.72,14,2);
+  rooms.forEach((room,index)=>{
+    const light=new THREE.PointLight(0xdd9933,2.8,ROOM_WORLD_SIZE*1.4,1);
     light.position.set(room.roomX+ROOM_WORLD_SIZE/2,room.floorY+4.9,room.roomZ+ROOM_WORLD_SIZE/2);
+    light.userData.baseIntensity=2.8;light.userData.flickerPhase=room.roomX*1.7+room.roomZ*0.8+index*0.37;
     light.castShadow=false;registerGraphicsPointLight(light);group.add(light);
+    roomFlameGlowRefs.push(light);
   });
 }
 function updateAltarFire(time){
-  if(!altarFireRefs.length)return;
+  if(!altarFireRefs.length&&!roomFlameGlowRefs.length&&!torchParticleSystems.length&&!flameGlowAnchors.length)return;
+  if(flameGlowAnchors.length){
+    if(!flameGlowLightSlots.length&&typeof scene!=='undefined'&&scene){
+      for(let index=0;index<4;index++){
+        const light=new THREE.PointLight(0xdd9933,0,18,2);light.castShadow=false;light.visible=false;
+        light.userData={targetAnchor:null,targetPosition:new THREE.Vector3(),flickerPhase:index,initialized:false};
+        registerGraphicsPointLight(light);scene.add(light);flameGlowLightSlots.push(light);
+      }
+    }
+    const sourcePosition=typeof hunter!=='undefined'&&hunter?hunter.position:null;
+    if(flameGlowLastSelectionTime===null||time-flameGlowLastSelectionTime>=0.08){
+      flameGlowLastSelectionTime=time;
+      for(let index=0;index<4;index++){flameGlowNearest[index]=null;flameGlowNearestDistances[index]=Infinity;}
+      flameGlowAnchors.forEach(flame=>{
+        if(!flame||!flame.parent)return;
+        let distance=0;
+        if(sourcePosition){flame.getWorldPosition(_flameGlowWorldPosition);distance=_flameGlowWorldPosition.distanceToSquared(sourcePosition);}
+        for(let index=0;index<4;index++){
+          if(distance>=flameGlowNearestDistances[index])continue;
+          for(let shift=3;shift>index;shift--){flameGlowNearest[shift]=flameGlowNearest[shift-1];flameGlowNearestDistances[shift]=flameGlowNearestDistances[shift-1];}
+          flameGlowNearest[index]=flame;flameGlowNearestDistances[index]=distance;break;
+        }
+      });
+    }
+    flameGlowLightSlots.forEach((light,index)=>{
+      const entry=flameGlowNearest[index];
+      const data=light.userData;
+      if(entry){
+        entry.getWorldPosition(_flameGlowWorldPosition);data.targetPosition.copy(_flameGlowWorldPosition);data.targetPosition.y+=0.25;
+        light.position.copy(data.targetPosition);data.initialized=true;
+        data.targetAnchor=entry;data.flickerPhase=entry.userData.phase||index;
+      }else data.targetAnchor=null;
+      const level=Math.max(0,Math.min(200,Number(flameGlowBoost)||0)),scale=level/50;
+      const targetIntensity=data.targetAnchor?(2.8+Math.sin(time*8+(data.flickerPhase||index))*0.85)*scale:0;
+      light.intensity=targetIntensity>0?targetIntensity:0;
+      light.visible=!!data.targetAnchor&&light.intensity>0.01;
+    });
+  }
   altarFireRefs.forEach(flame=>{
     const data=flame.userData,phase=data.phase;
     const pulse=0.92+Math.sin(time*8.5+phase)*0.1+Math.sin(time*17.3+phase*0.63)*0.055;
@@ -3654,6 +3712,17 @@ function updateAltarFire(time){
     const data=ember.userData,p=(time*data.speed+data.phase)%1;
     ember.position.set(data.baseX+Math.sin(time*4+data.phase)*0.11,data.baseY+p*data.rise,data.baseZ+Math.cos(time*3.2+data.phase)*0.08);
     ember.material.opacity=(1-p)*(data.baseOpacity===undefined?0.76:data.baseOpacity);ember.scale.setScalar(data.baseSize*(1-p*0.38));
+  });
+  if(roomFlameGlowRefs.length){
+    roomFlameGlowRefs=roomFlameGlowRefs.filter(light=>light&&light.parent);
+    roomFlameGlowRefs.forEach(light=>{
+      const data=light.userData,phase=data.flickerPhase||0;
+      const level=Math.max(0,Math.min(200,Number(flameGlowBoost)||0)),scale=level/50;
+      light.intensity=data.baseIntensity*scale+Math.sin(time*8+phase)*0.85*scale;
+    });
+  }
+  flameGlowLightSlots.forEach((light,index)=>{
+    if(!light.userData.targetAnchor&&light.intensity<=0.01)light.visible=false;
   });
   if(altarFireLight){const flicker=0.9+Math.sin(time*9.1)*0.09+Math.sin(time*17.7+0.7)*0.06;altarFireLight.intensity=2.15*flicker;altarFireLight.position.y=altarFireLight.userData.baseY+Math.sin(time*7.2)*0.045;}
 }
@@ -6298,7 +6367,8 @@ function clearWorld(){
   if(!scene) return;
   if(typeof clearGraphicsPointLights==='function')clearGraphicsPointLights();
   if(typeof resetCathedralGroundTierAtmosphere==='function')resetCathedralGroundTierAtmosphere();
-  altarFireRefs.length=0;altarEmberRefs.length=0;altarFireLight=null;
+  flameGlowLightSlots.forEach(light=>scene.remove(light));
+  altarFireRefs.length=0;altarEmberRefs.length=0;roomFlameGlowRefs.length=0;torchParticleSystems.length=0;flameGlowLightRefs.length=0;flameGlowAnchors.length=0;flameGlowLightSlots.length=0;flameGlowLastSelectionTime=null;altarFireLight=null;
   if(worldTutorialTimers) worldTutorialTimers.forEach(clearTimeout);
   worldTutorialTimers=[];
   clearEnemyModelAttachQueue();
@@ -6528,11 +6598,12 @@ function addRoomWallCandleFlames(group,rooms){
   const flameGeometry=createAltarFlameGeometry(),flameMaterial=new THREE.MeshBasicMaterial({color:0xffbd5a,transparent:true,opacity:0.88,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const bronze=new THREE.MeshStandardMaterial({color:0x55432e,metalness:0.66,roughness:0.42});
   const brackets=new THREE.InstancedMesh(new THREE.BoxGeometry(0.68,0.13,0.16),bronze,walls.length),stems=new THREE.InstancedMesh(new THREE.BoxGeometry(0.13,0.52,0.13),bronze,walls.length),transform=new THREE.Object3D();
-  let mountIndex=0;
+  const particleSites=[];let mountIndex=0;
   walls.forEach((entry,wallIndex)=>{
     const {box,room,horizontal,normal,coordinate}=entry,y=room.floorY+yOffset;
     const x=horizontal?coordinate:box.cx+normal.nx*0.48;
     const z=horizontal?box.cz+normal.nz*0.48:coordinate,yaw=horizontal?0:Math.PI/2;
+    particleSites.push({x:x+normal.nx*0.18,y,z:z+normal.nz*0.18,phase:wallIndex*1.17});
     transform.position.set(x,y-0.16,z);transform.rotation.set(0,yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();brackets.setMatrixAt(mountIndex,transform.matrix);
     transform.position.set(x,y-0.31,z);transform.updateMatrix();stems.setMatrixAt(mountIndex,transform.matrix);
     const flame=createCandleFlameMesh(flameGeometry,{x:x+normal.nx*0.18,y,z:z+normal.nz*0.18,scaleX:0.3,scaleY:0.36,scaleZ:0.3,phase:wallIndex*1.17,material:flameMaterial});
@@ -6540,6 +6611,7 @@ function addRoomWallCandleFlames(group,rooms){
   });
   brackets.instanceMatrix.needsUpdate=true;stems.instanceMatrix.needsUpdate=true;
   brackets.castShadow=false;brackets.receiveShadow=false;stems.castShadow=false;stems.receiveShadow=false;group.add(brackets,stems);
+  addTorchAtmosphereParticles(group,particleSites,0.5);
 }
 
 function buildYharnamStreetVisuals(floorRooms){
@@ -6594,7 +6666,6 @@ function buildCathedralInteriorVisuals(floorRooms){
     [seats,legs,backs].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);});
   }
   addRoomWallCandleFlames(group,rooms);
-  addRoomFlameGlowLights(group,rooms);
   addCathedralGroundTierVisuals(group,(floorRooms[0]||[]).filter(room=>room.floorIndex===0));
   if(group.children.length){scene.add(group);envObjects.push({mesh:group});}
 }
@@ -6846,7 +6917,7 @@ function addCathedralGroundTierVisuals(group,groundRooms){
       const x=face.x+face.nx*0.48,z=face.z+face.nz*0.48,y=face.floorY+4.55;
       transform.position.set(x,y-0.16,z);transform.rotation.set(0,face.yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();bracket.setMatrixAt(index,transform.matrix);
       transform.position.set(x,y-0.31,z);transform.updateMatrix();stem.setMatrixAt(index,transform.matrix);
-      const flame=createCandleFlameMesh(flameGeometry,{x:x+face.nx*0.18,y,z:z+face.nz*0.18,scaleX:0.3,scaleY:0.36,scaleZ:0.3,phase:index*1.73});
+      const flame=createCandleFlameMesh(flameGeometry,{x:x+face.nx*0.18,y,z:z+face.nz*0.18,scaleX:0.3,scaleY:0.36,scaleZ:0.3,phase:index*1.73,glow:false});
       altarFireRefs.push(flame);group.add(flame);
       const light=new THREE.PointLight(0xff9a48,1.15,12,2);light.position.set(x+face.nx*0.35,y+0.26,z+face.nz*0.35);
       light.castShadow=false;registerGraphicsPointLight(light);group.add(light);lights.push(light);
@@ -10071,6 +10142,11 @@ function renderSettingsTab(tab){
         <div class="sr-label"><b>🖥 ЯРКОСТЬ ИГРЫ</b><span class="val" id="gameVal">${Math.round(gameBrightness*100)}%</span></div>
         <input type="range" id="gameSlider" min="-100" max="400" value="${Math.round(gameBrightness*100)}">
       </div>
+      <div class="settings-row">
+        <div class="sr-label"><b>🔥 СВЕЧЕНИЕ ФАКЕЛОВ</b><span class="val" id="flameGlowVal">${Math.round(flameGlowBoost)}%</span></div>
+        <input type="range" id="flameGlowSlider" min="0" max="200" value="${Math.round(flameGlowBoost)}">
+        <div class="settings-help">50% — яркость и мерцание обычного фонаря. 0% — без комнатного свечения. 200% — максимальная яркость.</div>
+      </div>
       <div class="settings-row settings-tip">
         <div class="sr-label"><b>💡 ПОДСКАЗКА</b></div>
         <div class="settings-tip-copy">Диапазон обеих шкал: −100–400%. По умолчанию небо и игра — 100%. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
@@ -10094,6 +10170,11 @@ function renderSettingsTab(tab){
       gameBrightness = e.target.value / 100;
       $('gameVal').textContent = e.target.value + '%';
       applyBrightness();
+    });
+    $('flameGlowSlider').addEventListener('input', e => {
+      flameGlowBoost = Math.max(0,Math.min(200,Number(e.target.value)||0));
+      $('flameGlowVal').textContent = Math.round(flameGlowBoost) + '%';
+      SaveSystem.save();
     });
   } else if(tab === 'control'){
     c.innerHTML = `

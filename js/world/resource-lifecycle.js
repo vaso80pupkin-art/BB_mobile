@@ -98,7 +98,8 @@ function clearWorld(){
   if(!scene) return;
   if(typeof clearGraphicsPointLights==='function')clearGraphicsPointLights();
   if(typeof resetCathedralGroundTierAtmosphere==='function')resetCathedralGroundTierAtmosphere();
-  altarFireRefs.length=0;altarEmberRefs.length=0;altarFireLight=null;
+  flameGlowLightSlots.forEach(light=>scene.remove(light));
+  altarFireRefs.length=0;altarEmberRefs.length=0;roomFlameGlowRefs.length=0;torchParticleSystems.length=0;flameGlowLightRefs.length=0;flameGlowAnchors.length=0;flameGlowLightSlots.length=0;flameGlowLastSelectionTime=null;altarFireLight=null;
   if(worldTutorialTimers) worldTutorialTimers.forEach(clearTimeout);
   worldTutorialTimers=[];
   clearEnemyModelAttachQueue();

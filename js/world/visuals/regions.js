@@ -176,11 +176,12 @@ function addRoomWallCandleFlames(group,rooms){
   const flameGeometry=createAltarFlameGeometry(),flameMaterial=new THREE.MeshBasicMaterial({color:0xffbd5a,transparent:true,opacity:0.88,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const bronze=new THREE.MeshStandardMaterial({color:0x55432e,metalness:0.66,roughness:0.42});
   const brackets=new THREE.InstancedMesh(new THREE.BoxGeometry(0.68,0.13,0.16),bronze,walls.length),stems=new THREE.InstancedMesh(new THREE.BoxGeometry(0.13,0.52,0.13),bronze,walls.length),transform=new THREE.Object3D();
-  let mountIndex=0;
+  const particleSites=[];let mountIndex=0;
   walls.forEach((entry,wallIndex)=>{
     const {box,room,horizontal,normal,coordinate}=entry,y=room.floorY+yOffset;
     const x=horizontal?coordinate:box.cx+normal.nx*0.48;
     const z=horizontal?box.cz+normal.nz*0.48:coordinate,yaw=horizontal?0:Math.PI/2;
+    particleSites.push({x:x+normal.nx*0.18,y,z:z+normal.nz*0.18,phase:wallIndex*1.17});
     transform.position.set(x,y-0.16,z);transform.rotation.set(0,yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();brackets.setMatrixAt(mountIndex,transform.matrix);
     transform.position.set(x,y-0.31,z);transform.updateMatrix();stems.setMatrixAt(mountIndex,transform.matrix);
     const flame=createCandleFlameMesh(flameGeometry,{x:x+normal.nx*0.18,y,z:z+normal.nz*0.18,scaleX:0.3,scaleY:0.36,scaleZ:0.3,phase:wallIndex*1.17,material:flameMaterial});
@@ -188,6 +189,7 @@ function addRoomWallCandleFlames(group,rooms){
   });
   brackets.instanceMatrix.needsUpdate=true;stems.instanceMatrix.needsUpdate=true;
   brackets.castShadow=false;brackets.receiveShadow=false;stems.castShadow=false;stems.receiveShadow=false;group.add(brackets,stems);
+  addTorchAtmosphereParticles(group,particleSites,0.5);
 }
 
 function buildYharnamStreetVisuals(floorRooms){
@@ -242,7 +244,6 @@ function buildCathedralInteriorVisuals(floorRooms){
     [seats,legs,backs].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);});
   }
   addRoomWallCandleFlames(group,rooms);
-  addRoomFlameGlowLights(group,rooms);
   addCathedralGroundTierVisuals(group,(floorRooms[0]||[]).filter(room=>room.floorIndex===0));
   if(group.children.length){scene.add(group);envObjects.push({mesh:group});}
 }
@@ -494,7 +495,7 @@ function addCathedralGroundTierVisuals(group,groundRooms){
       const x=face.x+face.nx*0.48,z=face.z+face.nz*0.48,y=face.floorY+4.55;
       transform.position.set(x,y-0.16,z);transform.rotation.set(0,face.yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();bracket.setMatrixAt(index,transform.matrix);
       transform.position.set(x,y-0.31,z);transform.updateMatrix();stem.setMatrixAt(index,transform.matrix);
-      const flame=createCandleFlameMesh(flameGeometry,{x:x+face.nx*0.18,y,z:z+face.nz*0.18,scaleX:0.3,scaleY:0.36,scaleZ:0.3,phase:index*1.73});
+      const flame=createCandleFlameMesh(flameGeometry,{x:x+face.nx*0.18,y,z:z+face.nz*0.18,scaleX:0.3,scaleY:0.36,scaleZ:0.3,phase:index*1.73,glow:false});
       altarFireRefs.push(flame);group.add(flame);
       const light=new THREE.PointLight(0xff9a48,1.15,12,2);light.position.set(x+face.nx*0.35,y+0.26,z+face.nz*0.35);
       light.castShadow=false;registerGraphicsPointLight(light);group.add(light);lights.push(light);

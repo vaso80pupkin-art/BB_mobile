@@ -87,6 +87,11 @@ function renderSettingsTab(tab){
         <div class="sr-label"><b>🖥 ЯРКОСТЬ ИГРЫ</b><span class="val" id="gameVal">${Math.round(gameBrightness*100)}%</span></div>
         <input type="range" id="gameSlider" min="-100" max="400" value="${Math.round(gameBrightness*100)}">
       </div>
+      <div class="settings-row">
+        <div class="sr-label"><b>🔥 СВЕЧЕНИЕ ФАКЕЛОВ</b><span class="val" id="flameGlowVal">${Math.round(flameGlowBoost)}%</span></div>
+        <input type="range" id="flameGlowSlider" min="0" max="200" value="${Math.round(flameGlowBoost)}">
+        <div class="settings-help">50% — яркость и мерцание обычного фонаря. 0% — без комнатного свечения. 200% — максимальная яркость.</div>
+      </div>
       <div class="settings-row settings-tip">
         <div class="sr-label"><b>💡 ПОДСКАЗКА</b></div>
         <div class="settings-tip-copy">Диапазон обеих шкал: −100–400%. По умолчанию небо и игра — 100%. «Небо» управляет фоном, туманом и луной; «Игра» — общим освещением сцены.</div>
@@ -110,6 +115,11 @@ function renderSettingsTab(tab){
       gameBrightness = e.target.value / 100;
       $('gameVal').textContent = e.target.value + '%';
       applyBrightness();
+    });
+    $('flameGlowSlider').addEventListener('input', e => {
+      flameGlowBoost = Math.max(0,Math.min(200,Number(e.target.value)||0));
+      $('flameGlowVal').textContent = Math.round(flameGlowBoost) + '%';
+      SaveSystem.save();
     });
   } else if(tab === 'control'){
     c.innerHTML = `

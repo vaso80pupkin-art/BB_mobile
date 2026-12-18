@@ -16,7 +16,7 @@ const SaveSystem = {
           tools: {...player.tools}, unlockedLocations: player.unlockedLocations,
           seenBosses: {...player.seenBosses}, bestKills: player.bestKills, maxCombo: player.maxCombo
         },
-        settings: { version: 10, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
+        settings: { version: 13, sfxVolume, musicVolume, camSensitivity, verticalCamSensitivity, horizontalCamSensitivity, cameraDistanceOffset, invertY, autoLockOnEnabled, skyBrightness, gameBrightness, flameGlowBoost, currentMusicTrack, graphicsQuality, graphicsMode, fpsCounterEnabled },
         currentLocation, selectedDifficulty, gameTime, completionTime, campaignProgress, achievements: unlockedAchievements, bestiary: discoveredBestiary,
         parryCount, perfectDodgeCount, timestamp: Date.now()
       };
@@ -39,6 +39,7 @@ const SaveSystem = {
         const savedSettings=d.settings;
         const migrateOldDefaults=(savedSettings.version??0)<2;
         const resetBrightnessDefaults=(savedSettings.version??0)<10;
+        const resetFlameGlowDefault=(savedSettings.version??0)<13;
         sfxVolume = savedSettings.sfxVolume ?? sfxVolume;
         musicVolume = savedSettings.musicVolume ?? musicVolume;
         camSensitivity = savedSettings.camSensitivity ?? camSensitivity;
@@ -50,6 +51,7 @@ const SaveSystem = {
         autoLockOnSuspended = false;
         skyBrightness = savedSettings.skyBrightness ?? skyBrightness;
         gameBrightness = savedSettings.gameBrightness ?? gameBrightness;
+        flameGlowBoost = Math.max(0,Math.min(200,savedSettings.flameGlowBoost ?? flameGlowBoost));
         currentMusicTrack = savedSettings.currentMusicTrack ?? 0;
         fpsCounterEnabled = savedSettings.fpsCounterEnabled === true || fpsCounterURLOverride;
         if(typeof setFPSCounterEnabled==='function') setFPSCounterEnabled(fpsCounterEnabled);
@@ -71,6 +73,7 @@ const SaveSystem = {
           skyBrightness=1.0;
           gameBrightness=1.0;
         }
+        if(resetFlameGlowDefault)flameGlowBoost=75;
       }
       currentLocation = Number.isInteger(d.currentLocation) ? Math.max(0,Math.min(LOCATIONS.length-1,d.currentLocation)) : 0;
       selectedDifficulty = isValidDifficulty(d.selectedDifficulty) ? d.selectedDifficulty : 'easy';
@@ -92,8 +95,8 @@ const SaveSystem = {
       discoveredBestiary = d.bestiary || {};
       parryCount = d.parryCount || 0;
       perfectDodgeCount = d.perfectDodgeCount || 0;
-      if(d.settings&&(d.settings.version??0)<10){
-        d.settings.version=10;d.settings.skyBrightness=skyBrightness;d.settings.gameBrightness=gameBrightness;
+      if(d.settings&&(d.settings.version??0)<13){
+        d.settings.version=13;d.settings.skyBrightness=skyBrightness;d.settings.gameBrightness=gameBrightness;d.settings.flameGlowBoost=flameGlowBoost;
         try{localStorage.setItem(this.KEY,JSON.stringify(d));}catch(e){console.warn('Brightness defaults migration save failed',e);}
       }
       return true;
