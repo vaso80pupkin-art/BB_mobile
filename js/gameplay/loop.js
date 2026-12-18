@@ -1,5 +1,6 @@
 let _rafStarted = false;
 let _pausedRenderAt=0;
+let _staminaHudUpdateAt=0;
 const _gameplayCameraLookTarget=new THREE.Vector3();
 const _gameplayDesiredCamera=new THREE.Vector3();
 const _gameplaySafeCamera=new THREE.Vector3();
@@ -103,7 +104,10 @@ function loop(){
   if(hunterMixer) hunterMixer.update(dt);
   if(!player.isAttacking && !player.isDodging && player.stamina < player.maxStamina){
     player.stamina = Math.min(player.maxStamina,player.stamina+0.9);
-    updateHUD();
+    if(rawTime-_staminaHudUpdateAt>=0.05||player.stamina>=player.maxStamina){
+      _staminaHudUpdateAt=rawTime;
+      updateHUD();
+    }
   }
   if(player.lockedTarget && isLockOnTargetActive(player.lockedTarget)){
     const tp = player.lockedTarget.mesh?.position||player.lockedTarget;

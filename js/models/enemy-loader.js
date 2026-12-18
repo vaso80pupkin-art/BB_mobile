@@ -406,8 +406,9 @@ function updateEnemyVisual(enemy, dt, time){
     else setSpiderAnimation(enemy);
     let mixerDt=dt;
     if(enemy.type==='spider'&&hunter){
-      const distance=enemy.mesh.position.distanceTo(hunter.position);
-      const interval=distance>32?1/12:(distance>14?1/30:0);
+      const dx=enemy.mesh.position.x-hunter.position.x,dy=enemy.mesh.position.y-hunter.position.y,dz=enemy.mesh.position.z-hunter.position.z;
+      const distanceSq=dx*dx+dy*dy+dz*dz;
+      const interval=distanceSq>32*32?1/12:(distanceSq>14*14?1/30:0);
       if(interval){
         enemy.modelUpdateAccumulator=(enemy.modelUpdateAccumulator||0)+dt;
         if(enemy.modelUpdateAccumulator<interval) return;

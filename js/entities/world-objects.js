@@ -8,8 +8,6 @@ function spawnChest(x,z,floorY=0,lootOverride=null,options={}){
   lid.position.y = 0.82; g.add(lid);
   const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.22,0.08), new THREE.MeshStandardMaterial({color:0xddb800,metalness:1,roughness:0.2}));
   lock.position.set(0,0.63,0.46); g.add(lock);
-  const glow = new THREE.PointLight(0xddb800,1.0,5,2);
-  glow.position.set(0,0.95,0); g.add(glow);
   g.position.set(x,floorY,z);
   const loots = [
     {type:'vial',amount:3},

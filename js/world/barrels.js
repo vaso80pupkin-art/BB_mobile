@@ -60,7 +60,8 @@ function spawnBarrelFragments(position){
     fragment.position.set((Math.random()-0.5)*1.5,0.35+Math.random()*1.65,(Math.random()-0.5)*1.5);
     fragment.scale.set(0.7+Math.random()*0.9,0.7+Math.random()*1.3,0.7+Math.random()*0.9);
     fragment.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
-    fragment.castShadow=true;
+    // Это краткоживущий прозрачный эффект: shadow pass здесь дороже самого эффекта.
+    fragment.castShadow=false;
     fragments.push({
       mesh:fragment,
       velocity:new THREE.Vector3((Math.random()-0.5)*3.8,1.8+Math.random()*3.4,(Math.random()-0.5)*3.8),
@@ -80,7 +81,9 @@ function breakBreakableBarrel(barrel){
   if(barrel.mesh){
     const position=barrel.mesh.getWorldPosition(new THREE.Vector3());
     scene.remove(barrel.mesh);
-    disposeWorldObjectResources(barrel.mesh,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
+    // Ресурсы бочки создаются отдельно для каждого объекта. Не обходим все
+    // загруженные GLB/кэши мира в критическом кадре разрушения.
+    disposeWorldObjectResources(barrel.mesh,{geometries:new Set(),materials:new Set()},{geometries:new Set(),materials:new Set()});
     spawnBarrelFragments(position);
     spawnBlood(position.clone().setY(position.y+0.5),8,0x5a3825);
     revealChestFromBarrel(barrel,position);

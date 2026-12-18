@@ -238,12 +238,13 @@ function checkWorldInteractableProximity(){
   if(!hunter||gameMode!==GameMode.PLAYING) return;
   const prompt=$('worldInteractPrompt');
   const menuOpen=['lanternMenu','weaponMenu','gemMenu','teleportMenu','pauseMenu','settingsMenu'].some(id=>$(id)?.classList.contains('active'));
-  let nearest=4.0;
+  let nearestSq=4.0*4.0;
   if(!menuOpen&&!player.isAttacking&&!player.isDodging){
     worldInteractables.forEach(item=>{
       if(item.type==='secretWall')return;
-      const d=Math.hypot(hunter.position.x-item.x,hunter.position.z-item.z);
-      if(d<nearest&&Math.abs(hunter.position.y-item.y)<2.8){nearest=d;nearbyWorldInteractable=item;}
+      const dx=hunter.position.x-item.x,dz=hunter.position.z-item.z;
+      const distanceSq=dx*dx+dz*dz;
+      if(distanceSq<nearestSq&&Math.abs(hunter.position.y-item.y)<2.8){nearestSq=distanceSq;nearbyWorldInteractable=item;}
     });
   }
   if(nearbyWorldInteractable){

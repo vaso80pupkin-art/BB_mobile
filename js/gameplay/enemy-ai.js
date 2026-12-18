@@ -27,7 +27,6 @@ function updateEnemies(dt,time){
     }else e.lodAccumulator=0;
     e.stateTime += dt;
     updateEnemyVisual(e, dt, time);
-    updateEnemyAttackTelegraph(e);
     if(e.burning > 0){
       e.burning -= dt;
       e.hp -= dt * 10;
@@ -91,7 +90,7 @@ function updateEnemies(dt,time){
           else if(e.type==='boss') e.mesh.position.y = e.floorY + Math.sin(time*2.8)*0.3;
           else e.mesh.position.y = e.floorY + Math.sin(time*5)*0.2;
         }
-        if(Math.abs(vertical)<FLOOR_HEIGHT*0.4&&Math.hypot(dx,dz)<e.attackRange && combatTime - e.lastAttack > e.cooldown){
+        if(Math.abs(vertical)<FLOOR_HEIGHT*0.4&&dx*dx+dz*dz<e.attackRange*e.attackRange && combatTime - e.lastAttack > e.cooldown){
           e.state = 'attack'; e.stateTime = 0; e.lastAttack = combatTime;
           e.lastAttackStartTime = combatTime;
           sfx('enemyAttack');
@@ -158,8 +157,8 @@ function updateEnemies(dt,time){
   }
   chests.forEach(c=>{
     if(c.opened) return;
-    const d = hunter.position.distanceTo(c.mesh.position);
-    if(d<2.4){
+    const dx=hunter.position.x-c.mesh.position.x,dz=hunter.position.z-c.mesh.position.z;
+    if(dx*dx+dz*dz<2.4*2.4){
       c.opened = true;
       sfx('chest');
       const loot = c.loot;

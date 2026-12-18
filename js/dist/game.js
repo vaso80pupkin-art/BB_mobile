@@ -892,6 +892,16 @@ function showBloodstainHint(text, dur=1800){
 /* --- js/ui/hud.js --- */
 let fpsCounterLastTime=0;
 let fpsCounterFrames=0;
+let hudRefs=null;
+function getHUDRefs(){
+  if(hudRefs&&hudRefs.hpFill)return hudRefs;
+  const ids=['hpFill','hpText','rallyFill','beastFill','stamFill','frenzyFill','echoesNum','insightNum','shardsNum','vialNum','btnVial','vialBtnCount','bulletNum','btnGun','gunAmmoCount','levelBox','durabilityNum','btnAttack','weaponDurabilityPercent','weaponDurabilityBarFill','durabilityBox','ngBox','vignette','beastBox','frenzyOverlay','toolMolotovCount','toolKnifeCount','toolFirepaperCount','toolFirepaper'];
+  const refs={};
+  ids.forEach(id=>{refs[id]=$(id);});
+  if(!refs.hpFill)return refs;
+  hudRefs=refs;
+  return refs;
+}
 function setFPSCounterEnabled(enabled){
   fpsCounterEnabled=!!enabled;
   fpsCounterLastTime=0;
@@ -915,25 +925,24 @@ function updateFPSCounter(now=performance.now()){
   fpsCounterFrames=0;
 }
 function updateHUD(){
-  if(!$('hpFill')) return;
-  $('hpFill').style.width = (player.hp/player.maxHp*100)+'%';
-  $('hpText').textContent = Math.round(player.hp)+'/'+player.maxHp;
-  $('rallyFill').style.width = player.rallyMaxHp > 0 ? (player.rallyHp/player.maxHp*100)+'%' : '0%';
-  $('beastFill').style.width = player.beastCharge+'%';
-  $('stamFill').style.width = (player.stamina/player.maxStamina*100)+'%';
-  $('frenzyFill').style.width = player.frenzy+'%';
-  $('echoesNum').textContent = player.echoes;
-  $('insightNum').textContent = player.insight;
-  $('shardsNum').textContent = player.bloodShards;
+  const h=getHUDRefs();
+  if(!h.hpFill)return;
+  h.hpFill.style.width = (player.hp/player.maxHp*100)+'%';
+  h.hpText.textContent = Math.round(player.hp)+'/'+player.maxHp;
+  h.rallyFill.style.width = player.rallyMaxHp > 0 ? (player.rallyHp/player.maxHp*100)+'%' : '0%';
+  h.beastFill.style.width = player.beastCharge+'%';
+  h.stamFill.style.width = (player.stamina/player.maxStamina*100)+'%';
+  h.frenzyFill.style.width = player.frenzy+'%';
+  h.echoesNum.textContent = player.echoes;
+  h.insightNum.textContent = player.insight;
+  h.shardsNum.textContent = player.bloodShards;
   const totalVials = getTotalVials();
-  $('vialNum').textContent = totalVials;
-  const vialButton = $('btnVial');
-  const vialButtonCount = $('vialBtnCount');
-  if(vialButtonCount) vialButtonCount.textContent = player.vials;
-  if(vialButton) vialButton.setAttribute('aria-label', 'Флаконы крови в инвентаре: ' + player.vials);
-  $('bulletNum').textContent = player.bullets;
-  const gunButton = $('btnGun');
-  const gunAmmoCount = $('gunAmmoCount');
+  h.vialNum.textContent = totalVials;
+  if(h.vialBtnCount) h.vialBtnCount.textContent = player.vials;
+  if(h.btnVial) h.btnVial.setAttribute('aria-label', 'Флаконы крови в инвентаре: ' + player.vials);
+  h.bulletNum.textContent = player.bullets;
+  const gunButton = h.btnGun;
+  const gunAmmoCount = h.gunAmmoCount;
   const bulletsRemaining = player.bullets;
   const lowAmmoThreshold = Math.max(1, Math.ceil((player.maxBullets || 20) * 0.25));
   if(gunAmmoCount) gunAmmoCount.textContent = bulletsRemaining;
@@ -941,13 +950,13 @@ function updateHUD(){
     gunButton.classList.toggle('ammo-low', bulletsRemaining <= lowAmmoThreshold);
     gunButton.setAttribute('aria-label', 'Выстрел. Патронов: ' + bulletsRemaining);
   }
-  $('levelBox').textContent = 'LV '+player.level + (player.ngPlus > 0 ? ' • NG+'+player.ngPlus : '');
+  h.levelBox.textContent = 'LV '+player.level + (player.ngPlus > 0 ? ' • NG+'+player.ngPlus : '');
   const dur = player.weaponDurability;
   const durabilityPercent = Math.max(0, Math.min(100, Math.round(dur)));
-  $('durabilityNum').textContent = durabilityPercent+'%';
-  const attackButton = $('btnAttack');
-  const attackDurabilityPercent = $('weaponDurabilityPercent');
-  const attackDurabilityBarFill = $('weaponDurabilityBarFill');
+  h.durabilityNum.textContent = durabilityPercent+'%';
+  const attackButton = h.btnAttack;
+  const attackDurabilityPercent = h.weaponDurabilityPercent;
+  const attackDurabilityBarFill = h.weaponDurabilityBarFill;
   if(attackDurabilityPercent) attackDurabilityPercent.textContent = durabilityPercent+'%';
   if(attackDurabilityBarFill) attackDurabilityBarFill.style.width = durabilityPercent+'%';
   if(attackButton){
@@ -956,20 +965,19 @@ function updateHUD(){
     attackButton.classList.toggle('durability-low', durabilityPercent <= 25);
     attackButton.setAttribute('aria-label', 'Атака. Прочность оружия: ' + durabilityPercent + '%');
   }
-  if(dur < 25) $('durabilityBox').classList.add('danger'); else $('durabilityBox').classList.remove('danger');
-  if(player.ngPlus > 0) $('ngBox').classList.add('show'); else $('ngBox').classList.remove('show');
+  if(dur < 25) h.durabilityBox.classList.add('danger'); else h.durabilityBox.classList.remove('danger');
+  if(player.ngPlus > 0) h.ngBox.classList.add('show'); else h.ngBox.classList.remove('show');
 
-  const v = $('vignette');
-  if(player.hp/player.maxHp < 0.3) v.classList.add('danger'); else v.classList.remove('danger');
-  if(player.beastMode) v.classList.add('beast-mode'); else v.classList.remove('beast-mode');
-  if(player.beastMode) $('beastBox').classList.add('show'); else $('beastBox').classList.remove('show');
-  if(player.frenzyActive) $('frenzyOverlay').classList.add('active'); else $('frenzyOverlay').classList.remove('active');
+  if(player.hp/player.maxHp < 0.3) h.vignette.classList.add('danger'); else h.vignette.classList.remove('danger');
+  if(player.beastMode) h.vignette.classList.add('beast-mode'); else h.vignette.classList.remove('beast-mode');
+  if(player.beastMode) h.beastBox.classList.add('show'); else h.beastBox.classList.remove('show');
+  if(player.frenzyActive) h.frenzyOverlay.classList.add('active'); else h.frenzyOverlay.classList.remove('active');
 
-  $('toolMolotovCount').textContent = player.tools.molotov;
-  $('toolKnifeCount').textContent = player.tools.knife;
-  $('toolFirepaperCount').textContent = player.tools.firepaper;
-  if(player.firePaperTimer > 0) $('toolFirepaper').classList.add('fire-active');
-  else $('toolFirepaper').classList.remove('fire-active');
+  h.toolMolotovCount.textContent = player.tools.molotov;
+  h.toolKnifeCount.textContent = player.tools.knife;
+  h.toolFirepaperCount.textContent = player.tools.firepaper;
+  if(player.firePaperTimer > 0) h.toolFirepaper.classList.add('fire-active');
+  else h.toolFirepaper.classList.remove('fire-active');
 }
 function updateCombo(){
   if(player.comboCount > 1){
@@ -1426,9 +1434,13 @@ const graphicsLightWorldPosition=new THREE.Vector3();
 function isMobileGraphicsDevice(){
   return (window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)||Math.min(innerWidth,innerHeight)<600;
 }
+let graphicsProfileCacheKey='',graphicsProfileCache=null;
 function getGraphicsProfile(){
-  const mobile=isMobileGraphicsDevice(),low=graphicsQuality==='low',ultra=graphicsQuality==='ultra';
-  return {
+  const mobile=isMobileGraphicsDevice(),key=(mobile?'mobile':'desktop')+':'+graphicsQuality;
+  if(key===graphicsProfileCacheKey&&graphicsProfileCache)return graphicsProfileCache;
+  const low=graphicsQuality==='low',ultra=graphicsQuality==='ultra';
+  graphicsProfileCacheKey=key;
+  return graphicsProfileCache={
     mobile,low,ultra,
     pixelRatioLimit:low?(mobile?0.65:0.85):ultra?(mobile?1.2:2.0):(mobile?0.8:1.25),
     shadowMapSize:low?512:ultra?(mobile?1024:2048):(mobile?512:1024),
@@ -3242,8 +3254,9 @@ function updateEnemyVisual(enemy, dt, time){
     else setSpiderAnimation(enemy);
     let mixerDt=dt;
     if(enemy.type==='spider'&&hunter){
-      const distance=enemy.mesh.position.distanceTo(hunter.position);
-      const interval=distance>32?1/12:(distance>14?1/30:0);
+      const dx=enemy.mesh.position.x-hunter.position.x,dy=enemy.mesh.position.y-hunter.position.y,dz=enemy.mesh.position.z-hunter.position.z;
+      const distanceSq=dx*dx+dy*dy+dz*dz;
+      const interval=distanceSq>32*32?1/12:(distanceSq>14*14?1/30:0);
       if(interval){
         enemy.modelUpdateAccumulator=(enemy.modelUpdateAccumulator||0)+dt;
         if(enemy.modelUpdateAccumulator<interval) return;
@@ -5266,12 +5279,13 @@ function checkWorldInteractableProximity(){
   if(!hunter||gameMode!==GameMode.PLAYING) return;
   const prompt=$('worldInteractPrompt');
   const menuOpen=['lanternMenu','weaponMenu','gemMenu','teleportMenu','pauseMenu','settingsMenu'].some(id=>$(id)?.classList.contains('active'));
-  let nearest=4.0;
+  let nearestSq=4.0*4.0;
   if(!menuOpen&&!player.isAttacking&&!player.isDodging){
     worldInteractables.forEach(item=>{
       if(item.type==='secretWall')return;
-      const d=Math.hypot(hunter.position.x-item.x,hunter.position.z-item.z);
-      if(d<nearest&&Math.abs(hunter.position.y-item.y)<2.8){nearest=d;nearbyWorldInteractable=item;}
+      const dx=hunter.position.x-item.x,dz=hunter.position.z-item.z;
+      const distanceSq=dx*dx+dz*dz;
+      if(distanceSq<nearestSq&&Math.abs(hunter.position.y-item.y)<2.8){nearestSq=distanceSq;nearbyWorldInteractable=item;}
     });
   }
   if(nearbyWorldInteractable){
@@ -7618,8 +7632,6 @@ function spawnChest(x,z,floorY=0,lootOverride=null,options={}){
   lid.position.y = 0.82; g.add(lid);
   const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.22,0.08), new THREE.MeshStandardMaterial({color:0xddb800,metalness:1,roughness:0.2}));
   lock.position.set(0,0.63,0.46); g.add(lock);
-  const glow = new THREE.PointLight(0xddb800,1.0,5,2);
-  glow.position.set(0,0.95,0); g.add(glow);
   g.position.set(x,floorY,z);
   const loots = [
     {type:'vial',amount:3},
@@ -7754,7 +7766,8 @@ function spawnBarrelFragments(position){
     fragment.position.set((Math.random()-0.5)*1.5,0.35+Math.random()*1.65,(Math.random()-0.5)*1.5);
     fragment.scale.set(0.7+Math.random()*0.9,0.7+Math.random()*1.3,0.7+Math.random()*0.9);
     fragment.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
-    fragment.castShadow=true;
+    // Это краткоживущий прозрачный эффект: shadow pass здесь дороже самого эффекта.
+    fragment.castShadow=false;
     fragments.push({
       mesh:fragment,
       velocity:new THREE.Vector3((Math.random()-0.5)*3.8,1.8+Math.random()*3.4,(Math.random()-0.5)*3.8),
@@ -7774,7 +7787,9 @@ function breakBreakableBarrel(barrel){
   if(barrel.mesh){
     const position=barrel.mesh.getWorldPosition(new THREE.Vector3());
     scene.remove(barrel.mesh);
-    disposeWorldObjectResources(barrel.mesh,collectSharedWorldResources(),{geometries:new Set(),materials:new Set()});
+    // Ресурсы бочки создаются отдельно для каждого объекта. Не обходим все
+    // загруженные GLB/кэши мира в критическом кадре разрушения.
+    disposeWorldObjectResources(barrel.mesh,{geometries:new Set(),materials:new Set()},{geometries:new Set(),materials:new Set()});
     spawnBarrelFragments(position);
     spawnBlood(position.clone().setY(position.y+0.5),8,0x5a3825);
     revealChestFromBarrel(barrel,position);
@@ -12705,7 +12720,6 @@ function updateEnemies(dt,time){
     }else e.lodAccumulator=0;
     e.stateTime += dt;
     updateEnemyVisual(e, dt, time);
-    updateEnemyAttackTelegraph(e);
     if(e.burning > 0){
       e.burning -= dt;
       e.hp -= dt * 10;
@@ -12769,7 +12783,7 @@ function updateEnemies(dt,time){
           else if(e.type==='boss') e.mesh.position.y = e.floorY + Math.sin(time*2.8)*0.3;
           else e.mesh.position.y = e.floorY + Math.sin(time*5)*0.2;
         }
-        if(Math.abs(vertical)<FLOOR_HEIGHT*0.4&&Math.hypot(dx,dz)<e.attackRange && combatTime - e.lastAttack > e.cooldown){
+        if(Math.abs(vertical)<FLOOR_HEIGHT*0.4&&dx*dx+dz*dz<e.attackRange*e.attackRange && combatTime - e.lastAttack > e.cooldown){
           e.state = 'attack'; e.stateTime = 0; e.lastAttack = combatTime;
           e.lastAttackStartTime = combatTime;
           sfx('enemyAttack');
@@ -12836,8 +12850,8 @@ function updateEnemies(dt,time){
   }
   chests.forEach(c=>{
     if(c.opened) return;
-    const d = hunter.position.distanceTo(c.mesh.position);
-    if(d<2.4){
+    const dx=hunter.position.x-c.mesh.position.x,dz=hunter.position.z-c.mesh.position.z;
+    if(dx*dx+dz*dz<2.4*2.4){
       c.opened = true;
       sfx('chest');
       const loot = c.loot;
@@ -13115,6 +13129,7 @@ function updateRain(dt){
 /* --- js/gameplay/loop.js --- */
 let _rafStarted = false;
 let _pausedRenderAt=0;
+let _staminaHudUpdateAt=0;
 const _gameplayCameraLookTarget=new THREE.Vector3();
 const _gameplayDesiredCamera=new THREE.Vector3();
 const _gameplaySafeCamera=new THREE.Vector3();
@@ -13218,7 +13233,10 @@ function loop(){
   if(hunterMixer) hunterMixer.update(dt);
   if(!player.isAttacking && !player.isDodging && player.stamina < player.maxStamina){
     player.stamina = Math.min(player.maxStamina,player.stamina+0.9);
-    updateHUD();
+    if(rawTime-_staminaHudUpdateAt>=0.05||player.stamina>=player.maxStamina){
+      _staminaHudUpdateAt=rawTime;
+      updateHUD();
+    }
   }
   if(player.lockedTarget && isLockOnTargetActive(player.lockedTarget)){
     const tp = player.lockedTarget.mesh?.position||player.lockedTarget;

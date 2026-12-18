@@ -89,9 +89,13 @@ const graphicsLightWorldPosition=new THREE.Vector3();
 function isMobileGraphicsDevice(){
   return (window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)||Math.min(innerWidth,innerHeight)<600;
 }
+let graphicsProfileCacheKey='',graphicsProfileCache=null;
 function getGraphicsProfile(){
-  const mobile=isMobileGraphicsDevice(),low=graphicsQuality==='low',ultra=graphicsQuality==='ultra';
-  return {
+  const mobile=isMobileGraphicsDevice(),key=(mobile?'mobile':'desktop')+':'+graphicsQuality;
+  if(key===graphicsProfileCacheKey&&graphicsProfileCache)return graphicsProfileCache;
+  const low=graphicsQuality==='low',ultra=graphicsQuality==='ultra';
+  graphicsProfileCacheKey=key;
+  return graphicsProfileCache={
     mobile,low,ultra,
     pixelRatioLimit:low?(mobile?0.65:0.85):ultra?(mobile?1.2:2.0):(mobile?0.8:1.25),
     shadowMapSize:low?512:ultra?(mobile?1024:2048):(mobile?512:1024),

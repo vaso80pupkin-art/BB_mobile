@@ -1,5 +1,15 @@
 let fpsCounterLastTime=0;
 let fpsCounterFrames=0;
+let hudRefs=null;
+function getHUDRefs(){
+  if(hudRefs&&hudRefs.hpFill)return hudRefs;
+  const ids=['hpFill','hpText','rallyFill','beastFill','stamFill','frenzyFill','echoesNum','insightNum','shardsNum','vialNum','btnVial','vialBtnCount','bulletNum','btnGun','gunAmmoCount','levelBox','durabilityNum','btnAttack','weaponDurabilityPercent','weaponDurabilityBarFill','durabilityBox','ngBox','vignette','beastBox','frenzyOverlay','toolMolotovCount','toolKnifeCount','toolFirepaperCount','toolFirepaper'];
+  const refs={};
+  ids.forEach(id=>{refs[id]=$(id);});
+  if(!refs.hpFill)return refs;
+  hudRefs=refs;
+  return refs;
+}
 function setFPSCounterEnabled(enabled){
   fpsCounterEnabled=!!enabled;
   fpsCounterLastTime=0;
@@ -23,25 +33,24 @@ function updateFPSCounter(now=performance.now()){
   fpsCounterFrames=0;
 }
 function updateHUD(){
-  if(!$('hpFill')) return;
-  $('hpFill').style.width = (player.hp/player.maxHp*100)+'%';
-  $('hpText').textContent = Math.round(player.hp)+'/'+player.maxHp;
-  $('rallyFill').style.width = player.rallyMaxHp > 0 ? (player.rallyHp/player.maxHp*100)+'%' : '0%';
-  $('beastFill').style.width = player.beastCharge+'%';
-  $('stamFill').style.width = (player.stamina/player.maxStamina*100)+'%';
-  $('frenzyFill').style.width = player.frenzy+'%';
-  $('echoesNum').textContent = player.echoes;
-  $('insightNum').textContent = player.insight;
-  $('shardsNum').textContent = player.bloodShards;
+  const h=getHUDRefs();
+  if(!h.hpFill)return;
+  h.hpFill.style.width = (player.hp/player.maxHp*100)+'%';
+  h.hpText.textContent = Math.round(player.hp)+'/'+player.maxHp;
+  h.rallyFill.style.width = player.rallyMaxHp > 0 ? (player.rallyHp/player.maxHp*100)+'%' : '0%';
+  h.beastFill.style.width = player.beastCharge+'%';
+  h.stamFill.style.width = (player.stamina/player.maxStamina*100)+'%';
+  h.frenzyFill.style.width = player.frenzy+'%';
+  h.echoesNum.textContent = player.echoes;
+  h.insightNum.textContent = player.insight;
+  h.shardsNum.textContent = player.bloodShards;
   const totalVials = getTotalVials();
-  $('vialNum').textContent = totalVials;
-  const vialButton = $('btnVial');
-  const vialButtonCount = $('vialBtnCount');
-  if(vialButtonCount) vialButtonCount.textContent = player.vials;
-  if(vialButton) vialButton.setAttribute('aria-label', 'Флаконы крови в инвентаре: ' + player.vials);
-  $('bulletNum').textContent = player.bullets;
-  const gunButton = $('btnGun');
-  const gunAmmoCount = $('gunAmmoCount');
+  h.vialNum.textContent = totalVials;
+  if(h.vialBtnCount) h.vialBtnCount.textContent = player.vials;
+  if(h.btnVial) h.btnVial.setAttribute('aria-label', 'Флаконы крови в инвентаре: ' + player.vials);
+  h.bulletNum.textContent = player.bullets;
+  const gunButton = h.btnGun;
+  const gunAmmoCount = h.gunAmmoCount;
   const bulletsRemaining = player.bullets;
   const lowAmmoThreshold = Math.max(1, Math.ceil((player.maxBullets || 20) * 0.25));
   if(gunAmmoCount) gunAmmoCount.textContent = bulletsRemaining;
@@ -49,13 +58,13 @@ function updateHUD(){
     gunButton.classList.toggle('ammo-low', bulletsRemaining <= lowAmmoThreshold);
     gunButton.setAttribute('aria-label', 'Выстрел. Патронов: ' + bulletsRemaining);
   }
-  $('levelBox').textContent = 'LV '+player.level + (player.ngPlus > 0 ? ' • NG+'+player.ngPlus : '');
+  h.levelBox.textContent = 'LV '+player.level + (player.ngPlus > 0 ? ' • NG+'+player.ngPlus : '');
   const dur = player.weaponDurability;
   const durabilityPercent = Math.max(0, Math.min(100, Math.round(dur)));
-  $('durabilityNum').textContent = durabilityPercent+'%';
-  const attackButton = $('btnAttack');
-  const attackDurabilityPercent = $('weaponDurabilityPercent');
-  const attackDurabilityBarFill = $('weaponDurabilityBarFill');
+  h.durabilityNum.textContent = durabilityPercent+'%';
+  const attackButton = h.btnAttack;
+  const attackDurabilityPercent = h.weaponDurabilityPercent;
+  const attackDurabilityBarFill = h.weaponDurabilityBarFill;
   if(attackDurabilityPercent) attackDurabilityPercent.textContent = durabilityPercent+'%';
   if(attackDurabilityBarFill) attackDurabilityBarFill.style.width = durabilityPercent+'%';
   if(attackButton){
@@ -64,20 +73,19 @@ function updateHUD(){
     attackButton.classList.toggle('durability-low', durabilityPercent <= 25);
     attackButton.setAttribute('aria-label', 'Атака. Прочность оружия: ' + durabilityPercent + '%');
   }
-  if(dur < 25) $('durabilityBox').classList.add('danger'); else $('durabilityBox').classList.remove('danger');
-  if(player.ngPlus > 0) $('ngBox').classList.add('show'); else $('ngBox').classList.remove('show');
+  if(dur < 25) h.durabilityBox.classList.add('danger'); else h.durabilityBox.classList.remove('danger');
+  if(player.ngPlus > 0) h.ngBox.classList.add('show'); else h.ngBox.classList.remove('show');
 
-  const v = $('vignette');
-  if(player.hp/player.maxHp < 0.3) v.classList.add('danger'); else v.classList.remove('danger');
-  if(player.beastMode) v.classList.add('beast-mode'); else v.classList.remove('beast-mode');
-  if(player.beastMode) $('beastBox').classList.add('show'); else $('beastBox').classList.remove('show');
-  if(player.frenzyActive) $('frenzyOverlay').classList.add('active'); else $('frenzyOverlay').classList.remove('active');
+  if(player.hp/player.maxHp < 0.3) h.vignette.classList.add('danger'); else h.vignette.classList.remove('danger');
+  if(player.beastMode) h.vignette.classList.add('beast-mode'); else h.vignette.classList.remove('beast-mode');
+  if(player.beastMode) h.beastBox.classList.add('show'); else h.beastBox.classList.remove('show');
+  if(player.frenzyActive) h.frenzyOverlay.classList.add('active'); else h.frenzyOverlay.classList.remove('active');
 
-  $('toolMolotovCount').textContent = player.tools.molotov;
-  $('toolKnifeCount').textContent = player.tools.knife;
-  $('toolFirepaperCount').textContent = player.tools.firepaper;
-  if(player.firePaperTimer > 0) $('toolFirepaper').classList.add('fire-active');
-  else $('toolFirepaper').classList.remove('fire-active');
+  h.toolMolotovCount.textContent = player.tools.molotov;
+  h.toolKnifeCount.textContent = player.tools.knife;
+  h.toolFirepaperCount.textContent = player.tools.firepaper;
+  if(player.firePaperTimer > 0) h.toolFirepaper.classList.add('fire-active');
+  else h.toolFirepaper.classList.remove('fire-active');
 }
 function updateCombo(){
   if(player.comboCount > 1){
