@@ -30,10 +30,10 @@
     "js/models/enemy-animation.js": "1db554719310c2397136f17587ac38bc9c8373baa7cdfcf252f253c2666c2a8c",
     "js/models/enemy-loader.js": "928380a774eed76a8cfb2c264639c27ebec3f5f3d6d30407158d5a4934e9df3a",
     "js/world/materials/surfaces.js": "46000986e0dddfb9681c73d5b0a8c9049536d6eeb902936e72697332cd0ead32",
-    "js/world/surfaces.js": "b0ce932017a29c79a96006ee3678638118c8e63799b15b607a84d87d4ae37d50",
+    "js/world/surfaces.js": "0f716766d80d5aa70f225876c7affc67b8f42d17f77c9e04e6729d0151ed6c2b",
     "js/world/stairs.js": "812e0c4cfbb6250d1de602dd78f131f39bc332424575f7a964a5c0dcb2dcb52b",
     "js/world/generation/random.js": "f2291968c3228d2429b69dd21814c1058ea210b61185253cc411caba34cbed2f",
-    "js/world/chapel.js": "2f04e9868e63b9d4dfd23ce337e1fd8d6c777188babbd80d56bde31a8d7855a9",
+    "js/world/chapel.js": "acf3c612a66294336f9d01a46125f23bb5d1982035933f605c54220912c9f893",
     "js/world/generation/stage-floor.js": "b23e6135ae29094764e53178382778d0242f807d5abb10aad0519ad9438bca6f",
     "js/world/ambient/crypt.js": "7e0dff2239f68155004aaa668c668838b0fb79121ce084e507387589ffffc358",
     "js/world/spawn-placement.js": "e078df7ecdd7112424c55498106068aa88fd7982a766c2caba19e386ce00fe33",
@@ -48,13 +48,13 @@
     "js/rendering/world-visibility.js": "063edde81bd5c3f2828514157b8e28229d2d4e9604297ec4ea235aa886079d70",
     "js/world/resource-lifecycle.js": "d53f7b321fe9501607c75fde7fe4866bd88b7ff36e9d05864bdd7b85f6c000c2",
     "js/entities/health-bars.js": "79fdb74987070a25dba87f54444354074854da7e336481a7a6acc8803a035714",
-    "js/world/visuals/regions.js": "0952805bd328ce23bd055cab9f5117dcd8ed21f509f693b58e2ac4b87d4c39c3",
+    "js/world/visuals/regions.js": "ed0f0cedabb8bfb4a0e94b542633dc1824e9d04d332853fc3b69e1a7bb5bde3b",
     "js/world/routes/cathedral-exterior.js": "814784eb298ab474da1153391b419e2bc6da3581bda55b1ecd94825c6edf955b",
     "js/entities/enemies.js": "34a2984cd7c97e6973e13e1efc8a0c04bf4582a0a9dfaf3279ae995737c017a2",
     "js/entities/world-objects.js": "8888f011937a87b6c53fb4e6f4c010a00a51df1800e925f0b53573640eb3d49f",
     "js/world/barrels.js": "3c81ddcb8988720aa23daa9597e43ec9a4a8762c134508c8e056fa889d0f71ec",
     "js/world/menu-scene.js": "83740ce47e53756d27117b91a4cee76edd3825348a6707191afd64087bf71a56",
-    "js/world/room-architecture.js": "959c1800edf7a6f1de79e2efa6673384e7371a280659650f8aba37325e5f0795",
+    "js/world/room-architecture.js": "bd0de8eb404878456262e8b9c5a455727e5e433ae3d89af91fa7dab5937f378c",
     "js/world/materials/surface-merge.js": "a927f89c220d53e51b902c288f8034b399e1e3656b7599e139f0402181b972cd",
     "js/world/loaders/cathedral.js": "13c4080d7fd97cd9e84846f46f8c92645b2c7c0ac3c79ac8df7341c234ab1d40",
     "js/world/loaders/dungeon.js": "ddfbb8a1132c8f51d7ff703d4ea4b5772656f35dabe0a28478314f1d01c229e5",
@@ -111,7 +111,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "d68839bd7d09fcc314d371184ee89cb44a31f4cc16788d1b5dca4d54fa5f76f9",
+    "js/dist/game.js": "15b10be777b13c61fc1e5223d5a20a850a9f3bb0f501292788063360a1f28b6b",
     "css/dist/game.css": "077daf3de4eb72a3f598fb317913252d06a30a497b3b8c203964570541007007",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }

@@ -268,6 +268,7 @@ function buildOedonChapelFoyer(room,floorY){
   const fluteGeometry=new THREE.CylinderGeometry(0.045,0.045,7.9,6);
   const columnFlutes=new THREE.InstancedMesh(fluteGeometry,darkStone,columnXs.length*columnZs.length*8),fluteTransform=new THREE.Object3D();
   let fluteIndex=0;
+  const chapelColumnCandleSites=[];
   columnXs.forEach(x=>columnZs.forEach(z=>{
     makeBox(1.9,0.48,1.9,darkStone,x,floorY+0.24,z);
     const lower=new THREE.Mesh(new THREE.CylinderGeometry(0.86,0.98,0.38,16),stone);lower.position.set(x,floorY+0.68,z);lower.castShadow=true;group.add(lower);
@@ -279,6 +280,7 @@ function buildOedonChapelFoyer(room,floorY){
       const accent=new THREE.Mesh(columnAccentGeometry,brass);accent.rotation.x=Math.PI/2;accent.position.set(x,y,z);group.add(accent);
     }
     wallColliders.push({minX:x-1.02,maxX:x+1.02,minZ:z-1.02,maxZ:z+1.02,minY:floorY,maxY:floorY+10.1,cx:x,cy:floorY+5.05,cz:z,w:2.04,h:10.1,d:2.04,floorY});
+    chapelColumnCandleSites.push({x,z,floorY,radius:1.02});
     for(let i=0;i<8;i++){
       const angle=i/8*Math.PI*2;
       fluteTransform.position.set(x+Math.cos(angle)*0.69,floorY+4.72,z+Math.sin(angle)*0.69);
@@ -286,6 +288,7 @@ function buildOedonChapelFoyer(room,floorY){
     }
   }));
   columnFlutes.instanceMatrix.needsUpdate=true;columnFlutes.castShadow=true;columnFlutes.receiveShadow=true;group.add(columnFlutes);
+  addColumnCandleFlames(group,chapelColumnCandleSites,1.2);
 
   const addDoorArch=(side,along)=>{
     const width=cellSize,height=8.9,plane=side==='east'?room.roomX+ROOM_WORLD_SIZE-0.24:room.roomZ+ROOM_WORLD_SIZE-0.24;

@@ -22,12 +22,41 @@ function createAltarFlameGeometry(){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
   return geometry;
 }
-function createCandleFlameMesh(geometry,{x,y,z,scaleX=0.1,scaleY=0.27,scaleZ=0.1,phase=0,opacity=0.88}){
-  const material=new THREE.MeshBasicMaterial({color:0xffbd5a,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+function createCandleFlameMesh(geometry,{x,y,z,scaleX=0.1,scaleY=0.27,scaleZ=0.1,phase=0,opacity=0.88,material=null}){
+  material=material||new THREE.MeshBasicMaterial({color:0xffbd5a,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const flame=new THREE.Mesh(geometry,material);
   flame.position.set(x,y,z);flame.scale.set(scaleX,scaleY,scaleZ);flame.renderOrder=4;
   flame.userData={baseX:x,baseY:y,baseZ:z,baseScaleX:scaleX,baseScaleY:scaleY,baseScaleZ:scaleZ,baseRotation:0,phase,baseOpacity:opacity};
   return flame;
+}
+function addColumnCandleFlames(group,columns,phaseOffset=0){
+  if(!group||!Array.isArray(columns)||!columns.length)return;
+  const geometry=createAltarFlameGeometry(),material=new THREE.MeshBasicMaterial({color:0xffbd5a,transparent:true,opacity:0.88,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const bronze=new THREE.MeshStandardMaterial({color:0x55432e,metalness:0.66,roughness:0.42});
+  const bracket=new THREE.InstancedMesh(new THREE.BoxGeometry(0.68,0.13,0.16),bronze,columns.length*4);
+  const stem=new THREE.InstancedMesh(new THREE.BoxGeometry(0.13,0.52,0.13),bronze,columns.length*4);
+  const transform=new THREE.Object3D();let mountIndex=0;
+  columns.forEach((column,columnIndex)=>{
+    for(let side=0;side<4;side++){
+      const angle=side*Math.PI/2+Math.PI/4;
+      const x=column.x+Math.cos(angle)*column.radius,z=column.z+Math.sin(angle)*column.radius,y=column.floorY+4.82;
+      transform.position.set(x,y-0.16,z);transform.rotation.set(0,angle,0);transform.scale.set(1,1,1);transform.updateMatrix();bracket.setMatrixAt(mountIndex,transform.matrix);
+      transform.position.set(x,y-0.31,z);transform.updateMatrix();stem.setMatrixAt(mountIndex,transform.matrix);
+      const flame=createCandleFlameMesh(geometry,{x,y,z,scaleX:0.16,scaleY:0.34,scaleZ:0.16,phase:phaseOffset+columnIndex*0.71+side*0.43,material});
+      altarFireRefs.push(flame);group.add(flame);
+      mountIndex++;
+    }
+  });
+  bracket.instanceMatrix.needsUpdate=true;stem.instanceMatrix.needsUpdate=true;
+  bracket.castShadow=false;bracket.receiveShadow=false;stem.castShadow=false;stem.receiveShadow=false;group.add(bracket,stem);
+}
+function addRoomFlameGlowLights(group,rooms){
+  if(!group||!Array.isArray(rooms))return;
+  rooms.forEach(room=>{
+    const light=new THREE.PointLight(0xff9a48,0.72,14,2);
+    light.position.set(room.roomX+ROOM_WORLD_SIZE/2,room.floorY+4.9,room.roomZ+ROOM_WORLD_SIZE/2);
+    light.castShadow=false;registerGraphicsPointLight(light);group.add(light);
+  });
 }
 function updateAltarFire(time){
   if(!altarFireRefs.length)return;

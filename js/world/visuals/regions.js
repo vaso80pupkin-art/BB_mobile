@@ -138,6 +138,58 @@ function addStreetCrates(group,faces,seed){
   crates.instanceMatrix.needsUpdate=true;crates.castShadow=false;crates.receiveShadow=true;group.add(crates);
 }
 
+function addRoomWallCandleFlames(group,rooms){
+  if(!group||!Array.isArray(rooms)||!rooms.length)return;
+  const wallGroups=new Map(),yOffset=4.55;
+  rooms.forEach(room=>{
+    const roomMinX=room.roomX-1.1,roomMaxX=room.roomX+ROOM_WORLD_SIZE+1.1,roomMinZ=room.roomZ-1.1,roomMaxZ=room.roomZ+ROOM_WORLD_SIZE+1.1;
+    wallColliders.forEach(box=>{
+      if(!box||Math.abs((box.floorY??room.floorY)-room.floorY)>0.1||box.w<0.9&&box.d<0.9)return;
+      if(box.minX<roomMinX||box.maxX>roomMaxX||box.minZ<roomMinZ||box.maxZ>roomMaxZ)return;
+      if(box.maxY<room.floorY+yOffset+0.35||box.minY>room.floorY+yOffset-0.35)return;
+      const horizontal=box.w>=box.d*2.0;
+      if(!horizontal&&box.d<box.w*2.0)return;
+      const side=horizontal?(box.cz<room.roomZ+ROOM_WORLD_SIZE/2?'north':'south'):(box.cx<room.roomX+ROOM_WORLD_SIZE/2?'west':'east');
+      const key=`${room.floorIndex}:${room.roomIndex}:${side}`;
+      if(!wallGroups.has(key))wallGroups.set(key,{room,side,horizontal,boxes:[]});
+      wallGroups.get(key).boxes.push(box);
+    });
+  });
+  const walls=[];
+  wallGroups.forEach(({room,side,horizontal,boxes})=>{
+    const wallCenter=horizontal?room.roomX+ROOM_WORLD_SIZE/2:room.roomZ+ROOM_WORLD_SIZE/2;
+    const targets=[wallCenter-ROOM_WORLD_SIZE*0.18,wallCenter+ROOM_WORLD_SIZE*0.18];
+    targets.forEach(target=>{
+      const box=boxes.slice().sort((a,b)=>{
+        const ac=horizontal?a.cx:a.cz,bc=horizontal?b.cx:b.cz;
+        return Math.abs(ac-target)-Math.abs(bc-target);
+      })[0];
+      if(!box)return;
+      const coordinate=horizontal?Math.max(box.cx-box.w*0.38,Math.min(target,box.cx+box.w*0.38)):Math.max(box.cz-box.d*0.38,Math.min(target,box.cz+box.d*0.38));
+      const normal=horizontal
+        ?{nx:0,nz:side==='north'?1:-1}
+        :{nx:side==='west'?1:-1,nz:0};
+      walls.push({box,room,horizontal,normal,coordinate});
+    });
+  });
+  if(!walls.length)return;
+  const flameGeometry=createAltarFlameGeometry(),flameMaterial=new THREE.MeshBasicMaterial({color:0xffbd5a,transparent:true,opacity:0.88,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const bronze=new THREE.MeshStandardMaterial({color:0x55432e,metalness:0.66,roughness:0.42});
+  const brackets=new THREE.InstancedMesh(new THREE.BoxGeometry(0.68,0.13,0.16),bronze,walls.length),stems=new THREE.InstancedMesh(new THREE.BoxGeometry(0.13,0.52,0.13),bronze,walls.length),transform=new THREE.Object3D();
+  let mountIndex=0;
+  walls.forEach((entry,wallIndex)=>{
+    const {box,room,horizontal,normal,coordinate}=entry,y=room.floorY+yOffset;
+    const x=horizontal?coordinate:box.cx+normal.nx*0.48;
+    const z=horizontal?box.cz+normal.nz*0.48:coordinate,yaw=horizontal?0:Math.PI/2;
+    transform.position.set(x,y-0.16,z);transform.rotation.set(0,yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();brackets.setMatrixAt(mountIndex,transform.matrix);
+    transform.position.set(x,y-0.31,z);transform.updateMatrix();stems.setMatrixAt(mountIndex,transform.matrix);
+    const flame=createCandleFlameMesh(flameGeometry,{x:x+normal.nx*0.18,y,z:z+normal.nz*0.18,scaleX:0.3,scaleY:0.36,scaleZ:0.3,phase:wallIndex*1.17,material:flameMaterial});
+    altarFireRefs.push(flame);group.add(flame);mountIndex++;
+  });
+  brackets.instanceMatrix.needsUpdate=true;stems.instanceMatrix.needsUpdate=true;
+  brackets.castShadow=false;brackets.receiveShadow=false;stems.castShadow=false;stems.receiveShadow=false;group.add(brackets,stems);
+}
+
 function buildYharnamStreetVisuals(floorRooms){
   const group=new THREE.Group(),rooms=floorRooms.flat();
   const faces=addArchedWallDetails(group,rooms,{seed:0x57ee71,maxPanels:14,width:1.9,height:3.45,baseY:2.45,panelColor:0x100e12,emissive:0x120805,emissiveIntensity:0.24,frameColor:0xa28c72,boarded:true,crossbars:[1.35,2.45],skipStartingChapel:true});
@@ -189,6 +241,8 @@ function buildCathedralInteriorVisuals(floorRooms){
     });
     [seats,legs,backs].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);});
   }
+  addRoomWallCandleFlames(group,rooms);
+  addRoomFlameGlowLights(group,rooms);
   addCathedralGroundTierVisuals(group,(floorRooms[0]||[]).filter(room=>room.floorIndex===0));
   if(group.children.length){scene.add(group);envObjects.push({mesh:group});}
 }
