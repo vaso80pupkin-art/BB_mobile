@@ -7,7 +7,8 @@ const GameAssets = Object.freeze({
     beast: 'MOB/optimized/beast_low.glb',
     spider: 'MOB/spider.glb',
     darkSpider: 'MOB/spider.glb',
-    spiderFallback: 'MOB/spider/Spider_Model.glb'
+    spiderFallback: 'MOB/spider/Spider_Model.glb',
+    chapelReferenceWindow: 'assets/windows/reference_window_tall_narrow_mobile.glb'
   }),
   music: Object.freeze({
     hunt: 'assets/audio/music/2Pac.mp3',

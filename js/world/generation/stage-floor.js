@@ -150,7 +150,7 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
       const half=wallThickness/2,edges=getStageRoomEdges(locationIndex,floorIndex);
       const addNorth=(x0,x1,height=wallHeight,bottom=0)=>addSegment(x0,x1,roomZ-half,roomZ+half,height,bottom);
       const addSouth=(x0,x1)=>addSegment(x0,x1,roomZ+ROOM_WORLD_SIZE-half,roomZ+ROOM_WORLD_SIZE+half);
-      const addWest=(z0,z1)=>addSegment(roomX-half,roomX+half,z0,z1);
+      const addWest=(z0,z1,height=wallHeight,bottom=0)=>addSegment(roomX-half,roomX+half,z0,z1,height,bottom);
       const addEast=(z0,z1)=>addSegment(roomX+ROOM_WORLD_SIZE-half,roomX+ROOM_WORLD_SIZE+half,z0,z1);
       const openingHalf=2.15,openingBottom=1.9,openingTop=9.2;
       const windowCenters=[roomX+cellSize*2.25,roomX+cellSize*4.5,roomX+cellSize*6.75];
@@ -175,7 +175,22 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         addNorth(x0,x1,wallHeight,CHAPEL_MOON_GAP_TOPS[slice]);
       }
       addNorth(moonGapEnd,roomX+ROOM_WORLD_SIZE);
-      addWest(roomZ,roomZ+ROOM_WORLD_SIZE);
+      const sideWindowCenter=roomZ+ROOM_WORLD_SIZE/2,sideWindowHalf=3.92/2,sideOpeningBottom=1.9,sideOpeningTop=8.9;
+      addWest(roomZ,sideWindowCenter-sideWindowHalf);
+      addWest(sideWindowCenter-sideWindowHalf,sideWindowCenter+sideWindowHalf,sideOpeningBottom,0);
+      // Match the pointed/gothic upper silhouette of the reference window.
+      const archSlices=12,archShoulder=sideOpeningBottom+4.25;
+      for(let slice=0;slice<archSlices;slice++){
+        const z0=sideWindowCenter-sideWindowHalf+(slice/archSlices)*(sideWindowHalf*2);
+        const z1=sideWindowCenter-sideWindowHalf+((slice+1)/archSlices)*(sideWindowHalf*2);
+        const mid=(slice+0.5)/archSlices*2-1;
+        const archBottom=archShoulder+(sideOpeningTop-archShoulder)*(1-Math.pow(Math.abs(mid),1.65));
+        addWest(z0,z1,wallHeight,archBottom);
+      }
+      addWest(sideWindowCenter+sideWindowHalf,roomZ+ROOM_WORLD_SIZE);
+      windowGlassColliders.push({minX:roomX-0.12,maxX:roomX+0.12,minY:floorY+sideOpeningBottom,maxY:floorY+sideOpeningTop,
+        minZ:sideWindowCenter-sideWindowHalf,maxZ:sideWindowCenter+sideWindowHalf,cx:roomX,cy:floorY+(sideOpeningBottom+sideOpeningTop)/2,cz:sideWindowCenter,
+        w:0.24,h:sideOpeningTop-sideOpeningBottom,d:sideWindowHalf*2,floorY,isChapelReferenceWindowGlass:true});
       if(edges.has(stageEdgeKey(roomIndex,roomIndex+1))){
         const doorCenter=roomZ+cellSize*2.5,doorHalf=cellSize/2;
         addEast(roomZ,doorCenter-doorHalf);addEast(doorCenter+doorHalf,roomZ+ROOM_WORLD_SIZE);

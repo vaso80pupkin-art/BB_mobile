@@ -7,6 +7,7 @@ function makeLancetShape(width,height){
 }
 
 let chapelTextureAssets=null;
+let chapelReferenceWindowLoadToken=0;
 function getChapelTextureAssets(){
   if(chapelTextureAssets) return chapelTextureAssets;
   const loader=new THREE.TextureLoader();
@@ -363,6 +364,24 @@ function buildOedonChapelFoyer(room,floorY){
     landing.rotation.x=-Math.PI/2;landing.position.set(poolTargetX,floorY+0.032,poolTargetZ+1.3);landing.renderOrder=2;group.add(landing);
     group.add(window);
   });
+
+  // Reference window on the left exterior wall: when facing the three
+  // existing stained-glass windows, this is the wall to the left.
+  if(THREE.GLTFLoader&&GameAssets.models.chapelReferenceWindow){
+    const loadToken=++chapelReferenceWindowLoadToken,generation=worldLoadGeneration;
+    new THREE.GLTFLoader().load(assetUrl(GameAssets.models.chapelReferenceWindow),gltf=>{
+      if(loadToken!==chapelReferenceWindowLoadToken||!isWorldLoadCurrent(generation,0)){
+        disposeDetachedWorldAsset(gltf.scene);return;
+      }
+      const root=gltf.scene;
+      ownWorldAssetResources(root);
+      root.name='chapel-reference-window-left-wall';
+      root.position.set(room.roomX+0.36,floorY+1.9,room.roomZ+ROOM_WORLD_SIZE/2);
+      root.userData={isChapelReferenceWindow:true,baseHeight:7,width:3.92,depth:0.72,floorY};
+      root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
+      group.add(root);
+    },undefined,error=>console.warn('[BB] Не удалось загрузить окно стартовой комнаты:',error));
+  }
 
   const moonGap=getChapelMoonGap(room.roomX),moonGapCenterX=moonGap.center,moonColor=windowColors[2];
   const breachState={mesh:null,colliders:[],centerX:moonGapCenterX,wallZ:room.roomZ,floorY,group,stoneMaterial:chapelWall?chapelWall.material:stone,rubbleMaterial:darkStone,rubbleAdded:false};

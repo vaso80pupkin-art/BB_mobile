@@ -3,7 +3,7 @@
   "asset_version": "chapel-wall-moon-20261217-1",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
-    "js/core/asset-paths.js": "3999dbe47452c190f4a2c3cded4d20529009c18cae0ed233370565848eb194f0",
+    "js/core/asset-paths.js": "35aea491f2a28f63083f844b87c59bbbae8dc28f3805ff16d667159f4f61157b",
     "js/data/dungeon-layout.js": "b92ece1d815062b91c514830dc74b2083615cdf5d2f88e1be0f58bdab19a5b0b",
     "js/core/state.js": "ea6a862be3ab63b5b0ee85c7b3483fc480504938f697bb0fc55a6b92b6d46166",
     "js/world/stage-routes.js": "8797683ad10428c12079692660f97ba1804f0eee9a7e7044f7e0f4893c966376",
@@ -33,8 +33,8 @@
     "js/world/surfaces.js": "4a2530c2f3245a1a4a8408becab7c02ba399ba6513a7434305a79eccfbfa5d8a",
     "js/world/stairs.js": "812e0c4cfbb6250d1de602dd78f131f39bc332424575f7a964a5c0dcb2dcb52b",
     "js/world/generation/random.js": "f2291968c3228d2429b69dd21814c1058ea210b61185253cc411caba34cbed2f",
-    "js/world/chapel.js": "acf3c612a66294336f9d01a46125f23bb5d1982035933f605c54220912c9f893",
-    "js/world/generation/stage-floor.js": "b23e6135ae29094764e53178382778d0242f807d5abb10aad0519ad9438bca6f",
+    "js/world/chapel.js": "5e6b86f85916f5caa781fe9d17cfec7cc3a364be76363da6eee4fa5004983340",
+    "js/world/generation/stage-floor.js": "0f35beb75b94a7baeaec916d27439d3b6cb1b379d469078f65a35b52b3ae2abc",
     "js/world/ambient/crypt.js": "7e0dff2239f68155004aaa668c668838b0fb79121ce084e507387589ffffc358",
     "js/world/spawn-placement.js": "e078df7ecdd7112424c55498106068aa88fd7982a766c2caba19e386ce00fe33",
     "js/world/interactables.js": "dc0058d3e462a6e139b012d25e53dc8c4ee351f8ab2604a7e59bd4b48fbea3c1",
@@ -111,7 +111,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "cdf9f5eeec99a8518c69984ea6e428fef318d959f039343cfed9a99f49405f4e",
+    "js/dist/game.js": "3149e3bf2ab4e22fa6502c863ebcb0cc437574838692605b28318f90e0253774",
     "css/dist/game.css": "077daf3de4eb72a3f598fb317913252d06a30a497b3b8c203964570541007007",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }

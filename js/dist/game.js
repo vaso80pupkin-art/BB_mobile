@@ -11,7 +11,8 @@ const GameAssets = Object.freeze({
     beast: 'MOB/optimized/beast_low.glb',
     spider: 'MOB/spider.glb',
     darkSpider: 'MOB/spider.glb',
-    spiderFallback: 'MOB/spider/Spider_Model.glb'
+    spiderFallback: 'MOB/spider/Spider_Model.glb',
+    chapelReferenceWindow: 'assets/windows/reference_window_tall_narrow_mobile.glb'
   }),
   music: Object.freeze({
     hunt: 'assets/audio/music/2Pac.mp3',
@@ -4073,6 +4074,7 @@ function makeLancetShape(width,height){
 }
 
 let chapelTextureAssets=null;
+let chapelReferenceWindowLoadToken=0;
 function getChapelTextureAssets(){
   if(chapelTextureAssets) return chapelTextureAssets;
   const loader=new THREE.TextureLoader();
@@ -4430,6 +4432,24 @@ function buildOedonChapelFoyer(room,floorY){
     group.add(window);
   });
 
+  // Reference window on the left exterior wall: when facing the three
+  // existing stained-glass windows, this is the wall to the left.
+  if(THREE.GLTFLoader&&GameAssets.models.chapelReferenceWindow){
+    const loadToken=++chapelReferenceWindowLoadToken,generation=worldLoadGeneration;
+    new THREE.GLTFLoader().load(assetUrl(GameAssets.models.chapelReferenceWindow),gltf=>{
+      if(loadToken!==chapelReferenceWindowLoadToken||!isWorldLoadCurrent(generation,0)){
+        disposeDetachedWorldAsset(gltf.scene);return;
+      }
+      const root=gltf.scene;
+      ownWorldAssetResources(root);
+      root.name='chapel-reference-window-left-wall';
+      root.position.set(room.roomX+0.36,floorY+1.9,room.roomZ+ROOM_WORLD_SIZE/2);
+      root.userData={isChapelReferenceWindow:true,baseHeight:7,width:3.92,depth:0.72,floorY};
+      root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
+      group.add(root);
+    },undefined,error=>console.warn('[BB] Не удалось загрузить окно стартовой комнаты:',error));
+  }
+
   const moonGap=getChapelMoonGap(room.roomX),moonGapCenterX=moonGap.center,moonColor=windowColors[2];
   const breachState={mesh:null,colliders:[],centerX:moonGapCenterX,wallZ:room.roomZ,floorY,group,stoneMaterial:chapelWall?chapelWall.material:stone,rubbleMaterial:darkStone,rubbleAdded:false};
   group.userData.isOedonChapelFoyer=true;group.userData.moonBreach=breachState;
@@ -4707,7 +4727,7 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
       const half=wallThickness/2,edges=getStageRoomEdges(locationIndex,floorIndex);
       const addNorth=(x0,x1,height=wallHeight,bottom=0)=>addSegment(x0,x1,roomZ-half,roomZ+half,height,bottom);
       const addSouth=(x0,x1)=>addSegment(x0,x1,roomZ+ROOM_WORLD_SIZE-half,roomZ+ROOM_WORLD_SIZE+half);
-      const addWest=(z0,z1)=>addSegment(roomX-half,roomX+half,z0,z1);
+      const addWest=(z0,z1,height=wallHeight,bottom=0)=>addSegment(roomX-half,roomX+half,z0,z1,height,bottom);
       const addEast=(z0,z1)=>addSegment(roomX+ROOM_WORLD_SIZE-half,roomX+ROOM_WORLD_SIZE+half,z0,z1);
       const openingHalf=2.15,openingBottom=1.9,openingTop=9.2;
       const windowCenters=[roomX+cellSize*2.25,roomX+cellSize*4.5,roomX+cellSize*6.75];
@@ -4732,7 +4752,22 @@ function buildStageFloor(locationIndex,floorIndex,ox,oz){
         addNorth(x0,x1,wallHeight,CHAPEL_MOON_GAP_TOPS[slice]);
       }
       addNorth(moonGapEnd,roomX+ROOM_WORLD_SIZE);
-      addWest(roomZ,roomZ+ROOM_WORLD_SIZE);
+      const sideWindowCenter=roomZ+ROOM_WORLD_SIZE/2,sideWindowHalf=3.92/2,sideOpeningBottom=1.9,sideOpeningTop=8.9;
+      addWest(roomZ,sideWindowCenter-sideWindowHalf);
+      addWest(sideWindowCenter-sideWindowHalf,sideWindowCenter+sideWindowHalf,sideOpeningBottom,0);
+      // Match the pointed/gothic upper silhouette of the reference window.
+      const archSlices=12,archShoulder=sideOpeningBottom+4.25;
+      for(let slice=0;slice<archSlices;slice++){
+        const z0=sideWindowCenter-sideWindowHalf+(slice/archSlices)*(sideWindowHalf*2);
+        const z1=sideWindowCenter-sideWindowHalf+((slice+1)/archSlices)*(sideWindowHalf*2);
+        const mid=(slice+0.5)/archSlices*2-1;
+        const archBottom=archShoulder+(sideOpeningTop-archShoulder)*(1-Math.pow(Math.abs(mid),1.65));
+        addWest(z0,z1,wallHeight,archBottom);
+      }
+      addWest(sideWindowCenter+sideWindowHalf,roomZ+ROOM_WORLD_SIZE);
+      windowGlassColliders.push({minX:roomX-0.12,maxX:roomX+0.12,minY:floorY+sideOpeningBottom,maxY:floorY+sideOpeningTop,
+        minZ:sideWindowCenter-sideWindowHalf,maxZ:sideWindowCenter+sideWindowHalf,cx:roomX,cy:floorY+(sideOpeningBottom+sideOpeningTop)/2,cz:sideWindowCenter,
+        w:0.24,h:sideOpeningTop-sideOpeningBottom,d:sideWindowHalf*2,floorY,isChapelReferenceWindowGlass:true});
       if(edges.has(stageEdgeKey(roomIndex,roomIndex+1))){
         const doorCenter=roomZ+cellSize*2.5,doorHalf=cellSize/2;
         addEast(roomZ,doorCenter-doorHalf);addEast(doorCenter+doorHalf,roomZ+ROOM_WORLD_SIZE);
