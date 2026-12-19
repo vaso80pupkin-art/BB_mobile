@@ -27,8 +27,8 @@
     "js/models/normalization.js": "ff45b5c48225f2ebb74b6a77c8c2cfb8720204fdb76ee57035adeaa8cd077582",
     "js/models/hunter-animation.js": "eaa64ab7e1bd2f0076e832eb11a4486495d3d5922661f316cdc08a3400a18d1c",
     "js/models/procedural-skeleton.js": "9bbedf99a8f1118c3a544b571f3e2fc162dda154c1d60fc44e89aeb7cdd55955",
-    "js/models/enemy-animation.js": "bea308587ba87ca76a316d4058b4aed16be278ba55cd022fa88eb02b2d4aed2f",
-    "js/models/enemy-loader.js": "93943b9df9f042fa37a79dedcc7b95f978825cf885f638bdde7d9bbf7036e540",
+    "js/models/enemy-animation.js": "4b4bbfe57bafed2993e82e3fbc754306f6bc69efec3c1753158af9c16c87ac34",
+    "js/models/enemy-loader.js": "d650eb2eb5413ac1aa7d867abd69052ab4ac83ae227b22e9d61a85052f511809",
     "js/world/materials/surfaces.js": "46000986e0dddfb9681c73d5b0a8c9049536d6eeb902936e72697332cd0ead32",
     "js/world/surfaces.js": "4a2530c2f3245a1a4a8408becab7c02ba399ba6513a7434305a79eccfbfa5d8a",
     "js/world/stairs.js": "fb0a4b9887976c09dcc678d964787403367b3d8ce70eda1bfedce258f6fba487",
@@ -111,7 +111,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "36699b65835ff8f0ecd3e8e898663f09aa136f4652aefb004b4a36303a624efa",
+    "js/dist/game.js": "d914bba4b0ec2f39be57a78511a175460ad772322fd39bdab1242fbd2a3e5f8f",
     "css/dist/game.css": "bdbaba8877fe638a39514d7e6d0f2b891093416ca9a8d843dbf7ad5ca8fc6151",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }

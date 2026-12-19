@@ -306,6 +306,10 @@ function attachConfiguredEnemyModel(enemy,key){
     enemy.goblinHasStoodOnce=false;
     enemy.goblinProceduralMotion=null;
   }
+  if(key==='paladin'){
+    enemy.paladinMotionBones=collectPaladinMotionBones(visual);
+    enemy.paladinWalkPoseCaptured=false;
+  }
   if(enemy.modelMixer){
     if(key==='goblin')setGoblinAnimation(enemy,true);
     else if(key==='paladin')setPaladinAnimation(enemy,true);
@@ -434,7 +438,17 @@ function updateEnemyVisual(enemy, dt, time){
     enemy.modelMixer.update(mixerDt);
     if(enemy.visualModelKey==='paladin'){
       const action=enemy.modelCurrentAction;
-      if(action&&/standing[_ ]up/i.test(action.getClip().name)&&action.time>=action.getClip().duration-0.04)enemy.modelHasStoodOnce=true;
+      if(action&&/standing[_ ]up/i.test(action.getClip().name)&&action.time>=action.getClip().duration-0.04){
+        enemy.modelHasStoodOnce=true;
+        if(!enemy.paladinWalkPoseCaptured&&enemy.paladinMotionBones){
+          Object.keys(enemy.paladinMotionBones).forEach(key=>{
+            const bone=enemy.paladinMotionBones[key];
+            bone.userData.paladinWalkPoseRotation=bone.rotation.clone();
+          });
+          enemy.paladinWalkPoseCaptured=true;
+        }
+      }
+      applyPaladinWalkMotion(enemy,time);
     }
     if(enemy.visualModelKey==='paladin'&&!enemy.floorAligned){
       const footBefore=getPaladinFootBoneY(enemy.modelRoot);
