@@ -4,7 +4,7 @@
   const REFRESH_MS=150;
   const EPSILON=0.025;
   const state={enabled:false,timer:null,gesture:null,generation:null,worldScene:null,location:null,selection:null};
-  let panel,positionOutput,contextOutput,hint,selectionOutput,details,reportField,copyStatus;
+  let panel,positionOutput,contextOutput,hint,selectionOutput,details,reportField,copyStatus,copyAllStatus;
   let raycaster=null;
   let highlight=null;
   const eventOptions={capture:true,passive:false};
@@ -26,7 +26,11 @@
     panel.setAttribute('aria-label','Режим координат и параметры выбранного объекта');
     panel.hidden=true;
     panel.innerHTML=`
-      <div class="coordinate-debug-heading">РЕЖИМ КООРДИНАТ</div>
+      <div class="coordinate-debug-heading-row">
+        <div class="coordinate-debug-heading">РЕЖИМ КООРДИНАТ</div>
+        <button type="button" class="coordinate-debug-copy-all" title="Скопировать координаты охотника и выбранной цели" aria-label="Скопировать координаты охотника и выбранной цели">⧉</button>
+        <span class="coordinate-debug-copy-all-status" role="status"></span>
+      </div>
       <output class="coordinate-debug-position"></output>
       <div class="coordinate-debug-context"></div>
       <div class="coordinate-debug-hint"></div>
@@ -43,12 +47,14 @@
     selectionOutput=panel.querySelector('.coordinate-debug-selection');
     details=panel.querySelector('details');
     reportField=panel.querySelector('textarea');
-    copyStatus=panel.querySelector('[role="status"]');
-    panel.querySelector('button').addEventListener('click',copyReport);
+    copyStatus=panel.querySelector('.coordinate-debug-copy-status');
+    copyAllStatus=panel.querySelector('.coordinate-debug-copy-all-status');
+    panel.querySelector('.coordinate-debug-copy').addEventListener('click',copyReport);
+    panel.querySelector('.coordinate-debug-copy-all').addEventListener('click',copyAllCoordinates);
     // Свайп/выделение текста в панели не передаются старому обработчику камеры.
     ['pointerdown','pointermove','pointerup','pointercancel','mousedown','mouseup','mousemove','touchstart','touchmove','touchend','click','dblclick'].forEach(type=>{
       panel.addEventListener(type,event=>{
-        if(event.target.closest('details'))event.stopPropagation();
+        if(event.target.closest('details,.coordinate-debug-heading-row'))event.stopPropagation();
       });
     });
     document.body.appendChild(panel);
@@ -65,6 +71,7 @@
     selectionOutput.textContent='';
     reportField.value='';
     copyStatus.textContent='';
+    copyAllStatus.textContent='';
   }
 
   function syncWorld(){
@@ -304,18 +311,31 @@
     }
   }
 
-  async function copyReport(){
-    if(!state.selection)return;
-    const text=reportField.value;
+  async function copyText(text,statusNode){
     try{
       if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('Clipboard unavailable');
       await navigator.clipboard.writeText(text);
-      if(state.enabled&&reportField.value===text)copyStatus.textContent='Скопировано';
+      if(state.enabled)statusNode.textContent='Скопировано';
     }catch(error){
-      if(!state.enabled||reportField.value!==text)return;
+      if(!state.enabled)return;
+      reportField.value=text;
       reportField.focus();reportField.select();reportField.setSelectionRange(0,text.length);
-      copyStatus.textContent='Текст выделен — выберите «Копировать».';
+      statusNode.textContent='Скопируйте выделенный текст вручную.';
     }
+  }
+
+  async function copyReport(){
+    if(!state.selection)return;
+    await copyText(reportField.value,copyStatus);
+  }
+
+  async function copyAllCoordinates(){
+    if(!hunter||!positionOutput)return;
+    const lines=[`Охотник: ${positionOutput.textContent}`];
+    if(state.selection){
+      lines.push(`Этап ${currentLocation+1} · Этаж ${currentFloorIndex+1} · Мировые координаты`,'','Выбранная цель:',selectionOutput.textContent,'','Подробные параметры выбранной цели:',reportField.value);
+    }
+    await copyText(lines.join('\n'),copyAllStatus);
   }
 
   function pointerDown(event){
