@@ -38,6 +38,27 @@ function setSpiderAnimation(enemy, force=false){
   enemy.modelActionName = clip.name;
 }
 
+function setPaladinAnimation(enemy, force=false){
+  if(!enemy.modelMixer||!enemy.modelClips||!enemy.modelClips.length)return;
+  const standing=enemy.modelClips.find(clip=>/standing[_ ]up/i.test(clip.name));
+  const attack=enemy.modelClips.find(clip=>/great[_ ]sword.*attack/i.test(clip.name));
+  if(!standing)return;
+  let clip=standing,key=enemy.modelAwakened?(enemy.modelHasStoodOnce?'stand':'stand_up'):'sit';
+  let duration=standing.duration;
+  if(enemy.state==='attack'&&attack){
+    clip=attack;key='attack:'+enemy.lastAttackStartTime;duration=(enemy.attackWindup||0.55)+0.6;
+  }
+  if(!force&&enemy.modelActionKey===key)return;
+  const next=enemy.modelMixer.clipAction(clip),previous=enemy.modelCurrentAction;
+  next.reset();next.enabled=true;next.setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;
+  if(key==='sit'){next.time=0;next.paused=true;}
+  else if(key==='stand'){next.time=clip.duration;next.paused=true;}
+  else {next.paused=false;next.timeScale=Math.max(0.1,clip.duration/Math.max(duration,0.25));}
+  next.play();
+  if(previous&&previous!==next)previous.crossFadeTo(next,key.indexOf('attack:')===0?0.1:0.16,false);
+  enemy.modelCurrentAction=next;enemy.modelActionKey=key;enemy.modelActionName=clip.name;
+}
+
 function setGoblinAnimation(enemy, force=false){
   if(!enemy.modelMixer||!enemy.modelClips||!enemy.modelClips.length)return;
   const clips=enemy.modelClips;
@@ -143,4 +164,3 @@ function applyGoblinProceduralMotion(enemy,time){
   root.rotation.z+=rootRoll;
   enemy.goblinProceduralMotion={boneOffsets:offsets,rootY,rootRoll};
 }
-

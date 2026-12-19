@@ -196,7 +196,7 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
     detectionRange,detectionHalfAngle:difficultyConfig.detectionAngle*Math.PI/360,omnidirectionalDetection:difficultyConfig.omnidirectionalDetection,radius,echoes,hpBar,state:'idle',stateTime:0,stunned:0,damage,
     homeX:x,homeY:floorY,homeZ:z,floorY,spawnRotationY:rotationY, attackWindup:0.4, lastAttackStartTime:0, canParry: true, burning:0,
     attackHalfAngle:Math.PI/3,attackTelegraph:null,
-    legs: legs,
+    legs: legs,modelAwakened:false,modelHasStoodOnce:false,
     animPhase: Math.random() * Math.PI * 2,
     useDarkSpiderModel: type==='spider' && modelVariant==='dark'
   };
@@ -274,7 +274,7 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
     phase2:false,material:mat,homeX:x,homeY:floorY,homeZ:z,floorY,
     attackWindup:0.55, lastAttackStartTime:0, canParry: false,attackHalfAngle:Math.PI/3,attackTelegraph:null,
     phase: 1, phase2Unlocked: false, burning:0,spawnRotationY:rotationY,
-    legs: legs,
+    legs: legs,modelAwakened:false,modelHasStoodOnce:false,
     animPhase: Math.random() * Math.PI * 2
   };
   bossEnemy.visualModelKey = name==='ПАУЧЬЯ МАТРИАРХА' ? 'spiderBoss'

@@ -2736,6 +2736,27 @@ function setSpiderAnimation(enemy, force=false){
   enemy.modelActionName = clip.name;
 }
 
+function setPaladinAnimation(enemy, force=false){
+  if(!enemy.modelMixer||!enemy.modelClips||!enemy.modelClips.length)return;
+  const standing=enemy.modelClips.find(clip=>/standing[_ ]up/i.test(clip.name));
+  const attack=enemy.modelClips.find(clip=>/great[_ ]sword.*attack/i.test(clip.name));
+  if(!standing)return;
+  let clip=standing,key=enemy.modelAwakened?(enemy.modelHasStoodOnce?'stand':'stand_up'):'sit';
+  let duration=standing.duration;
+  if(enemy.state==='attack'&&attack){
+    clip=attack;key='attack:'+enemy.lastAttackStartTime;duration=(enemy.attackWindup||0.55)+0.6;
+  }
+  if(!force&&enemy.modelActionKey===key)return;
+  const next=enemy.modelMixer.clipAction(clip),previous=enemy.modelCurrentAction;
+  next.reset();next.enabled=true;next.setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;
+  if(key==='sit'){next.time=0;next.paused=true;}
+  else if(key==='stand'){next.time=clip.duration;next.paused=true;}
+  else {next.paused=false;next.timeScale=Math.max(0.1,clip.duration/Math.max(duration,0.25));}
+  next.play();
+  if(previous&&previous!==next)previous.crossFadeTo(next,key.indexOf('attack:')===0?0.1:0.16,false);
+  enemy.modelCurrentAction=next;enemy.modelActionKey=key;enemy.modelActionName=clip.name;
+}
+
 function setGoblinAnimation(enemy, force=false){
   if(!enemy.modelMixer||!enemy.modelClips||!enemy.modelClips.length)return;
   const clips=enemy.modelClips;
@@ -2841,7 +2862,6 @@ function applyGoblinProceduralMotion(enemy,time){
   root.rotation.z+=rootRoll;
   enemy.goblinProceduralMotion={boneOffsets:offsets,rootY,rootRoll};
 }
-
 
 ;
 
@@ -3129,7 +3149,7 @@ function attachConfiguredEnemyModel(enemy,key){
   const boss=enemy.type==='boss';
   let height=asset.height, footprint=asset.footprint;
   if(key==='paladin' && boss){ height=8.2; footprint=9.8; }
-  const clips=bundle.animations||[];
+  const clips=(bundle.animations||[]).filter(clip=>key!=='paladin'||!/death[_ ]from[_ ]right/i.test(clip.name));
   const visual=fitVisualModel(bundle.scene,height,footprint,clips.length>0,boss,key==='goblin');
   if(!visual) return;
   setEnemyModelLayers(enemy,false);
@@ -3156,6 +3176,7 @@ function attachConfiguredEnemyModel(enemy,key){
   }
   if(enemy.modelMixer){
     if(key==='goblin')setGoblinAnimation(enemy,true);
+    else if(key==='paladin')setPaladinAnimation(enemy,true);
     else setSpiderAnimation(enemy,true);
   }
   if(boss){
@@ -3263,7 +3284,7 @@ function updateEnemyVisual(enemy, dt, time){
     if(enemy.type==='goblin'){
       clearGoblinProceduralMotion(enemy);
       setGoblinAnimation(enemy);
-    }
+    } else if(enemy.visualModelKey==='paladin') setPaladinAnimation(enemy);
     else setSpiderAnimation(enemy);
     let mixerDt=dt;
     if(enemy.type==='spider'&&hunter){
@@ -3279,6 +3300,10 @@ function updateEnemyVisual(enemy, dt, time){
     }
     enemy.modelMixer.timeScale = enemy.type==='goblin'?1:(enemy.stunned > 0 ? 0.15 : 1);
     enemy.modelMixer.update(mixerDt);
+    if(enemy.visualModelKey==='paladin'){
+      const action=enemy.modelCurrentAction;
+      if(action&&/standing[_ ]up/i.test(action.getClip().name)&&action.time>=action.getClip().duration-0.04)enemy.modelHasStoodOnce=true;
+    }
     if(enemy.visualModelKey==='paladin'&&!enemy.floorAligned){
       const footBefore=getPaladinFootBoneY(enemy.modelRoot);
       if(Number.isFinite(footBefore)){
@@ -7570,7 +7595,7 @@ function spawnEnemy(type,x,z,floorY=0,rotationY=0,modelVariant='default'){
     detectionRange,detectionHalfAngle:difficultyConfig.detectionAngle*Math.PI/360,omnidirectionalDetection:difficultyConfig.omnidirectionalDetection,radius,echoes,hpBar,state:'idle',stateTime:0,stunned:0,damage,
     homeX:x,homeY:floorY,homeZ:z,floorY,spawnRotationY:rotationY, attackWindup:0.4, lastAttackStartTime:0, canParry: true, burning:0,
     attackHalfAngle:Math.PI/3,attackTelegraph:null,
-    legs: legs,
+    legs: legs,modelAwakened:false,modelHasStoodOnce:false,
     animPhase: Math.random() * Math.PI * 2,
     useDarkSpiderModel: type==='spider' && modelVariant==='dark'
   };
@@ -7648,7 +7673,7 @@ function spawnBoss(name,x,z,floorY=0,rotationY=0){
     phase2:false,material:mat,homeX:x,homeY:floorY,homeZ:z,floorY,
     attackWindup:0.55, lastAttackStartTime:0, canParry: false,attackHalfAngle:Math.PI/3,attackTelegraph:null,
     phase: 1, phase2Unlocked: false, burning:0,spawnRotationY:rotationY,
-    legs: legs,
+    legs: legs,modelAwakened:false,modelHasStoodOnce:false,
     animPhase: Math.random() * Math.PI * 2
   };
   bossEnemy.visualModelKey = name==='ПАУЧЬЯ МАТРИАРХА' ? 'spiderBoss'
@@ -12819,6 +12844,7 @@ function updateEnemies(dt,time){
         e.mesh.position.y = e.floorY + (e.type==='spider' ? 0 : Math.sin(time*2+e.homeX)*0.05);
         if(canDetect){
           e.state = 'alert'; e.stateTime = 0; e.detected = true;
+          if(e.visualModelKey==='paladin')e.modelAwakened=true;
           if(e.type==='boss'){
             $('bossWrap').classList.add('show');
             $('bossName').textContent = e.name;

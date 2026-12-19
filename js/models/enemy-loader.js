@@ -281,7 +281,7 @@ function attachConfiguredEnemyModel(enemy,key){
   const boss=enemy.type==='boss';
   let height=asset.height, footprint=asset.footprint;
   if(key==='paladin' && boss){ height=8.2; footprint=9.8; }
-  const clips=bundle.animations||[];
+  const clips=(bundle.animations||[]).filter(clip=>key!=='paladin'||!/death[_ ]from[_ ]right/i.test(clip.name));
   const visual=fitVisualModel(bundle.scene,height,footprint,clips.length>0,boss,key==='goblin');
   if(!visual) return;
   setEnemyModelLayers(enemy,false);
@@ -308,6 +308,7 @@ function attachConfiguredEnemyModel(enemy,key){
   }
   if(enemy.modelMixer){
     if(key==='goblin')setGoblinAnimation(enemy,true);
+    else if(key==='paladin')setPaladinAnimation(enemy,true);
     else setSpiderAnimation(enemy,true);
   }
   if(boss){
@@ -415,7 +416,7 @@ function updateEnemyVisual(enemy, dt, time){
     if(enemy.type==='goblin'){
       clearGoblinProceduralMotion(enemy);
       setGoblinAnimation(enemy);
-    }
+    } else if(enemy.visualModelKey==='paladin') setPaladinAnimation(enemy);
     else setSpiderAnimation(enemy);
     let mixerDt=dt;
     if(enemy.type==='spider'&&hunter){
@@ -431,6 +432,10 @@ function updateEnemyVisual(enemy, dt, time){
     }
     enemy.modelMixer.timeScale = enemy.type==='goblin'?1:(enemy.stunned > 0 ? 0.15 : 1);
     enemy.modelMixer.update(mixerDt);
+    if(enemy.visualModelKey==='paladin'){
+      const action=enemy.modelCurrentAction;
+      if(action&&/standing[_ ]up/i.test(action.getClip().name)&&action.time>=action.getClip().duration-0.04)enemy.modelHasStoodOnce=true;
+    }
     if(enemy.visualModelKey==='paladin'&&!enemy.floorAligned){
       const footBefore=getPaladinFootBoneY(enemy.modelRoot);
       if(Number.isFinite(footBefore)){

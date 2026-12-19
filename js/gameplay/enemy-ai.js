@@ -62,6 +62,7 @@ function updateEnemies(dt,time){
         e.mesh.position.y = e.floorY + (e.type==='spider' ? 0 : Math.sin(time*2+e.homeX)*0.05);
         if(canDetect){
           e.state = 'alert'; e.stateTime = 0; e.detected = true;
+          if(e.visualModelKey==='paladin')e.modelAwakened=true;
           if(e.type==='boss'){
             $('bossWrap').classList.add('show');
             $('bossName').textContent = e.name;
