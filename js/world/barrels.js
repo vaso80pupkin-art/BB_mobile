@@ -18,7 +18,7 @@ function createBreakableBarrelCollider(x,z,floorY){
 
 function createBreakableBarrelVisual(x,z,floorY,hasChest=false){
   const group=new THREE.Group();
-  const wood=new THREE.MeshStandardMaterial({color:hasChest?0x2f2119:0x49352a,roughness:0.86,flatShading:true});
+  const wood=new THREE.MeshStandardMaterial({color:hasChest?0x777b80:0x49352a,roughness:0.86,flatShading:true});
   const iron=new THREE.MeshStandardMaterial({color:0x3e3a36,metalness:0.76,roughness:0.42,flatShading:true});
   const body=new THREE.Mesh(new THREE.CylinderGeometry(1.16,1.28,2.9,10),wood);
   body.position.y=1.45;body.castShadow=true;body.receiveShadow=true;group.add(body);
