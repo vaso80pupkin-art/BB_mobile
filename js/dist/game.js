@@ -3870,9 +3870,9 @@ function getChapelExteriorBossStairSpec(ox,oz){
   return {x:lowerX,z:wallZ+stairOffsetFromWall,lowerY:FLOOR_LEVELS[0],upperY:FLOOR_LEVELS[1],run:upperX-lowerX,width:5.2,style:'stone',axis:'x',openSide:1,chapelWall:true,lowerDoorX:lowerX,upperDoorX:upperX,wallZ};
 }
 
-function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns=1.22){
+function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns=1.22,options={}){
   const group=new THREE.Group(),count=72;
-  // Оставляем свободный участок у обоих входов для охотника и врагов.
+  // Нижний вход оставляем свободным, верхний участок поручня доводим до последней ступени.
   const endpointClearanceSteps=12;
   const stone=new THREE.MeshStandardMaterial({color:0x3b3940,roughness:0.92,metalness:0.08,bumpMap:createSurfaceTextures().wallBump,bumpScale:0.08});
   const edge=new THREE.MeshStandardMaterial({color:0x68636b,roughness:0.84,metalness:0.12});
@@ -3885,21 +3885,41 @@ function addWalkableSpiralStaircase(x,z,lowerY,upperY,radius=7.2,width=3.8,turns
     tread.position.set(x+px,py-0.1,z+pz);tread.rotation.y=angle+Math.PI/2;tread.castShadow=true;tread.receiveShadow=true;group.add(tread);
     addStairBodyCollider(x,py-0.01,z+pz,width,0.24,Math.max(0.8,radius*turns*Math.PI*2/count+0.18),{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairWidth:width,stairStepTopY:py,spiralRouteBody:true,stairRadius:radius});
   }
+  const topLanding=options.topLanding;
+  if(topLanding){
+    const landingDx=topLanding.to.x-topLanding.from.x,landingDz=topLanding.to.z-topLanding.from.z;
+    const landingDepth=Math.hypot(landingDx,landingDz),landingAngle=Math.atan2(landingDx,landingDz);
+    const landingX=(topLanding.from.x+topLanding.to.x)/2,landingZ=(topLanding.from.z+topLanding.to.z)/2;
+    const landing=new THREE.Mesh(new THREE.BoxGeometry(width,0.2,landingDepth),stone);
+    landing.position.set(landingX,upperY-0.1,landingZ);landing.rotation.y=landingAngle;landing.castShadow=true;landing.receiveShadow=true;group.add(landing);
+    addStairBodyCollider(landingX,upperY-0.1,landingZ,width,0.2,landingDepth,{stairX:x,stairZ:z,stairLowerY:lowerY,stairUpperY:upperY,stairWidth:width,stairStepTopY:upperY,spiralRouteBody:true},landingAngle);
+    points.push({x:landingX,z:landingZ,y:upperY});
+  }
   const postGeometry=new THREE.BoxGeometry(0.22,2.35,0.22),railGeometry=new THREE.BoxGeometry(0.16,1,0.18);
+  const addRailCollider=(start,end)=>{
+    const thickness=0.18;
+    const horizontalLength=Math.max(0.2,Math.hypot(end.x-start.x,end.z-start.z));
+    const rotationY=Math.atan2(end.x-start.x,end.z-start.z)||1e-9;
+    const minX=Math.min(start.x,end.x)-thickness,maxX=Math.max(start.x,end.x)+thickness;
+    const minY=Math.min(start.y,end.y)-thickness,maxY=Math.max(start.y,end.y)+thickness;
+    const minZ=Math.min(start.z,end.z)-thickness,maxZ=Math.max(start.z,end.z)+thickness;
+    wallColliders.push({minX,maxX,minY,maxY,minZ,maxZ,cx:(start.x+end.x)/2,cy:(minY+maxY)/2,cz:(start.z+end.z)/2,w:thickness*2,h:maxY-minY,d:horizontalLength,rotationY,stairStepBody:true,floorY:Math.min(start.y,end.y),stairGuard:true,stairRailing:true,stairX:x,stairZ:z,stairRadius:radius,stairWidth:width,stairLowerY:lowerY,stairUpperY:upperY});
+  };
   for(const side of [-1,1]){
     for(let i=0;i<count;i+=6){
-      if(i<endpointClearanceSteps||i>count-1-endpointClearanceSteps)continue;
+      if(i<endpointClearanceSteps)continue;
       const p=points[i],angle=Math.atan2(p.z-z,p.x-x),px=p.x+Math.cos(angle)*side*(width/2+0.1),pz=p.z+Math.sin(angle)*side*(width/2+0.1);
       const post=new THREE.Mesh(postGeometry,edge);post.position.set(px,p.y+1.15,pz);post.castShadow=true;group.add(post);
-      wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true,spiralStairGuard:true,stairX:x,stairZ:z,stairRadius:radius,stairWidth:width,stairLowerY:lowerY,stairUpperY:upperY});
+      wallColliders.push({minX:px-0.16,maxX:px+0.16,minY:p.y,maxY:p.y+2.35,minZ:pz-0.16,maxZ:pz+0.16,cx:px,cy:p.y+1.15,cz:pz,w:0.32,h:2.35,d:0.32,floorY:p.y,stairGuard:true,stairRailing:true,stairX:x,stairZ:z,stairRadius:radius,stairWidth:width,stairLowerY:lowerY,stairUpperY:upperY});
     }
     for(let i=0;i<count-1;i+=2){
-      if(i<endpointClearanceSteps||i>=count-1-endpointClearanceSteps)continue;
+      if(i<endpointClearanceSteps)continue;
       const a=points[i],b=points[Math.min(count-1,i+2)],aa=Math.atan2(a.z-z,a.x-x),bb=Math.atan2(b.z-z,b.x-x);
       const start=new THREE.Vector3(a.x+Math.cos(aa)*side*(width/2+0.1),a.y+2.0,a.z+Math.sin(aa)*side*(width/2+0.1));
       const end=new THREE.Vector3(b.x+Math.cos(bb)*side*(width/2+0.1),b.y+2.0,b.z+Math.sin(bb)*side*(width/2+0.1));
       const dir=end.clone().sub(start),rail=new THREE.Mesh(railGeometry,edge);
       rail.position.copy(start).add(end).multiplyScalar(0.5);rail.scale.y=dir.length();rail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());rail.castShadow=true;group.add(rail);
+      addRailCollider(start,end);
     }
   }
   scene.add(group);envObjects.push({mesh:group});
@@ -5384,7 +5404,11 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z,previousX=x){
     let excludedByStair=false;
     for(let j=0;j<stairs.length;j++){
       const stair=stairs[j];
-      if(stair.type==='spiral')continue;
+      if(stair.type==='spiral'){
+        const distance=Math.hypot(x-stair.x,z-stair.z);
+        if(distance<=stair.radius+stair.width/2+1.8&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
+        continue;
+      }
       const side=stair.axis==='x'?Math.abs(z-stair.z):Math.abs(x-stair.x),along=(stair.axis==='x'?x-stair.x:z-stair.z);
       if(side<=stair.width/2+0.8&&along>=-1&&along<=stair.run+1&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
     }
@@ -8419,7 +8443,7 @@ function loadLocation(idx,options={}){
     ?generatedStaircases.map(stair=>({...stair,style:'stone'}))
     :idx===2?[]
     :[
-      ...(idx===0?[{col:2,row:0,type:'spiral',radius:7.2,width:3.8,turns:1.22,insetZ:18}]:[{col:2,row:0,run:28,width:4.8,style:'stone'}]),
+      ...(idx===0?[{col:2,row:0,type:'spiral',radius:7.2,width:3.8,turns:1.22,insetZ:18,topLanding:{from:{x:7.5757768315,z:-38.1338279427},to:{x:10.2098539683,z:-37.5352239221}}}]:[{col:2,row:0,run:28,width:4.8,style:'stone'}]),
       {col:0,row:1,run:25,width:4.6,style:'wood'},
       {col:4,row:0,run:28,width:3.4,style:'rope'}
     ];
@@ -8479,7 +8503,7 @@ function loadLocation(idx,options={}){
       if(window.BB_ACTIVE_DUNGEON_PRESET===2||window.BB_GENERATED_DUNGEON_LAYOUT?.visual_mode==='procedural')addWalkableStaircase(spec.x,spec.z,spec.lower_y,spec.upper_y,spec.run,spec.width,'stone');
       else registerGeneratedDungeonStaircase(spec);
     }
-    else if(spec.type==='spiral')addWalkableSpiralStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.radius,spec.width,spec.turns);
+    else if(spec.type==='spiral')addWalkableSpiralStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.radius,spec.width,spec.turns,spec);
     else addWalkableStaircase(spec.x,spec.z,spec.lowerY??FLOOR_LEVELS[0],spec.upperY??FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength,axis:spec.axis,openSide:spec.openSide,chapelWall:spec.chapelWall});
   });
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);

@@ -25,7 +25,11 @@ function getFloorHeightAt(x,z,currentY=0,previousZ=z,previousX=x){
     let excludedByStair=false;
     for(let j=0;j<stairs.length;j++){
       const stair=stairs[j];
-      if(stair.type==='spiral')continue;
+      if(stair.type==='spiral'){
+        const distance=Math.hypot(x-stair.x,z-stair.z);
+        if(distance<=stair.radius+stair.width/2+1.8&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
+        continue;
+      }
       const side=stair.axis==='x'?Math.abs(z-stair.z):Math.abs(x-stair.x),along=(stair.axis==='x'?x-stair.x:z-stair.z);
       if(side<=stair.width/2+0.8&&along>=-1&&along<=stair.run+1&&Math.abs(y-stair.upperY)<0.001){excludedByStair=true;break;}
     }

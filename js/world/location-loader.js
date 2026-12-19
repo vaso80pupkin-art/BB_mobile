@@ -99,7 +99,7 @@ function loadLocation(idx,options={}){
     ?generatedStaircases.map(stair=>({...stair,style:'stone'}))
     :idx===2?[]
     :[
-      ...(idx===0?[{col:2,row:0,type:'spiral',radius:7.2,width:3.8,turns:1.22,insetZ:18}]:[{col:2,row:0,run:28,width:4.8,style:'stone'}]),
+      ...(idx===0?[{col:2,row:0,type:'spiral',radius:7.2,width:3.8,turns:1.22,insetZ:18,topLanding:{from:{x:7.5757768315,z:-38.1338279427},to:{x:10.2098539683,z:-37.5352239221}}}]:[{col:2,row:0,run:28,width:4.8,style:'stone'}]),
       {col:0,row:1,run:25,width:4.6,style:'wood'},
       {col:4,row:0,run:28,width:3.4,style:'rope'}
     ];
@@ -159,7 +159,7 @@ function loadLocation(idx,options={}){
       if(window.BB_ACTIVE_DUNGEON_PRESET===2||window.BB_GENERATED_DUNGEON_LAYOUT?.visual_mode==='procedural')addWalkableStaircase(spec.x,spec.z,spec.lower_y,spec.upper_y,spec.run,spec.width,'stone');
       else registerGeneratedDungeonStaircase(spec);
     }
-    else if(spec.type==='spiral')addWalkableSpiralStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.radius,spec.width,spec.turns);
+    else if(spec.type==='spiral')addWalkableSpiralStaircase(spec.x,spec.z,FLOOR_LEVELS[0],FLOOR_LEVELS[1],spec.radius,spec.width,spec.turns,spec);
     else addWalkableStaircase(spec.x,spec.z,spec.lowerY??FLOOR_LEVELS[0],spec.upperY??FLOOR_LEVELS[1],spec.run,spec.width,spec.style,{upperPassageFenceLength,axis:spec.axis,openSide:spec.openSide,chapelWall:spec.chapelWall});
   });
   if(idx===3&&window.BB_ACTIVE_DUNGEON_PRESET===2)buildGeneratedDungeonBridgeRailings(window.BB_GENERATED_DUNGEON_LAYOUT);
