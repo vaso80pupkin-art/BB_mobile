@@ -20,7 +20,7 @@ const GameAssets = Object.freeze({
     hunter: 'assets/audio/music/hunter.mp3'
   }),
   images: Object.freeze({skullHunter: 'assets/ui/CherepKinjalMob.png'}),
-  textures: Object.freeze({chapelDirectory: 'assets/chapel/'}),
+  textures: Object.freeze({chapelDirectory: 'assets/chapel/',puddleWater: 'assets/textures/puddle-water.jpg'}),
   levels: Object.freeze({
     cathedralSlice: 'assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb',
     dungeon: 'assets/levels/spider-castle/generated/bb_gothic_dungeon.glb',
@@ -37,6 +37,20 @@ function assetUrl(path){
   const url=new URL(path,document.baseURI);
   url.searchParams.set('v',ASSET_VERSION);
   return url.href;
+}
+
+;
+
+/* --- js/world/puddle-texture.js --- */
+let puddleWaterTexture=null;
+
+function getPuddleWaterTexture(){
+  if(puddleWaterTexture)return puddleWaterTexture;
+  puddleWaterTexture=new THREE.TextureLoader().load(assetUrl(GameAssets.textures.puddleWater));
+  puddleWaterTexture.wrapS=THREE.RepeatWrapping;
+  puddleWaterTexture.wrapT=THREE.RepeatWrapping;
+  if(typeof THREE.sRGBEncoding!=='undefined')puddleWaterTexture.encoding=THREE.sRGBEncoding;
+  return puddleWaterTexture;
 }
 
 ;
@@ -5867,7 +5881,8 @@ function buildMountainRoute(ox,oz){
     const cloud=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),cloudMat);cloud.position.set(mx(cx),cy,mz(cz));cloud.rotation.z=0.08;scene.add(cloud);envObjects.push({mesh:cloud});
   }
 
-  const puddle=new THREE.Mesh(new THREE.CircleGeometry(2.8,24),new THREE.MeshStandardMaterial({color:0x1a2a2c,roughness:0.25,metalness:0.2,transparent:true,opacity:0.72}));
+  const puddle=new THREE.Mesh(new THREE.CircleGeometry(2.8,24),new THREE.MeshStandardMaterial({map:getPuddleWaterTexture(),color:0x839aa3,roughness:0.25,metalness:0.2,transparent:true,opacity:0.72}));
+  puddle.scale.setScalar(3);
   puddle.rotation.x=-Math.PI/2;puddle.position.set(mx(-33),floorY+0.015,mz(27));cave.add(puddle);
   const slime=new THREE.Mesh(new THREE.CircleGeometry(1.6,20),new THREE.MeshStandardMaterial({color:0x3b5936,roughness:0.35,transparent:true,opacity:0.62,emissive:0x17220c}));
   slime.rotation.x=-Math.PI/2;slime.position.set(mx(22),floorY+0.02,mz(31));cave.add(slime);
@@ -6705,10 +6720,10 @@ function addStreetPuddles(group,rooms,seed){
   });
   if(!spots.length)return;
   const geometry=new THREE.CircleGeometry(1,18);
-  const material=new THREE.MeshStandardMaterial({color:0x435760,emissive:0x10191d,emissiveIntensity:0.12,metalness:0.28,roughness:0.2,transparent:true,opacity:0.58,side:THREE.DoubleSide,depthWrite:false});
+  const material=new THREE.MeshStandardMaterial({map:getPuddleWaterTexture(),color:0x839aa3,emissive:0x10191d,emissiveIntensity:0.12,metalness:0.28,roughness:0.2,transparent:true,opacity:0.58,side:THREE.DoubleSide,depthWrite:false});
   const mesh=new THREE.InstancedMesh(geometry,material,spots.length),dummy=new THREE.Object3D();
   spots.forEach((spot,index)=>{
-    dummy.position.set(spot.x,spot.y,spot.z);dummy.rotation.set(-Math.PI/2,spot.angle,0);dummy.scale.set(spot.sx,spot.sz,1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+    dummy.position.set(spot.x,spot.y,spot.z);dummy.rotation.set(-Math.PI/2,0,spot.angle);dummy.scale.set(spot.sx*3,spot.sz*3,1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
   });
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);
 }
@@ -7034,13 +7049,13 @@ function addCathedralGroundTierVisuals(group,groundRooms){
   });
   if(wetSpots.length){
     const puddles=new THREE.InstancedMesh(new THREE.CircleGeometry(1,20),new THREE.MeshStandardMaterial({
-      color:0x526a79,emissive:0x0d151b,emissiveIntensity:0.16,metalness:0.28,roughness:0.13,
+      map:getPuddleWaterTexture(),color:0x839aa3,emissive:0x0d151b,emissiveIntensity:0.16,metalness:0.28,roughness:0.13,
       transparent:true,opacity:0.42,side:THREE.DoubleSide,depthWrite:false
     }),wetSpots.length);
     const transform=new THREE.Object3D();
     wetSpots.forEach((spot,index)=>{
       transform.position.set(spot.x,spot.y,spot.z);transform.rotation.set(-Math.PI/2,0,spot.angle);
-      transform.scale.set(spot.sx,spot.sz,1);transform.updateMatrix();puddles.setMatrixAt(index,transform.matrix);
+      transform.scale.set(spot.sx*3,spot.sz*3,1);transform.updateMatrix();puddles.setMatrixAt(index,transform.matrix);
     });
     puddles.instanceMatrix.needsUpdate=true;puddles.castShadow=false;puddles.receiveShadow=false;group.add(puddles);
   }
@@ -7211,7 +7226,7 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
   const cathedralPbr=getCathedralPbrMaterials(),wallMaterial=cathedralPbr.wall,floorMaterial=cathedralPbr.floor;
   const stoneMaterial=wallMaterial,darkStoneMaterial=wallMaterial,wornStoneMaterial=wallMaterial;
   const mossMaterial=new THREE.MeshStandardMaterial({color:0x38483d,roughness:0.98,metalness:0.01});
-  const waterMaterial=new THREE.MeshStandardMaterial({color:0x495760,roughness:0.17,metalness:0.2,transparent:true,opacity:0.72,depthWrite:false});
+  const waterMaterial=new THREE.MeshStandardMaterial({map:getPuddleWaterTexture(),color:0x839aa3,roughness:0.17,metalness:0.2,transparent:true,opacity:0.72,depthWrite:false});
   const ironMaterial=new THREE.MeshStandardMaterial({color:0x292c30,roughness:0.7,metalness:0.72});
   const flameMaterial=new THREE.MeshBasicMaterial({color:0xff8a34});
   const boneMaterial=new THREE.MeshStandardMaterial({color:0xb4a78e,roughness:0.96});
@@ -7293,7 +7308,7 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
     }
   };
   const addPuddle=(x,z,sx,sz,y)=>{
-    const mesh=new THREE.Mesh(new THREE.CircleGeometry(1,16),waterMaterial);mesh.rotation.x=-Math.PI/2;mesh.rotation.z=(x+z)*0.13;mesh.scale.set(sx,sz,1);mesh.position.set(x,y+0.035,z);root.add(mesh);
+    const mesh=new THREE.Mesh(new THREE.CircleGeometry(1,16),waterMaterial);mesh.rotation.x=-Math.PI/2;mesh.rotation.z=(x+z)*0.13;mesh.scale.set(sx*3,sz*3,1);mesh.position.set(x,y+0.035,z);root.add(mesh);
   };
   const addTorch=(x,y,z)=>{
     addBox(x,y+0.22,z,0.34,0.18,0.55,ironMaterial,false);

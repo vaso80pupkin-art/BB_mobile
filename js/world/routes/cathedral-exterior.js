@@ -56,7 +56,7 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
   const cathedralPbr=getCathedralPbrMaterials(),wallMaterial=cathedralPbr.wall,floorMaterial=cathedralPbr.floor;
   const stoneMaterial=wallMaterial,darkStoneMaterial=wallMaterial,wornStoneMaterial=wallMaterial;
   const mossMaterial=new THREE.MeshStandardMaterial({color:0x38483d,roughness:0.98,metalness:0.01});
-  const waterMaterial=new THREE.MeshStandardMaterial({color:0x495760,roughness:0.17,metalness:0.2,transparent:true,opacity:0.72,depthWrite:false});
+  const waterMaterial=new THREE.MeshStandardMaterial({map:getPuddleWaterTexture(),color:0x839aa3,roughness:0.17,metalness:0.2,transparent:true,opacity:0.72,depthWrite:false});
   const ironMaterial=new THREE.MeshStandardMaterial({color:0x292c30,roughness:0.7,metalness:0.72});
   const flameMaterial=new THREE.MeshBasicMaterial({color:0xff8a34});
   const boneMaterial=new THREE.MeshStandardMaterial({color:0xb4a78e,roughness:0.96});
@@ -138,7 +138,7 @@ function buildCathedralExteriorRoute(exitX,exitZ,entryPosition){
     }
   };
   const addPuddle=(x,z,sx,sz,y)=>{
-    const mesh=new THREE.Mesh(new THREE.CircleGeometry(1,16),waterMaterial);mesh.rotation.x=-Math.PI/2;mesh.rotation.z=(x+z)*0.13;mesh.scale.set(sx,sz,1);mesh.position.set(x,y+0.035,z);root.add(mesh);
+    const mesh=new THREE.Mesh(new THREE.CircleGeometry(1,16),waterMaterial);mesh.rotation.x=-Math.PI/2;mesh.rotation.z=(x+z)*0.13;mesh.scale.set(sx*3,sz*3,1);mesh.position.set(x,y+0.035,z);root.add(mesh);
   };
   const addTorch=(x,y,z)=>{
     addBox(x,y+0.22,z,0.34,0.18,0.55,ironMaterial,false);

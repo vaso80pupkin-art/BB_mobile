@@ -145,7 +145,8 @@ function buildMountainRoute(ox,oz){
     const cloud=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),cloudMat);cloud.position.set(mx(cx),cy,mz(cz));cloud.rotation.z=0.08;scene.add(cloud);envObjects.push({mesh:cloud});
   }
 
-  const puddle=new THREE.Mesh(new THREE.CircleGeometry(2.8,24),new THREE.MeshStandardMaterial({color:0x1a2a2c,roughness:0.25,metalness:0.2,transparent:true,opacity:0.72}));
+  const puddle=new THREE.Mesh(new THREE.CircleGeometry(2.8,24),new THREE.MeshStandardMaterial({map:getPuddleWaterTexture(),color:0x839aa3,roughness:0.25,metalness:0.2,transparent:true,opacity:0.72}));
+  puddle.scale.setScalar(3);
   puddle.rotation.x=-Math.PI/2;puddle.position.set(mx(-33),floorY+0.015,mz(27));cave.add(puddle);
   const slime=new THREE.Mesh(new THREE.CircleGeometry(1.6,20),new THREE.MeshStandardMaterial({color:0x3b5936,roughness:0.35,transparent:true,opacity:0.62,emissive:0x17220c}));
   slime.rotation.x=-Math.PI/2;slime.position.set(mx(22),floorY+0.02,mz(31));cave.add(slime);

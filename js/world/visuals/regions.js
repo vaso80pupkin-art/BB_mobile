@@ -116,10 +116,10 @@ function addStreetPuddles(group,rooms,seed){
   });
   if(!spots.length)return;
   const geometry=new THREE.CircleGeometry(1,18);
-  const material=new THREE.MeshStandardMaterial({color:0x435760,emissive:0x10191d,emissiveIntensity:0.12,metalness:0.28,roughness:0.2,transparent:true,opacity:0.58,side:THREE.DoubleSide,depthWrite:false});
+  const material=new THREE.MeshStandardMaterial({map:getPuddleWaterTexture(),color:0x839aa3,emissive:0x10191d,emissiveIntensity:0.12,metalness:0.28,roughness:0.2,transparent:true,opacity:0.58,side:THREE.DoubleSide,depthWrite:false});
   const mesh=new THREE.InstancedMesh(geometry,material,spots.length),dummy=new THREE.Object3D();
   spots.forEach((spot,index)=>{
-    dummy.position.set(spot.x,spot.y,spot.z);dummy.rotation.set(-Math.PI/2,spot.angle,0);dummy.scale.set(spot.sx,spot.sz,1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+    dummy.position.set(spot.x,spot.y,spot.z);dummy.rotation.set(-Math.PI/2,0,spot.angle);dummy.scale.set(spot.sx*3,spot.sz*3,1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
   });
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);
 }
@@ -445,13 +445,13 @@ function addCathedralGroundTierVisuals(group,groundRooms){
   });
   if(wetSpots.length){
     const puddles=new THREE.InstancedMesh(new THREE.CircleGeometry(1,20),new THREE.MeshStandardMaterial({
-      color:0x526a79,emissive:0x0d151b,emissiveIntensity:0.16,metalness:0.28,roughness:0.13,
+      map:getPuddleWaterTexture(),color:0x839aa3,emissive:0x0d151b,emissiveIntensity:0.16,metalness:0.28,roughness:0.13,
       transparent:true,opacity:0.42,side:THREE.DoubleSide,depthWrite:false
     }),wetSpots.length);
     const transform=new THREE.Object3D();
     wetSpots.forEach((spot,index)=>{
       transform.position.set(spot.x,spot.y,spot.z);transform.rotation.set(-Math.PI/2,0,spot.angle);
-      transform.scale.set(spot.sx,spot.sz,1);transform.updateMatrix();puddles.setMatrixAt(index,transform.matrix);
+      transform.scale.set(spot.sx*3,spot.sz*3,1);transform.updateMatrix();puddles.setMatrixAt(index,transform.matrix);
     });
     puddles.instanceMatrix.needsUpdate=true;puddles.castShadow=false;puddles.receiveShadow=false;group.add(puddles);
   }

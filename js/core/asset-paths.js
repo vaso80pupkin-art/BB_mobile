@@ -16,7 +16,7 @@ const GameAssets = Object.freeze({
     hunter: 'assets/audio/music/hunter.mp3'
   }),
   images: Object.freeze({skullHunter: 'assets/ui/CherepKinjalMob.png'}),
-  textures: Object.freeze({chapelDirectory: 'assets/chapel/'}),
+  textures: Object.freeze({chapelDirectory: 'assets/chapel/',puddleWater: 'assets/textures/puddle-water.jpg'}),
   levels: Object.freeze({
     cathedralSlice: 'assets/levels/cathedral/vertical-slice/cathedral_ground_slice.glb',
     dungeon: 'assets/levels/spider-castle/generated/bb_gothic_dungeon.glb',

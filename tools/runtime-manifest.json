@@ -5,6 +5,7 @@
   "typescript_configs": ["tsconfig.level-editor-runtime.json"],
   "scripts": [
     "js/core/asset-paths.js",
+    "js/world/puddle-texture.js",
     "js/data/dungeon-layout.js",
     "js/core/state.js",
     "js/world/stage-routes.js",

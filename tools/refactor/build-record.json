@@ -3,7 +3,8 @@
   "asset_version": "chapel-wall-moon-20261217-1",
   "method": "Текстовая сборка; код не исполнялся; автотесты и игровой сценарий не запускались.",
   "source_sha256": {
-    "js/core/asset-paths.js": "35aea491f2a28f63083f844b87c59bbbae8dc28f3805ff16d667159f4f61157b",
+    "js/core/asset-paths.js": "f0f27e57cafe5dcd437f1d847c7e0e73636e22aa4704cfd473a6550026d81ff0",
+    "js/world/puddle-texture.js": "3baaa9d3ce45931249250a8704bbb4d8b439d6db5d49dc03f693c7714d0411dd",
     "js/data/dungeon-layout.js": "b92ece1d815062b91c514830dc74b2083615cdf5d2f88e1be0f58bdab19a5b0b",
     "js/core/state.js": "ea6a862be3ab63b5b0ee85c7b3483fc480504938f697bb0fc55a6b92b6d46166",
     "js/world/stage-routes.js": "8797683ad10428c12079692660f97ba1804f0eee9a7e7044f7e0f4893c966376",
@@ -40,7 +41,7 @@
     "js/world/interactables.js": "82c4290280fc6459fdacf231dea6481e1b905290b171d22a86330c13829b0e65",
     "js/world/floor-collision.js": "d3e584ede2c37e8052068189825a5b95a22b35c55e9a10cf1fd82659724590c9",
     "js/world/architecture.js": "c05284fbaff0902602e4ce987c068070f7f62f59cc748192fc42a42b24456965",
-    "js/world/routes/mountain.js": "4f745ea4e1cab7714b27e21704e731e35eaf8fb7a1e4985c42b576755e141d97",
+    "js/world/routes/mountain.js": "058b67a155284ca6c75a5774fdbd0af5f63bf45f609ee9d1e46f933f19fbebaf",
     "js/world/routes/chasm.js": "f1f2fd8799fff374cf8a15b3dd926405a66c9053ebeb9c23939d007a0fbf6a1c",
     "js/world/campaign-targets.js": "b04af243b4e09679dd0f78f2dfea7944822f6423730959fd7699916d1ce2b206",
     "js/world/horizon.js": "21329f27410e25f43723186b17c771bb587881b7b1fece117cea34e35027c77e",
@@ -48,8 +49,8 @@
     "js/rendering/world-visibility.js": "063edde81bd5c3f2828514157b8e28229d2d4e9604297ec4ea235aa886079d70",
     "js/world/resource-lifecycle.js": "53ae16e412699da6b4aec954e1952c352711540bea0b09b5f02bd1ea3776a60d",
     "js/entities/health-bars.js": "79fdb74987070a25dba87f54444354074854da7e336481a7a6acc8803a035714",
-    "js/world/visuals/regions.js": "78df6a1dea50dd847e564cb424c6ffdb44b107afef7898eb37dc022fc6baa730",
-    "js/world/routes/cathedral-exterior.js": "814784eb298ab474da1153391b419e2bc6da3581bda55b1ecd94825c6edf955b",
+    "js/world/visuals/regions.js": "82c40f01ca0377407d5cd256445eed9f57e616c0b284152c70748203e41f529e",
+    "js/world/routes/cathedral-exterior.js": "7015bbe1765a5493f7951f68ffefb37d598f87fdf38f2960de0bb71d0824c654",
     "js/entities/enemies.js": "14c07ab27db8ef73b45071e7b85556a505770ea72f7be82ffa9b4c8cca05dc85",
     "js/entities/world-objects.js": "4da928bbe3f07e110b8b90d2fb100e6a41325781cc550b38b2ef1ff45ab398e2",
     "js/world/barrels.js": "eca5d8e5d648f0021952f0ea60ecfe094df85bfa907764b4d5012a3c946ca9fe",
@@ -111,7 +112,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "e35237334d101fed905bd9234998a5351411426cee65810851cc0ae42f9de53e",
+    "js/dist/game.js": "3a6260cea2fcb09263475f83aab070eb8d17e2ee69a2e47619f4946611c2619f",
     "css/dist/game.css": "bdbaba8877fe638a39514d7e6d0f2b891093416ca9a8d843dbf7ad5ca8fc6151",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }
