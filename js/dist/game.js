@@ -3109,6 +3109,19 @@ function findEmissiveMaterial(root){
   return found;
 }
 
+function getPaladinFootBoneY(root){
+  let lowest=Infinity;
+  const point=new THREE.Vector3();
+  root.traverse(node=>{
+    if(!node.isBone)return;
+    const name=(node.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    if(!/(left|right)(foot|toebase|toeend)/.test(name))return;
+    node.getWorldPosition(point);
+    lowest=Math.min(lowest,point.y);
+  });
+  return lowest;
+}
+
 function attachConfiguredEnemyModel(enemy,key){
   if(!enemy || enemy.modelRoot) return;
   const asset=ENEMY_MODEL_ASSETS[key], bundle=extraModelBundles[key];
@@ -3266,6 +3279,13 @@ function updateEnemyVisual(enemy, dt, time){
     }
     enemy.modelMixer.timeScale = enemy.type==='goblin'?1:(enemy.stunned > 0 ? 0.15 : 1);
     enemy.modelMixer.update(mixerDt);
+    if(enemy.visualModelKey==='paladin'&&!enemy.floorAligned){
+      const footBefore=getPaladinFootBoneY(enemy.modelRoot);
+      if(Number.isFinite(footBefore)){
+        enemy.modelRoot.position.y+=enemy.floorY-footBefore;
+        enemy.floorAligned=true;
+      }
+    }
     if(enemy.type==='goblin'){
       const action=enemy.modelCurrentAction;
       if(action&&/standing up/i.test(action.getClip().name)&&action.time>=action.getClip().duration-0.04)enemy.goblinHasStoodOnce=true;
