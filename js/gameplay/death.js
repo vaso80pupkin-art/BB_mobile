@@ -30,6 +30,7 @@ function die(options={}){
   $('deathOverlay').classList.add('show');
   const stain=options.bloodStainPosition;
   createBloodStain(stain?stain.x:hunter.position.x,stain?stain.z:hunter.position.z,lostEchoes,currentLocation,stain?stain.y:hunter.position.y);
+  sfx('hit');
   if(pendingDeathRespawnTimer!==null)clearTimeout(pendingDeathRespawnTimer);
   pendingDeathRespawnTimer=setTimeout(()=>{
     pendingDeathRespawnTimer=null;

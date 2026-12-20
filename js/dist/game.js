@@ -1099,8 +1099,19 @@ function createBloodStain(x, z, echoes, loc, floorY=0){
   light.position.y = 0.5;
   g.add(light);
   g.position.set(x, floorY, z);
+  g.rotation.y=Math.PI;
   scene.add(g);
   bloodStainMesh = g;
+  const pulse = new THREE.Mesh(
+    new THREE.RingGeometry(0.12,0.2,32),
+    new THREE.MeshBasicMaterial({color:0xff2838,transparent:true,opacity:0.9,depthWrite:false,depthTest:false,side:THREE.DoubleSide})
+  );
+  pulse.rotation.x=-Math.PI/2;
+  pulse.rotation.y=Math.PI;
+  pulse.position.set(x,floorY+0.045,z);
+  pulse.renderOrder=102;
+  scene.add(pulse);
+  bloodParticles.push({mesh:pulse,pulse:true,life:0.9,maxLife:0.9});
 }
 function removeBloodStain(){
   if(bloodStainMesh && scene){ scene.remove(bloodStainMesh); disposeTransientEffectResources(bloodStainMesh); }
@@ -13214,6 +13225,7 @@ function die(options={}){
   $('deathOverlay').classList.add('show');
   const stain=options.bloodStainPosition;
   createBloodStain(stain?stain.x:hunter.position.x,stain?stain.z:hunter.position.z,lostEchoes,currentLocation,stain?stain.y:hunter.position.y);
+  sfx('hit');
   if(pendingDeathRespawnTimer!==null)clearTimeout(pendingDeathRespawnTimer);
   pendingDeathRespawnTimer=setTimeout(()=>{
     pendingDeathRespawnTimer=null;
@@ -13540,6 +13552,12 @@ function loop(){
     const bp = bloodParticles[i];
     bp.life -= dt;
     if(bp.life<=0){ scene.remove(bp.mesh); disposeTransientEffectResources(bp.mesh); bloodParticles.splice(i,1); continue; }
+    if(bp.pulse){
+      const progress=1-bp.life/bp.maxLife;
+      bp.mesh.scale.setScalar(0.45+progress*2.2);
+      bp.mesh.material.opacity=(1-progress)*0.9;
+      continue;
+    }
     if(bp.fragments){
       bp.material.opacity=bp.life/bp.maxLife;
       for(const fragment of bp.fragments){

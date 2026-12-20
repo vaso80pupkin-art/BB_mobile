@@ -254,6 +254,12 @@ function loop(){
     const bp = bloodParticles[i];
     bp.life -= dt;
     if(bp.life<=0){ scene.remove(bp.mesh); disposeTransientEffectResources(bp.mesh); bloodParticles.splice(i,1); continue; }
+    if(bp.pulse){
+      const progress=1-bp.life/bp.maxLife;
+      bp.mesh.scale.setScalar(0.45+progress*2.2);
+      bp.mesh.material.opacity=(1-progress)*0.9;
+      continue;
+    }
     if(bp.fragments){
       bp.material.opacity=bp.life/bp.maxLife;
       for(const fragment of bp.fragments){

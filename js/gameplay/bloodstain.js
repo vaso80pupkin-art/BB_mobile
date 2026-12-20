@@ -14,8 +14,19 @@ function createBloodStain(x, z, echoes, loc, floorY=0){
   light.position.y = 0.5;
   g.add(light);
   g.position.set(x, floorY, z);
+  g.rotation.y=Math.PI;
   scene.add(g);
   bloodStainMesh = g;
+  const pulse = new THREE.Mesh(
+    new THREE.RingGeometry(0.12,0.2,32),
+    new THREE.MeshBasicMaterial({color:0xff2838,transparent:true,opacity:0.9,depthWrite:false,depthTest:false,side:THREE.DoubleSide})
+  );
+  pulse.rotation.x=-Math.PI/2;
+  pulse.rotation.y=Math.PI;
+  pulse.position.set(x,floorY+0.045,z);
+  pulse.renderOrder=102;
+  scene.add(pulse);
+  bloodParticles.push({mesh:pulse,pulse:true,life:0.9,maxLife:0.9});
 }
 function removeBloodStain(){
   if(bloodStainMesh && scene){ scene.remove(bloodStainMesh); disposeTransientEffectResources(bloodStainMesh); }

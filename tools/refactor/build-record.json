@@ -14,7 +14,7 @@
     "js/ui/notifications.js": "a643b7e67686bbcf48dac99b36ef940e62138f1fbb3c0cadbff12c4a8413f0c6",
     "js/ui/hud.js": "03bd1039ccd0567a270ed19c32486f0ca767621a4bf5f7cb7866a6442464353b",
     "js/effects/transient.js": "f14477ab69010dadc4ac75f591ef7955787be05174a7b103f362a02a8890cecc",
-    "js/gameplay/bloodstain.js": "7a288d2476bbb74c657a9bb81e3a41a175c7c4b438969e64b78f6350c0d72052",
+    "js/gameplay/bloodstain.js": "a1db9a79e025482dd2deea58ab08184c4317d2139396170598e5a41171c2ed60",
     "js/combat/status-effects.js": "6f60d253fe7531555a02863b34281760b5bcf4c4c4f7ba7cf5009990bd313e7f",
     "js/effects/attack.js": "26cbed4a73bbca4da1c0a277dad0fb059c578c2b9e19e7de65ce155c362fc53b",
     "js/ui/minimap.js": "095ae0e213c937ecbd477ce3bdbd674a16e8fad750e229955ce275c3507f5387",
@@ -79,9 +79,9 @@
     "js/effects/enemy-limbs.js": "7d1397eb86c674940e98d4e3c66beb2da61da73deb33e9a653540b17d4309d33",
     "js/gameplay/enemy-ai.js": "c018764198975f38d1e1ddad990af1401ecf7b1e642088270cb9022883e90db1",
     "js/world/physics.js": "bdcf7bedab95fff6910dcffc7dac90a43b64459fded42bb46cb25ebe473f3452",
-    "js/gameplay/death.js": "4c0c0fdfc8a96b2010f442434f588dfa7363ef4fc10f80da18edc97c9a0e30e9",
+    "js/gameplay/death.js": "c8d5efc2b186f83af67036a61b7581bfa5c7fd1726c340cff6f6e35969098068",
     "js/effects/rain.js": "1c83592ff69cf111b813c4fdbeb032f824e559ac43ee4dbce0f4edfda36a5903",
-    "js/gameplay/loop.js": "854550162a80c651e49faf1107063009c79dda6433aa0c5a6229539e9bb01534",
+    "js/gameplay/loop.js": "18708385d69557fb6f2d9404521a1e32b91fb42e112da5173d3a675c78ac4018",
     "js/core/start-game.js": "62b5ba3a7364da4c20b2f4df30a18317ade90ed96c3feabbeb997981ae77bb31",
     "js/ui/orientation.js": "8f9f6c3f1a4a8762657e57a03572aef3f8eeb54bf175135d7470c45e2a06edf5",
     "js/core/bootstrap.js": "636c07b31620277fe8de8fd05826d3409b6d6cf66e2543a8d66634b93c31a865",
@@ -112,7 +112,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "295e9262f3ed7986ba93a4df75c8b7d478dba6a42830a2958f27877d5a43611f",
+    "js/dist/game.js": "0e438e5680a5236e00d169cfe5b199dd041ea6e983edccf896d27ba8ee674660",
     "css/dist/game.css": "bdbaba8877fe638a39514d7e6d0f2b891093416ca9a8d843dbf7ad5ca8fc6151",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }
