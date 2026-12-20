@@ -6,6 +6,11 @@ window.cancelPendingDeathRespawn=()=>{
   return true;
 };
 function die(options={}){
+  const hasLanternCheckpoint=player.respawnPoint&&
+    (player.respawnPoint.loc===undefined||player.respawnPoint.loc===currentLocation);
+  if(!options.respawnAtCheckpoint&&hasLanternCheckpoint){
+    options={...options,respawnAtCheckpoint:true};
+  }
   if(window.devSandboxActive&&!options.respawnAtCheckpoint){
     options={...options,respawnAtCheckpoint:true};
     if(!player.respawnPoint||player.respawnPoint.floorIndex!==currentFloorIndex){

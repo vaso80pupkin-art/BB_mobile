@@ -79,7 +79,7 @@
     "js/effects/enemy-limbs.js": "7d1397eb86c674940e98d4e3c66beb2da61da73deb33e9a653540b17d4309d33",
     "js/gameplay/enemy-ai.js": "c018764198975f38d1e1ddad990af1401ecf7b1e642088270cb9022883e90db1",
     "js/world/physics.js": "bdcf7bedab95fff6910dcffc7dac90a43b64459fded42bb46cb25ebe473f3452",
-    "js/gameplay/death.js": "896762783b2b3a619ec71c7f73de1a4359c476ab40a1b0c5356fbc9e7f55368f",
+    "js/gameplay/death.js": "27144f54e9c56e12876307ce5204d20f4910266ce748d295f3d92c08b62c77d3",
     "js/effects/rain.js": "1c83592ff69cf111b813c4fdbeb032f824e559ac43ee4dbce0f4edfda36a5903",
     "js/gameplay/loop.js": "854550162a80c651e49faf1107063009c79dda6433aa0c5a6229539e9bb01534",
     "js/core/start-game.js": "62b5ba3a7364da4c20b2f4df30a18317ade90ed96c3feabbeb997981ae77bb31",
@@ -112,7 +112,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "3a6260cea2fcb09263475f83aab070eb8d17e2ee69a2e47619f4946611c2619f",
+    "js/dist/game.js": "3e0c48896343ab0afb7dd09a76378fdac3662afdc44b39eb103876c8ca040a0a",
     "css/dist/game.css": "bdbaba8877fe638a39514d7e6d0f2b891093416ca9a8d843dbf7ad5ca8fc6151",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }
