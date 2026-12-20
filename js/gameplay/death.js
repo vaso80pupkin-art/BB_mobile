@@ -28,10 +28,8 @@ function die(options={}){
   sfx('roar');
   $('deathText').classList.add('show');
   $('deathOverlay').classList.add('show');
-  if(lostEchoes > 0||options.bloodStainPosition){
-    const stain=options.bloodStainPosition;
-    createBloodStain(stain?stain.x:hunter.position.x,stain?stain.z:hunter.position.z,lostEchoes,currentLocation,stain?stain.y:hunter.position.y);
-  }
+  const stain=options.bloodStainPosition;
+  createBloodStain(stain?stain.x:hunter.position.x,stain?stain.z:hunter.position.z,lostEchoes,currentLocation,stain?stain.y:hunter.position.y);
   if(pendingDeathRespawnTimer!==null)clearTimeout(pendingDeathRespawnTimer);
   pendingDeathRespawnTimer=setTimeout(()=>{
     pendingDeathRespawnTimer=null;

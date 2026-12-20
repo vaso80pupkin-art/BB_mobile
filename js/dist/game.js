@@ -1109,6 +1109,7 @@ function removeBloodStain(){
 }
 function checkBloodStainPickup(){
   if(!bloodStain || !bloodStainMesh || !hunter) return;
+  if(player.isDead || gameMode !== GameMode.PLAYING) return;
   if(bloodStain.loc !== currentLocation) return;
   const d = hunter.position.distanceTo(new THREE.Vector3(bloodStain.x,bloodStain.floorY||0,bloodStain.z));
   if(d < 2.2){
@@ -1120,7 +1121,6 @@ function checkBloodStainPickup(){
     SaveSystem.save();
   }
 }
-
 
 ;
 
@@ -13212,10 +13212,8 @@ function die(options={}){
   sfx('roar');
   $('deathText').classList.add('show');
   $('deathOverlay').classList.add('show');
-  if(lostEchoes > 0||options.bloodStainPosition){
-    const stain=options.bloodStainPosition;
-    createBloodStain(stain?stain.x:hunter.position.x,stain?stain.z:hunter.position.z,lostEchoes,currentLocation,stain?stain.y:hunter.position.y);
-  }
+  const stain=options.bloodStainPosition;
+  createBloodStain(stain?stain.x:hunter.position.x,stain?stain.z:hunter.position.z,lostEchoes,currentLocation,stain?stain.y:hunter.position.y);
   if(pendingDeathRespawnTimer!==null)clearTimeout(pendingDeathRespawnTimer);
   pendingDeathRespawnTimer=setTimeout(()=>{
     pendingDeathRespawnTimer=null;

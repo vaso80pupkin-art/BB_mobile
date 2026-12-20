@@ -24,6 +24,7 @@ function removeBloodStain(){
 }
 function checkBloodStainPickup(){
   if(!bloodStain || !bloodStainMesh || !hunter) return;
+  if(player.isDead || gameMode !== GameMode.PLAYING) return;
   if(bloodStain.loc !== currentLocation) return;
   const d = hunter.position.distanceTo(new THREE.Vector3(bloodStain.x,bloodStain.floorY||0,bloodStain.z));
   if(d < 2.2){
@@ -35,4 +36,3 @@ function checkBloodStainPickup(){
     SaveSystem.save();
   }
 }
-
