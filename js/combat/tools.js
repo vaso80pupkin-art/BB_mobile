@@ -24,11 +24,20 @@ function spawnMolotov(){
   m.position.copy(startPos);
   const target = typeof getNearestEnemyLockOnTarget==='function' ? getNearestEnemyLockOnTarget() : null;
   const targetPos = target?.mesh?.position?.clone();
-  const dir = targetPos
-    ? targetPos.sub(startPos).normalize()
-    : new THREE.Vector3(Math.sin(hunter.rotation.y), 0.3, Math.cos(hunter.rotation.y)).normalize();
+  let velocity;
+  if(targetPos){
+    const aimPos=targetPos.clone();
+    aimPos.y+=Math.max(0.8,(target.radius||1)*0.5);
+    const horizontal=aimPos.clone().sub(startPos); horizontal.y=0;
+    const distance=horizontal.length();
+    const flightFrames=Math.max(18,Math.min(72,distance/0.62));
+    velocity=distance>0.001?horizontal.normalize().multiplyScalar(distance/flightFrames):new THREE.Vector3();
+    velocity.y=(aimPos.y-startPos.y+0.5*0.01*flightFrames*flightFrames)/flightFrames;
+  }else{
+    velocity=new THREE.Vector3(Math.sin(hunter.rotation.y),0.3,Math.cos(hunter.rotation.y)).normalize().multiplyScalar(0.5);
+  }
   scene.add(m);
-  toolProjectiles.push({mesh:m, velocity:dir.multiplyScalar(0.5), life:2.0, type:'molotov', target});
+  toolProjectiles.push({mesh:m, velocity, life:2.0, type:'molotov', target});
 }
 function spawnKnife(){
   if(!hunter || !scene) return;
