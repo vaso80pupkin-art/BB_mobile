@@ -11116,6 +11116,7 @@ function updateTargetLockIndicator(){
     scene.add(targetLockIndicator);
   }
   targetLockIndicator.position.set(targetMesh.position.x,targetMesh.position.y+0.06,targetMesh.position.z);
+  targetLockIndicator.material.color.setHex(player.isCharging?0xffb000:0xd21f24);
   const pulse=1+Math.sin(Date.now()*0.008)*0.08;
   targetLockIndicator.scale.set(pulse,pulse,1);
   targetLockIndicator.rotation.z+=0.015;

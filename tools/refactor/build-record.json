@@ -72,7 +72,7 @@
     "js/ui/fullscreen.js": "c5d194432f4e3bf5cc960ed7fd8fd47b74e31f6ac178c55cff32f58cf6cc56d0",
     "js/combat/tools.js": "d36059cd0507515d71c01e37aad8a042a797d22baf432985d6332ea00a0361cd",
     "js/combat/actions.js": "9882aad9035982cb43c1d435b5dbf0b331933df5a3a5d76192964378ff93e16b",
-    "js/combat/targeting.js": "af58e762674c62a2370460233e32ea353f2c8fe9cdd04c7cf0f12c12f625821c",
+    "js/combat/targeting.js": "505926313230ba9dfadb5a8220fb8e35fca1c4c134ed9683b00aa899daa96270",
     "js/ui/world-prompts.js": "fbf4f8f6448dbb3b9f4298b490afd0fb6cbb442616742ff88d5f41df6c45d764",
     "js/dev/level-sandbox.js": "68e6f99d5f46f2bc5a1acd0a343915e5b70ee5c08f46f783480a1835454db02d",
     "js/ui/tutorial.js": "30e9530627a4e791a3136bc1c60d99b6ce4685980f7603489084867753ee17c0",
@@ -112,7 +112,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "e3cf5126f6870fe691a7c6e3f76fea70dd395f87bb2fdd17c6c8ab132d06b400",
+    "js/dist/game.js": "bd5fe389298662094f26971659f37dea641eb8bb3b99703ea86d2a688ea3c842",
     "css/dist/game.css": "bdbaba8877fe638a39514d7e6d0f2b891093416ca9a8d843dbf7ad5ca8fc6151",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }
