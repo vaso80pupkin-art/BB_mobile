@@ -6387,7 +6387,7 @@ function updateCameraWallCutout(cameraPosition,target,blocked){
   renderer.getDrawingBufferSize(_cameraCutoutViewport);
   const depth=Math.max(0.5,cameraPosition.distanceTo(target));
   const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*0.5));
-  const radiusY=Math.min(_cameraCutoutViewport.y*0.22,Math.max(1.2,hunterVisualHeight*0.34)*_cameraCutoutViewport.y/(2*halfHeight));
+  const radiusY=3*Math.min(_cameraCutoutViewport.y*0.22,Math.max(1.2,hunterVisualHeight*0.34)*_cameraCutoutViewport.y/(2*halfHeight));
   const uniforms=_cameraCutoutPatchedMaterial.userData.cameraWallCutoutUniforms;
   uniforms.center.value.set((_cameraCutoutScreen.x*0.5+0.5)*_cameraCutoutViewport.x,(_cameraCutoutScreen.y*0.5+0.5)*_cameraCutoutViewport.y);
   uniforms.radii.value.set(radiusY*0.62,radiusY);

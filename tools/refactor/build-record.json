@@ -46,7 +46,7 @@
     "js/world/campaign-targets.js": "b04af243b4e09679dd0f78f2dfea7944822f6423730959fd7699916d1ce2b206",
     "js/world/horizon.js": "21329f27410e25f43723186b17c771bb587881b7b1fece117cea34e35027c77e",
     "js/world/generation/maze.js": "2253e2db277cf5fe562c6c327358b4c29781e8ea902109051b11c4ac79187488",
-    "js/rendering/world-visibility.js": "063edde81bd5c3f2828514157b8e28229d2d4e9604297ec4ea235aa886079d70",
+    "js/rendering/world-visibility.js": "759265a8d2b0c0a4d70dc2a8e6998cc0c173f00ffd0a0b1c43172892370350e2",
     "js/world/resource-lifecycle.js": "53ae16e412699da6b4aec954e1952c352711540bea0b09b5f02bd1ea3776a60d",
     "js/entities/health-bars.js": "79fdb74987070a25dba87f54444354074854da7e336481a7a6acc8803a035714",
     "js/world/visuals/regions.js": "82c40f01ca0377407d5cd256445eed9f57e616c0b284152c70748203e41f529e",
@@ -112,7 +112,7 @@
     "tools/level-editor/js/bootstrap.js": "1204620cfa9247daa4c620dda04f91ebce6cc0a7dc21f17235b62a8236d32fdd"
   },
   "output_sha256": {
-    "js/dist/game.js": "bd5fe389298662094f26971659f37dea641eb8bb3b99703ea86d2a688ea3c842",
+    "js/dist/game.js": "3f9ddaedaf55521566110d51ee6462237d6e77ef9b7b33a547916a2d14f72038",
     "css/dist/game.css": "bdbaba8877fe638a39514d7e6d0f2b891093416ca9a8d843dbf7ad5ca8fc6151",
     "tools/level-editor/editor.js": "11b96cffe9a45fa245dbb134bdfdb046ca29a37e0e402bc9d61e1dcadfd9aa3a"
   }
