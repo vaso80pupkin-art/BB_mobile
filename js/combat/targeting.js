@@ -18,10 +18,40 @@ function isLockOnTargetActive(target){
   if(enemies.includes(target))return true;
   return typeof breakableBarrels!=='undefined'&&breakableBarrels.includes(target)&&!target.broken&&!getNearestEnemyLockOnTarget();
 }
+let targetLockIndicator=null;
+function hideTargetLockIndicator(){
+  if(targetLockIndicator){
+    if(scene) scene.remove(targetLockIndicator);
+    targetLockIndicator.geometry?.dispose();
+    targetLockIndicator.material?.dispose();
+  }
+  targetLockIndicator=null;
+}
+function updateTargetLockIndicator(){
+  const target=player?.lockedTarget;
+  const targetMesh=target?.mesh;
+  if(gameMode!==GameMode.PLAYING||!scene||!target||!targetMesh||!isLockOnTargetActive(target)){
+    hideTargetLockIndicator();
+    return;
+  }
+  if(!targetLockIndicator){
+    const geometry=new THREE.RingGeometry(0.62,0.82,32);
+    const material=new THREE.MeshBasicMaterial({color:0xd21f24,transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false});
+    targetLockIndicator=new THREE.Mesh(geometry,material);
+    targetLockIndicator.rotation.x=-Math.PI/2;
+    targetLockIndicator.renderOrder=20;
+    scene.add(targetLockIndicator);
+  }
+  targetLockIndicator.position.set(targetMesh.position.x,targetMesh.position.y+0.06,targetMesh.position.z);
+  const pulse=1+Math.sin(Date.now()*0.008)*0.08;
+  targetLockIndicator.scale.set(pulse,pulse,1);
+  targetLockIndicator.rotation.z+=0.015;
+}
 function updateLockOnButton(){
   const button=$('btnLockOn');
   if(!button) return;
   if(gameMode!==GameMode.PLAYING||!hunter){
+    hideTargetLockIndicator();
     button.classList.remove('is-visible','target-available','locked','auto-suspended');
     button.setAttribute('aria-pressed','false');
     button.setAttribute('aria-label','Захват цели');
@@ -37,6 +67,7 @@ function updateLockOnButton(){
   if(autoLockOnEnabled&&!autoLockOnSuspended&&!player.lockedTarget){
     player.lockedTarget=getNearestLockOnTarget();
   }
+  updateTargetLockIndicator();
   const hasTarget=!!getNearestLockOnTarget();
   const locked=!!player.lockedTarget;
   const autoSuspended=autoLockOnEnabled&&autoLockOnSuspended;

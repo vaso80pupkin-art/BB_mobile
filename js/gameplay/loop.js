@@ -324,7 +324,9 @@ function loop(){
       const dx=e.mesh.position.x-p.mesh.position.x,dy=e.mesh.position.y-p.mesh.position.y,dz=e.mesh.position.z-p.mesh.position.z;
       const hitRadius=e.radius+0.3;
       if(dx*dx+dy*dy+dz*dz < hitRadius*hitRadius){
-        if(p.type === 'knife'){
+        if(p.type === 'molotov'){
+          explodeMolotov(p.mesh.position);
+        } else if(p.type === 'knife'){
           e.hp -= 25;
           spawnDmg(e.mesh.position.clone().setY(2), 25, 'normal');
           if(e.hp <= 0) killEnemy(e);

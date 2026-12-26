@@ -22,9 +22,13 @@ function spawnMolotov(){
   const m = new THREE.Mesh(geo, mat);
   const startPos = hunter.position.clone(); startPos.y += 1.5;
   m.position.copy(startPos);
-  const dir = new THREE.Vector3(Math.sin(hunter.rotation.y), 0.3, Math.cos(hunter.rotation.y)).normalize();
+  const target = typeof getNearestEnemyLockOnTarget==='function' ? getNearestEnemyLockOnTarget() : null;
+  const targetPos = target?.mesh?.position?.clone();
+  const dir = targetPos
+    ? targetPos.sub(startPos).normalize()
+    : new THREE.Vector3(Math.sin(hunter.rotation.y), 0.3, Math.cos(hunter.rotation.y)).normalize();
   scene.add(m);
-  toolProjectiles.push({mesh:m, velocity:dir.multiplyScalar(0.5), life:2.0, type:'molotov'});
+  toolProjectiles.push({mesh:m, velocity:dir.multiplyScalar(0.5), life:2.0, type:'molotov', target});
 }
 function spawnKnife(){
   if(!hunter || !scene) return;
@@ -59,4 +63,3 @@ function explodeMolotov(pos){
     }
   });
 }
-

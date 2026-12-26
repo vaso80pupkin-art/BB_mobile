@@ -10569,9 +10569,13 @@ function spawnMolotov(){
   const m = new THREE.Mesh(geo, mat);
   const startPos = hunter.position.clone(); startPos.y += 1.5;
   m.position.copy(startPos);
-  const dir = new THREE.Vector3(Math.sin(hunter.rotation.y), 0.3, Math.cos(hunter.rotation.y)).normalize();
+  const target = typeof getNearestEnemyLockOnTarget==='function' ? getNearestEnemyLockOnTarget() : null;
+  const targetPos = target?.mesh?.position?.clone();
+  const dir = targetPos
+    ? targetPos.sub(startPos).normalize()
+    : new THREE.Vector3(Math.sin(hunter.rotation.y), 0.3, Math.cos(hunter.rotation.y)).normalize();
   scene.add(m);
-  toolProjectiles.push({mesh:m, velocity:dir.multiplyScalar(0.5), life:2.0, type:'molotov'});
+  toolProjectiles.push({mesh:m, velocity:dir.multiplyScalar(0.5), life:2.0, type:'molotov', target});
 }
 function spawnKnife(){
   if(!hunter || !scene) return;
@@ -10606,7 +10610,6 @@ function explodeMolotov(pos){
     }
   });
 }
-
 
 ;
 
@@ -11088,10 +11091,40 @@ function isLockOnTargetActive(target){
   if(enemies.includes(target))return true;
   return typeof breakableBarrels!=='undefined'&&breakableBarrels.includes(target)&&!target.broken&&!getNearestEnemyLockOnTarget();
 }
+let targetLockIndicator=null;
+function hideTargetLockIndicator(){
+  if(targetLockIndicator){
+    if(scene) scene.remove(targetLockIndicator);
+    targetLockIndicator.geometry?.dispose();
+    targetLockIndicator.material?.dispose();
+  }
+  targetLockIndicator=null;
+}
+function updateTargetLockIndicator(){
+  const target=player?.lockedTarget;
+  const targetMesh=target?.mesh;
+  if(gameMode!==GameMode.PLAYING||!scene||!target||!targetMesh||!isLockOnTargetActive(target)){
+    hideTargetLockIndicator();
+    return;
+  }
+  if(!targetLockIndicator){
+    const geometry=new THREE.RingGeometry(0.62,0.82,32);
+    const material=new THREE.MeshBasicMaterial({color:0xd21f24,transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false});
+    targetLockIndicator=new THREE.Mesh(geometry,material);
+    targetLockIndicator.rotation.x=-Math.PI/2;
+    targetLockIndicator.renderOrder=20;
+    scene.add(targetLockIndicator);
+  }
+  targetLockIndicator.position.set(targetMesh.position.x,targetMesh.position.y+0.06,targetMesh.position.z);
+  const pulse=1+Math.sin(Date.now()*0.008)*0.08;
+  targetLockIndicator.scale.set(pulse,pulse,1);
+  targetLockIndicator.rotation.z+=0.015;
+}
 function updateLockOnButton(){
   const button=$('btnLockOn');
   if(!button) return;
   if(gameMode!==GameMode.PLAYING||!hunter){
+    hideTargetLockIndicator();
     button.classList.remove('is-visible','target-available','locked','auto-suspended');
     button.setAttribute('aria-pressed','false');
     button.setAttribute('aria-label','Захват цели');
@@ -11107,6 +11140,7 @@ function updateLockOnButton(){
   if(autoLockOnEnabled&&!autoLockOnSuspended&&!player.lockedTarget){
     player.lockedTarget=getNearestLockOnTarget();
   }
+  updateTargetLockIndicator();
   const hasTarget=!!getNearestLockOnTarget();
   const locked=!!player.lockedTarget;
   const autoSuspended=autoLockOnEnabled&&autoLockOnSuspended;
@@ -13622,7 +13656,9 @@ function loop(){
       const dx=e.mesh.position.x-p.mesh.position.x,dy=e.mesh.position.y-p.mesh.position.y,dz=e.mesh.position.z-p.mesh.position.z;
       const hitRadius=e.radius+0.3;
       if(dx*dx+dy*dy+dz*dz < hitRadius*hitRadius){
-        if(p.type === 'knife'){
+        if(p.type === 'molotov'){
+          explodeMolotov(p.mesh.position);
+        } else if(p.type === 'knife'){
           e.hp -= 25;
           spawnDmg(e.mesh.position.clone().setY(2), 25, 'normal');
           if(e.hp <= 0) killEnemy(e);
@@ -13743,15 +13779,14 @@ async function requestLandscapeMode(){
       }
     }
   }
-  if(window.matchMedia('(orientation: portrait)').matches&&screen.orientation&&typeof screen.orientation.lock==='function'){
-    try{await screen.orientation.lock('landscape');}
-    catch(err){console.warn('[BB] Не удалось автоматически заблокировать горизонтальную ориентацию; поверните устройство вручную.',err);}
+  if(screen.orientation&&typeof screen.orientation.unlock==='function'){
+    try{screen.orientation.unlock();}
+    catch(err){console.warn('[BB] Не удалось снять блокировку ориентации экрана.',err);}
   }
 }
 function requestFullscreenAfterRotation(){
   if(window.matchMedia('(orientation: landscape)').matches&&!getFullscreenElement()) requestLandscapeMode();
 }
-
 
 ;
 

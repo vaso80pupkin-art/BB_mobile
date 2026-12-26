@@ -13,12 +13,11 @@ async function requestLandscapeMode(){
       }
     }
   }
-  if(window.matchMedia('(orientation: portrait)').matches&&screen.orientation&&typeof screen.orientation.lock==='function'){
-    try{await screen.orientation.lock('landscape');}
-    catch(err){console.warn('[BB] Не удалось автоматически заблокировать горизонтальную ориентацию; поверните устройство вручную.',err);}
+  if(screen.orientation&&typeof screen.orientation.unlock==='function'){
+    try{screen.orientation.unlock();}
+    catch(err){console.warn('[BB] Не удалось снять блокировку ориентации экрана.',err);}
   }
 }
 function requestFullscreenAfterRotation(){
   if(window.matchMedia('(orientation: landscape)').matches&&!getFullscreenElement()) requestLandscapeMode();
 }
-
